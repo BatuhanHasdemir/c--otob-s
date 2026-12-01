@@ -1,0 +1,45 @@
+# BusTicket — Claude Code çalışma kuralları
+
+Bu dosya her oturumda otomatik okunur. Ayrıntılı spesifikasyon `PLAN.md` içindedir; o dosya projenin **sözleşmesidir** ve ben onaylamadan düzenlenmez.
+
+## Proje
+
+Otobüs bileti rezervasyon sistemi (C# dersi projesi). ASP.NET Core Web API + Blazor WebAssembly (ayrı frontend), Clean Architecture, EF Core + SQLite. Çok firma, 3 rol (`Passenger`, `CompanyAdmin`, `PlatformAdmin`). Geliştirme ortamı: Windows + PowerShell (bash'e özgü komut/betik yazma; README'deki komutlar PowerShell'de çalışmalı).
+
+## Çalışma anlaşması (faz faz)
+
+1. Faz başında `PLAN.md`'deki ilgili faz bölümünü ve bağlantılı kuralları oku. Önce 5–10 satırla mimariyi/akışı ve **nedenini** açıkla, sonra klasör yapısını, sonra kodu yaz.
+2. Yalnızca istenen fazı yap. Faz bitince: build uyarısız + tüm testler yeşil → `docs/phase-N.md` yaz → bu dosyadaki "Faz durumu"nu güncelle → kısa özet ver → **DUR**. Ben "Faz N+1'e başla" demeden sonraki faza geçme.
+3. `docs/phase-N.md` içeriği: ne yapıldı; **bir akışın uçtan uca izi** (istek → controller → servis → domain → DB → cevap; dosya ve sınıf adlarıyla); kararların nedenleri; faz sırasında yaptığın varsayımlar; bilinen eksikler.
+4. Planda olmayan ve mimariyi, veri modelini, güvenliği ya da kapsamı etkileyen bir karar çıkarsa **tek başına karar verme**: 2–3 seçeneği artı/eksileriyle sun ve bana sor (`AskUserQuestion`). Kozmetik ya da küçük teknik ayrıntılarda makul varsayılanı seç ve faz raporunda "Varsayımlar" başlığı altında listele. `PLAN.md` §13'teki açık kararlar zamanı gelince bana sorulur.
+5. Kapsam dışına çıkma (`PLAN.md` §14). Planda eksik ya da yanlış gördüğün bir madde varsa uygulamadan önce bana söyle.
+6. Git: ilk fazda `git init`; anlamlı küçük commit'ler; faz sonunda `phase-N` etiketi. Commit mesajları İngilizce.
+
+## Teknik kurallar (her fazda geçerli)
+
+- **Mimari:** Domain ← Application ← (Infrastructure, Api). Web yalnızca HTTP ile API'ye konuşur. Domain hiçbir pakete bağımlı olmaz. İş kuralı controller'da ya da Blazor'da olmaz.
+- **Veri erişimi:** Application servisleri `IApplicationDbContext` kullanır; generic Repository yok. MediatR/AutoMapper yok, elle mapping. Domain'de EF attribute'ü yok; konfigürasyon Fluent API ile Infrastructure'da.
+- **Dil:** kod, yorum, commit İngilizce; arayüz metinleri, `README.md` ve `docs/*.md` Türkçe. Hata gövdesi `ProblemDetails`; `extensions.code` sabit İngilizce hata kodu, Türkçe metin Blazor'da koddan eşlenir.
+- **HTTP durumları:** 400 doğrulama, 401, 403, 404, 409 durum/eşzamanlılık çakışması, 422 iş kuralı ihlali, 402 ödeme reddi, 502 gateway hatası. İş kuralı ihlalleri ve çakışmalar asla 500 dönmez.
+- **API:** Controller tabanlı, Swagger açık. Doğrulama: DTO'larda DataAnnotations + serviste iş kuralı kontrolü (ek paket yok).
+- **Zaman ve para:** DB'de UTC `DateTime` (`Kind=Utc`), arayüzde Europe/Istanbul. Para domain'de `decimal` (TRY), DB'de kuruş (`long`) — EF value converter ile (SQLite `decimal` üzerinde ORDER BY/SUM çevirmez).
+- **SQLite:** rowversion yok → `Version` alanı elle artırılır (concurrency token). WAL + busy timeout. Entegrasyon testlerinde in-memory değil geçici dosya DB (in-memory tek bağlantı olduğundan yarışı gizler).
+- **Güvenlik:** sırlar (JWT anahtarı, seed parolası) repoda olmaz; user-secrets/ortam değişkeni. Parola, token, `paymentToken` asla loglanmaz. İstemci tarafı yetki kontrolü yalnızca UX'tir; sunucu her zaman doğrular. Başkasına ait kaynak 404 döner.
+- **Test:** her faz kendi testleriyle biter. Birim (Domain/Application) + entegrasyon (`WebApplicationFactory`, gerçek HTTP). Davranışı değiştirirsen ilgili testi güncelle. Bir testin gerçekten başarısız olabildiğini kanıtlaman gereken yerlerde (örn. write skew) `PLAN.md` §11'deki yöntemi uygula.
+- **Bağımlılıklar:** `Directory.Packages.props` ile merkezi sürüm yönetimi; `Nullable` açık; derleme uyarısız. Yeni paketi eklemeden önce gerekliliğini ve lisansını kontrol et; faz raporunda listele.
+
+## Faz durumu
+
+Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
+
+- [x] Faz 0 — İskelet (`docs/phase-0.md`, etiket `phase-0`)
+- [ ] Faz 1 — Kimlik
+- [ ] Faz 2 — Firma ve filo
+- [ ] Faz 3 — Sefer
+- [ ] Faz 4 — Satın alma
+- [ ] Faz 5 — Blazor yolcu akışı
+- [ ] Faz 6 — İptal/iade
+- [ ] Faz 7 — Yönetici arayüzü ve audit
+- [ ] Faz 8 — Cila
+
+Mevcut faz: Faz 0 tamamlandı; Faz 1 için onay bekleniyor
