@@ -7,10 +7,18 @@ namespace BusTicket.Application.Common.Errors;
 /// </summary>
 public static class ErrorCodes
 {
+    // General
     public const string ValidationFailed = "validation_failed";
     public const string Unauthorized = "unauthorized";
     public const string Forbidden = "forbidden";
     public const string NotFound = "not_found";
     public const string ConcurrencyConflict = "concurrency_conflict";
+    public const string RateLimited = "rate_limited";
     public const string InternalError = "internal_error";
+
+    // Authentication (phase 1)
+    public const string InvalidCredentials = "invalid_credentials";
+    public const string InvalidRefreshToken = "invalid_refresh_token";
+    public const string EmailAlreadyRegistered = "email_already_registered";
+    public const string CurrentPasswordIncorrect = "current_password_incorrect";
 }

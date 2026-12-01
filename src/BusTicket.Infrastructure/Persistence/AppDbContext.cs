@@ -1,20 +1,34 @@
 using BusTicket.Application.Abstractions;
+using BusTicket.Domain.Auth;
+using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Persistence.Conventions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BusTicket.Infrastructure.Persistence;
 
 /// <summary>
-/// The single EF Core context (SQLite). Entity configuration lives in
-/// <c>Persistence/Configurations</c> as <see cref="IEntityTypeConfiguration{TEntity}"/> classes;
-/// the domain model carries no EF attributes.
+/// The single EF Core context (SQLite), including the ASP.NET Core Identity tables.
+/// Entity configuration lives in <c>Persistence/Configurations</c> as
+/// <see cref="IEntityTypeConfiguration{TEntity}"/> classes; the domain model carries no EF attributes.
 /// </summary>
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : DbContext(options), IApplicationDbContext
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options),
+        IApplicationDbContext,
+        ICompanyScopedDbContext
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    /// <summary>The caller's company, used by the company isolation query filter. Only CompanyAdmins have one.</summary>
+    public Guid? CurrentCompanyId =>
+        currentUser.Role == Application.Auth.Roles.CompanyAdmin ? currentUser.CompanyId : null;
+
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        CompanyIsolation.ApplyQueryFilters(builder, this);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

@@ -5,12 +5,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Hosting, configuration and (from phase 1) Identity come from the ASP.NET Core shared framework. -->
+    <!-- Hosting, configuration and Identity core types come from the ASP.NET Core shared framework. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <!-- JWT validation setup and token creation (brings the matching Microsoft.IdentityModel version). -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
   </ItemGroup>
 
   <ItemGroup>

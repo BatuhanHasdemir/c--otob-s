@@ -1,3 +1,6 @@
+using BusTicket.Domain.Auth;
+using Microsoft.EntityFrameworkCore;
+
 namespace BusTicket.Application.Abstractions;
 
 /// <summary>
@@ -7,5 +10,7 @@ namespace BusTicket.Application.Abstractions;
 /// </summary>
 public interface IApplicationDbContext
 {
+    DbSet<RefreshToken> RefreshTokens { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
