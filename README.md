@@ -13,7 +13,7 @@ Belgeler:
 - [`docs/domain-model.md`](docs/domain-model.md): ER diyagramı
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**.
+> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**.
 
 ## Gereksinimler
 
@@ -169,7 +169,21 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 | Uç | Açıklama |
 |---|---|
 | `GET/POST /api/company/bus-types`, `GET/PUT/DELETE /api/company/bus-types/{id}` | Otobüs tipleri ve koltuk şablonları. Kullanılan tip silinemez |
-| `GET/POST /api/company/buses`, `GET/PUT/DELETE /api/company/buses/{id}` | Otobüsler. Plaka normalize edilir (`34 abc 123` → `34 ABC 123`) ve tüm sistemde tekildir |
+| `GET/POST /api/company/buses`, `GET/PUT/DELETE /api/company/buses/{id}` | Otobüsler. Plaka normalize edilir (`34 abc 123` → `34 ABC 123`) ve tüm sistemde tekildir. Seferi olan otobüs silinemez, pasifleştirilir |
+| `GET /api/company/trips`, `GET /api/company/trips/{id}` | Firmanın seferleri. İstanbul tarihine göre filtrelenir ve sayfalanır |
+| `POST /api/company/trips` | Tek sefer. Kalkış İstanbul tarihi ve saatiyle (`"departureDate": "2027-01-04"`, `"localDepartureTime": "09:30"`), süre dakika olarak girilir |
+| `POST /api/company/trips/bulk` | Toplu sefer: seçilen haftanın günlerinde (`["Monday","Friday"]`), en fazla 90 günlük aralıkta. Hepsi ya da hiçbiri: otobüs çakışmasında hiç sefer oluşmaz ve çakışan tarihler döner |
+| `PUT /api/company/trips/{id}`, `DELETE /api/company/trips/{id}` | Yalnızca hiç koltuğu alınmamış sefer için. Düzenlemede koltuklar yeni otobüse göre yeniden kopyalanır |
+
+**Herkese açık (giriş gerekmez)**
+
+| Uç | Açıklama |
+|---|---|
+| `GET /api/cities` | 81 il, Türkçe alfabe sırasıyla. `id` ilin plaka kodudur |
+| `GET /api/trips?originCityId=34&destinationCityId=6&date=2027-01-04&page=1&size=20` | Sefer arama. `date` bir İstanbul günüdür. Yalnızca aktif firmaların, kalkışı gelecekte olan seferleri gelir, en erken kalkış önce. `size` en fazla 50 |
+| `GET /api/trips/{id}/seats` | Koltuk haritası: koltuk no, satır, sütun, yan koltuk, `Available`/`Unavailable`. Dolu koltukta yalnızca cinsiyet görünür, kişisel veri yoktur |
+
+Saatler API'de UTC olarak döner (`...Z`), arayüz İstanbul saatine çevirir.
 
 Koltuk şablonu bir satır/sütun ızgarasıdır. Koridor boş bırakılan bir sütundur. Örneğin 2+1 düzende tekli koltuk 1. sütunda, koridor 2. sütunda, ikili koltuklar 3. ve 4. sütunlardadır. Yan yana koltuklar birbirini `adjacentSeatNumber` ile karşılıklı göstermelidir.
 

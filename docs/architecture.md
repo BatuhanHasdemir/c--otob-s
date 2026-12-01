@@ -151,6 +151,33 @@ flowchart LR
   - Faz 3-4'te seferleri aramada görünmeyecek ve satılmayacak. Satılmış biletler geçerli kalır.
   - Firmalar silinmez.
 
+## Seferler, arama ve koltuk haritası
+
+```mermaid
+flowchart LR
+    Req["POST /api/company/trips/bulk"] --> Gen["TripSchedule.Generate<br/>(saf: günler, 90 gün, geçmiş, İstanbul→UTC)"]
+    Gen --> Sch["Trip.Schedule ×N<br/>(otobüs aktif mi, şehir, fiyat, koltuk kopyası)"]
+    Sch --> Tx["BEGIN IMMEDIATE"]
+    Tx --> Conf["TripSchedule.FindConflicts<br/>(DB'deki + istekteki seferler)"]
+    Conf -->|çakışma yok| Ins["INSERT Trips + TripSeats<br/>COMMIT → 201"]
+    Conf -->|çakışma var| Rb["ROLLBACK → 409 + tarihler"]
+```
+
+- **Snapshot:** Sefer oluşturulurken otobüs tipinin şablonu seferin kendi koltuk envanterine (`TripSeat`) kopyalanır. Şablon sonradan değişse eski seferler etkilenmez. Faz 4'teki satın almada "koltuk boş mu?" sorusu tek bir satırın güncellenmesine iner.
+- **Zaman:** CompanyAdmin kalkışı İstanbul tarihi ve saatiyle girer, DB'ye UTC yazılır, API UTC döner, arayüz İstanbul saatine çevirir.
+  - Dönüşüm `TurkeyTime` ile yapılır. Takvim kuralları saat dilimini parametre olarak alır, bu sayede yaz saati olan bir bölgeyle de (Europe/Berlin) test edilir.
+  - Aramadaki `date` bir İstanbul günüdür ve UTC'de `[gün 00:00 − 3 sa, ertesi gün 00:00 − 3 sa)` aralığına karşılık gelir.
+- **Çakışma ve atomiklik:**
+  - Aynı otobüsün `Scheduled` seferleri yarı açık aralıklarla `[kalkış, varış)` karşılaştırılır. Arka arkaya seferler (biri varınca diğeri kalkar) serbesttir.
+  - Kontrol ve ekleme tek bir `BEGIN IMMEDIATE` transaction'ında yapılır. Yazma kilidi baştan alındığı için aynı otobüse eşzamanlı istekler sırayla çalışır, çakışan sefer yazılamaz.
+  - Çakışma varsa hiçbir sefer oluşmaz.
+- **Düzenleme ve silme:** Hiç koltuğu alınmamış (Pending/Sold olmayan) bir sefer düzenlenebilir ve silinebilir, düzenlemede koltuklar yeniden kopyalanır. İlk satıştan sonra tek yol iptaldir (Faz 6). Bu kontrol de yazma kilidi altında yapılır.
+- **Anonim arama ve koltuk haritası:**
+  - Firma izolasyon filtresini bilinçli olarak kapatırlar (anonim çağıranın firması yoktur).
+  - Yalnızca aktif firmaların, kalkışı gelecekte olan `Scheduled` seferlerini gösterirler. Diğer seferlerin koltuk haritası 404 döner.
+  - Koltuk haritasında kişisel veri yoktur. Pending ve Sold koltuklar dışarıya aynı göründüğü için (`Unavailable`), ödeme süreci de dışarı sızmaz. Dolu koltukta yalnızca cinsiyet görünür, çünkü yan koltuk kuralı için gereklidir.
+- **JSON:** Enum'lar ad olarak yazılır ve okunur (`"Scheduled"`, `"Female"`, `"Monday"`). DB'de de ad olarak saklanırlar.
+
 ## Zaman
 
 Sistem saati `IClock` arayüzüyle alınır (`SystemClock`, her zaman UTC). İade eşikleri, süpürücünün yaş hesabı ve "kalkış geçti mi?" kontrolleri testte sahte saatle doğrulanabilir. Arayüzde gösterim Europe/Istanbul saatiyle yapılır.

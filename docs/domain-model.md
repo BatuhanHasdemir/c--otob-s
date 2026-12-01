@@ -7,6 +7,7 @@
 | Faz 0 | Boş ilk migration |
 | Faz 1 | `ApplicationUser` (Identity tabloları), roller, `RefreshToken` |
 | Faz 2 | `Company`, `BusType` + `BusTypeSeat`, `Bus`. `ApplicationUser.CompanyId` → `Company` yabancı anahtarı |
+| Faz 3 | `City` (81 il, migration ile seed), `Trip`, `TripSeat` (snapshot). `TripSeat.BookingId` yabancı anahtarı Faz 4'te |
 
 ## Genel kurallar
 
@@ -16,7 +17,8 @@
 - **Kullanıcı referansı:** Domain Identity'ye bağımlı olmaz. Kullanıcıya `Guid UserId` ile referans verilir. `ApplicationUser` Infrastructure'dadır.
 - **Aktif/pasif kullanıcı:** Planda olmayan `ApplicationUser.IsActive` alanı, kullanıcı kararıyla Faz 1'de eklendi. Pasif kullanıcı giriş yapamaz ve token yenileyemez.
 - **Firma izolasyonu:** Firmaya ait entity'ler (`BusType`, `Bus`, `Trip`) `ICompanyOwned` arayüzünü uygular ve otomatik olarak `CompanyIsolation` query filter'ına girer.
-- **Kimlik türleri (varsayım):** Tüm entity'lerde `Guid`, yalnızca `City` için `int` (81 satırlık sabit sözlük tablosu).
+- **Kimlik türleri:** Tüm entity'lerde `Guid` (`Guid.CreateVersion7`, zamana göre sıralı). Yalnızca `City` için `int` kullanılır ve değeri ilin plaka koduna eşittir (34 = İstanbul).
+- **Enum'lar:** DB'de ad olarak saklanır (`"Scheduled"`, `"Sold"`). Enum sırası değişse bile kayıtların anlamı değişmez.
 
 ## ER diyagramı
 
@@ -197,7 +199,12 @@ erDiagram
   - Komşu aynı satırda, bitişik sütunda ve koridorun aynı tarafında olmalı. Sütun farkı 1 olmalı, koridor boş sütun olduğu için karşı taraftaki koltuk komşu olamaz.
   - Bir Bus tarafından kullanılan BusType silinemez (`409 bus_type_in_use`).
 - **Bus:** Plaka Türk plaka biçiminde olmalı: il kodu 01–81, 1–3 harf, 2–5 rakam. Tüm sistemde tekildir.
-- **Trip:** Aynı otobüste zaman aralığı çakışan iki `Scheduled` sefer olamaz. Bu kural serviste kontrol edilir ve testle doğrulanır.
+- **Trip:**
+  - Aynı otobüste zaman aralığı çakışan iki `Scheduled` sefer olamaz. Kural serviste yazma kilidi altında kontrol edilir, eşzamanlı isteklerle test edilir.
+  - Kalkış ve varış şehri farklı olmalı, varış kalkıştan sonra olmalı. Bu ikisi DB'de check constraint olarak da tanımlı.
+  - Fiyat 0,01–100.000 TL arasında, en fazla iki ondalıklı olmalı.
+  - Pasif otobüse yeni sefer atanamaz. Seferi olan otobüs silinemez (`409 bus_has_trips`).
+  - Koltuğu alınmamış sefer düzenlenebilir ve silinebilir. İlk satıştan sonra tek yol iptaldir (Faz 6).
 - **TripSeat:** Şablondan kopyalanır (snapshot). Şablon sonradan değişse de mevcut seferler etkilenmez.
 - **Booking:** `(UserId, IdempotencyKey)` unique, `Pnr` unique.
 - **Refund:** `TicketId` dolu olan kayıtlarda unique, yani bilet başına en fazla bir iade olur.
