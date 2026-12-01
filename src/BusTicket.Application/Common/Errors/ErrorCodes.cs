@@ -29,4 +29,11 @@ public static class ErrorCodes
     public const string BusTypeNameTaken = "bus_type_name_taken";
     public const string BusTypeInUse = "bus_type_in_use";
     public const string PlateNumberTaken = "plate_number_taken";
+
+    // Trips (phase 3)
+    public const string BusScheduleConflict = "bus_schedule_conflict";
+    public const string BusHasTrips = "bus_has_trips";
+    public const string TripHasSales = "trip_has_sales";
+    public const string TripDeparted = "trip_departed";
+    public const string TripUnavailable = "trip_unavailable";
 }

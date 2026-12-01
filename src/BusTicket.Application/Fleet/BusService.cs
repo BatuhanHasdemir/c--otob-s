@@ -66,8 +66,12 @@ public sealed class BusService(IApplicationDbContext db, ICurrentUser currentUse
 
     public async Task DeleteAsync(Guid busId, CancellationToken cancellationToken)
     {
-        // Phase 3 adds: a bus with trips cannot be deleted (deactivate it instead).
         var bus = await FindOwnedBusAsync(busId, cancellationToken);
+        if (await db.Trips.AnyAsync(t => t.BusId == bus.Id, cancellationToken))
+        {
+            throw AppException.Conflict(ErrorCodes.BusHasTrips, "A bus with trips cannot be deleted; deactivate it instead.");
+        }
+
         db.Buses.Remove(bus);
         await db.SaveChangesAsync(cancellationToken);
     }

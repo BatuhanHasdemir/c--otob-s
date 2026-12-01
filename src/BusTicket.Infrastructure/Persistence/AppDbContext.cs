@@ -2,6 +2,8 @@ using BusTicket.Application.Abstractions;
 using BusTicket.Domain.Auth;
 using BusTicket.Domain.Companies;
 using BusTicket.Domain.Fleet;
+using BusTicket.Domain.Locations;
+using BusTicket.Domain.Trips;
 using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Persistence.Conventions;
 using Microsoft.AspNetCore.Identity;
@@ -27,6 +29,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<BusType> BusTypes => Set<BusType>();
 
     public DbSet<Bus> Buses => Set<Bus>();
+
+    public DbSet<City> Cities => Set<City>();
+
+    public DbSet<Trip> Trips => Set<Trip>();
+
+    public DbSet<TripSeat> TripSeats => Set<TripSeat>();
 
     /// <summary>The caller's company, used by the company isolation query filter. Only CompanyAdmins have one.</summary>
     public Guid? CurrentCompanyId =>

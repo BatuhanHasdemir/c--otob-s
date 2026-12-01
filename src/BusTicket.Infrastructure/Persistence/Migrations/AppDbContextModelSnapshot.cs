@@ -176,6 +176,616 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                     b.ToTable("BusTypeSeats", (string)null);
                 });
 
+            modelBuilder.Entity("BusTicket.Domain.Locations.City", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PlateCode")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("PlateCode")
+                        .IsUnique();
+
+                    b.ToTable("Cities", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Adana",
+                            PlateCode = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Adıyaman",
+                            PlateCode = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Afyonkarahisar",
+                            PlateCode = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Ağrı",
+                            PlateCode = 4
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Amasya",
+                            PlateCode = 5
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Ankara",
+                            PlateCode = 6
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "Antalya",
+                            PlateCode = 7
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Artvin",
+                            PlateCode = 8
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Name = "Aydın",
+                            PlateCode = 9
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Name = "Balıkesir",
+                            PlateCode = 10
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Name = "Bilecik",
+                            PlateCode = 11
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Name = "Bingöl",
+                            PlateCode = 12
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Name = "Bitlis",
+                            PlateCode = 13
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Name = "Bolu",
+                            PlateCode = 14
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Name = "Burdur",
+                            PlateCode = 15
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Name = "Bursa",
+                            PlateCode = 16
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Name = "Çanakkale",
+                            PlateCode = 17
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Name = "Çankırı",
+                            PlateCode = 18
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Name = "Çorum",
+                            PlateCode = 19
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Name = "Denizli",
+                            PlateCode = 20
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Name = "Diyarbakır",
+                            PlateCode = 21
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Name = "Edirne",
+                            PlateCode = 22
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Name = "Elazığ",
+                            PlateCode = 23
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Name = "Erzincan",
+                            PlateCode = 24
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Name = "Erzurum",
+                            PlateCode = 25
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Name = "Eskişehir",
+                            PlateCode = 26
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Name = "Gaziantep",
+                            PlateCode = 27
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Name = "Giresun",
+                            PlateCode = 28
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Name = "Gümüşhane",
+                            PlateCode = 29
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Name = "Hakkari",
+                            PlateCode = 30
+                        },
+                        new
+                        {
+                            Id = 31,
+                            Name = "Hatay",
+                            PlateCode = 31
+                        },
+                        new
+                        {
+                            Id = 32,
+                            Name = "Isparta",
+                            PlateCode = 32
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Name = "Mersin",
+                            PlateCode = 33
+                        },
+                        new
+                        {
+                            Id = 34,
+                            Name = "İstanbul",
+                            PlateCode = 34
+                        },
+                        new
+                        {
+                            Id = 35,
+                            Name = "İzmir",
+                            PlateCode = 35
+                        },
+                        new
+                        {
+                            Id = 36,
+                            Name = "Kars",
+                            PlateCode = 36
+                        },
+                        new
+                        {
+                            Id = 37,
+                            Name = "Kastamonu",
+                            PlateCode = 37
+                        },
+                        new
+                        {
+                            Id = 38,
+                            Name = "Kayseri",
+                            PlateCode = 38
+                        },
+                        new
+                        {
+                            Id = 39,
+                            Name = "Kırklareli",
+                            PlateCode = 39
+                        },
+                        new
+                        {
+                            Id = 40,
+                            Name = "Kırşehir",
+                            PlateCode = 40
+                        },
+                        new
+                        {
+                            Id = 41,
+                            Name = "Kocaeli",
+                            PlateCode = 41
+                        },
+                        new
+                        {
+                            Id = 42,
+                            Name = "Konya",
+                            PlateCode = 42
+                        },
+                        new
+                        {
+                            Id = 43,
+                            Name = "Kütahya",
+                            PlateCode = 43
+                        },
+                        new
+                        {
+                            Id = 44,
+                            Name = "Malatya",
+                            PlateCode = 44
+                        },
+                        new
+                        {
+                            Id = 45,
+                            Name = "Manisa",
+                            PlateCode = 45
+                        },
+                        new
+                        {
+                            Id = 46,
+                            Name = "Kahramanmaraş",
+                            PlateCode = 46
+                        },
+                        new
+                        {
+                            Id = 47,
+                            Name = "Mardin",
+                            PlateCode = 47
+                        },
+                        new
+                        {
+                            Id = 48,
+                            Name = "Muğla",
+                            PlateCode = 48
+                        },
+                        new
+                        {
+                            Id = 49,
+                            Name = "Muş",
+                            PlateCode = 49
+                        },
+                        new
+                        {
+                            Id = 50,
+                            Name = "Nevşehir",
+                            PlateCode = 50
+                        },
+                        new
+                        {
+                            Id = 51,
+                            Name = "Niğde",
+                            PlateCode = 51
+                        },
+                        new
+                        {
+                            Id = 52,
+                            Name = "Ordu",
+                            PlateCode = 52
+                        },
+                        new
+                        {
+                            Id = 53,
+                            Name = "Rize",
+                            PlateCode = 53
+                        },
+                        new
+                        {
+                            Id = 54,
+                            Name = "Sakarya",
+                            PlateCode = 54
+                        },
+                        new
+                        {
+                            Id = 55,
+                            Name = "Samsun",
+                            PlateCode = 55
+                        },
+                        new
+                        {
+                            Id = 56,
+                            Name = "Siirt",
+                            PlateCode = 56
+                        },
+                        new
+                        {
+                            Id = 57,
+                            Name = "Sinop",
+                            PlateCode = 57
+                        },
+                        new
+                        {
+                            Id = 58,
+                            Name = "Sivas",
+                            PlateCode = 58
+                        },
+                        new
+                        {
+                            Id = 59,
+                            Name = "Tekirdağ",
+                            PlateCode = 59
+                        },
+                        new
+                        {
+                            Id = 60,
+                            Name = "Tokat",
+                            PlateCode = 60
+                        },
+                        new
+                        {
+                            Id = 61,
+                            Name = "Trabzon",
+                            PlateCode = 61
+                        },
+                        new
+                        {
+                            Id = 62,
+                            Name = "Tunceli",
+                            PlateCode = 62
+                        },
+                        new
+                        {
+                            Id = 63,
+                            Name = "Şanlıurfa",
+                            PlateCode = 63
+                        },
+                        new
+                        {
+                            Id = 64,
+                            Name = "Uşak",
+                            PlateCode = 64
+                        },
+                        new
+                        {
+                            Id = 65,
+                            Name = "Van",
+                            PlateCode = 65
+                        },
+                        new
+                        {
+                            Id = 66,
+                            Name = "Yozgat",
+                            PlateCode = 66
+                        },
+                        new
+                        {
+                            Id = 67,
+                            Name = "Zonguldak",
+                            PlateCode = 67
+                        },
+                        new
+                        {
+                            Id = 68,
+                            Name = "Aksaray",
+                            PlateCode = 68
+                        },
+                        new
+                        {
+                            Id = 69,
+                            Name = "Bayburt",
+                            PlateCode = 69
+                        },
+                        new
+                        {
+                            Id = 70,
+                            Name = "Karaman",
+                            PlateCode = 70
+                        },
+                        new
+                        {
+                            Id = 71,
+                            Name = "Kırıkkale",
+                            PlateCode = 71
+                        },
+                        new
+                        {
+                            Id = 72,
+                            Name = "Batman",
+                            PlateCode = 72
+                        },
+                        new
+                        {
+                            Id = 73,
+                            Name = "Şırnak",
+                            PlateCode = 73
+                        },
+                        new
+                        {
+                            Id = 74,
+                            Name = "Bartın",
+                            PlateCode = 74
+                        },
+                        new
+                        {
+                            Id = 75,
+                            Name = "Ardahan",
+                            PlateCode = 75
+                        },
+                        new
+                        {
+                            Id = 76,
+                            Name = "Iğdır",
+                            PlateCode = 76
+                        },
+                        new
+                        {
+                            Id = 77,
+                            Name = "Yalova",
+                            PlateCode = 77
+                        },
+                        new
+                        {
+                            Id = 78,
+                            Name = "Karabük",
+                            PlateCode = 78
+                        },
+                        new
+                        {
+                            Id = 79,
+                            Name = "Kilis",
+                            PlateCode = 79
+                        },
+                        new
+                        {
+                            Id = 80,
+                            Name = "Osmaniye",
+                            PlateCode = 80
+                        },
+                        new
+                        {
+                            Id = 81,
+                            Name = "Düzce",
+                            PlateCode = 81
+                        });
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Trips.Trip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ArrivalUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BusId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DepartureUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DestinationCityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OriginCityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Price")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationCityId");
+
+                    b.HasIndex("BusId", "DepartureUtc");
+
+                    b.HasIndex("CompanyId", "DepartureUtc");
+
+                    b.HasIndex("OriginCityId", "DestinationCityId", "DepartureUtc");
+
+                    b.ToTable("Trips", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Trips_ArrivalAfterDeparture", "\"ArrivalUtc\" > \"DepartureUtc\"");
+
+                            t.HasCheckConstraint("CK_Trips_DifferentCities", "\"OriginCityId\" <> \"DestinationCityId\"");
+                        });
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Trips.TripSeat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AdjacentSeatNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("BookingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Column")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OccupantGender")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Row")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SeatNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("TripId", "SeatNumber")
+                        .IsUnique();
+
+                    b.ToTable("TripSeats", (string)null);
+                });
+
             modelBuilder.Entity("BusTicket.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -426,6 +1036,42 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BusTicket.Domain.Trips.Trip", b =>
+                {
+                    b.HasOne("BusTicket.Domain.Fleet.Bus", null)
+                        .WithMany()
+                        .HasForeignKey("BusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BusTicket.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BusTicket.Domain.Locations.City", null)
+                        .WithMany()
+                        .HasForeignKey("DestinationCityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BusTicket.Domain.Locations.City", null)
+                        .WithMany()
+                        .HasForeignKey("OriginCityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Trips.TripSeat", b =>
+                {
+                    b.HasOne("BusTicket.Domain.Trips.Trip", null)
+                        .WithMany("Seats")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BusTicket.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.HasOne("BusTicket.Domain.Companies.Company", null)
@@ -486,6 +1132,11 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("BusTicket.Domain.Fleet.BusType", b =>
+                {
+                    b.Navigation("Seats");
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Trips.Trip", b =>
                 {
                     b.Navigation("Seats");
                 });

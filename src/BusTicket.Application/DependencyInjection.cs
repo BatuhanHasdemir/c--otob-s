@@ -1,6 +1,7 @@
 using BusTicket.Application.Auth;
 using BusTicket.Application.Companies;
 using BusTicket.Application.Fleet;
+using BusTicket.Application.Trips;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BusTicket.Application;
@@ -13,6 +14,9 @@ public static class DependencyInjection
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IBusTypeService, BusTypeService>();
         services.AddScoped<IBusService, BusService>();
+        services.AddScoped<ICityService, CityService>();
+        services.AddScoped<ITripService, TripService>();
+        services.AddScoped<ITripSearchService, TripSearchService>();
 
         return services;
     }

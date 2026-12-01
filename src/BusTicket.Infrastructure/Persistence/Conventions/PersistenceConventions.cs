@@ -1,3 +1,5 @@
+using BusTicket.Domain.Common;
+using BusTicket.Domain.Trips;
 using Microsoft.EntityFrameworkCore;
 
 namespace BusTicket.Infrastructure.Persistence.Conventions;
@@ -8,13 +10,21 @@ namespace BusTicket.Infrastructure.Persistence.Conventions;
 /// <item>Every <see cref="DateTime"/> is stored as UTC and read back with <see cref="DateTimeKind.Utc"/>.</item>
 /// <item>Every <see cref="decimal"/> is money (TRY) and stored as whole kuruş in an INTEGER column,
 /// because SQLite cannot ORDER BY / SUM over EF Core's TEXT representation of decimal.</item>
+/// <item>Domain enums are stored by name, so the database stays readable and reordering enum
+/// members can never silently change the meaning of stored rows.</item>
 /// </list>
 /// </summary>
 public static class PersistenceConventions
 {
+    private const int EnumMaxLength = 32;
+
     public static void Apply(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         configurationBuilder.Properties<decimal>().HaveConversion<KurusConverter>();
+
+        configurationBuilder.Properties<Gender>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<TripStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<TripSeatStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
     }
 }
