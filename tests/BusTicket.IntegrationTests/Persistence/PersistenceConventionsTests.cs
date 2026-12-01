@@ -89,6 +89,37 @@ public sealed class PersistenceConventionsTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// SQLite stores DateTime as text; trip search and conflict checks rely on range filters and
+    /// ordering working on that representation (including sub-second values).
+    /// </summary>
+    [Fact]
+    public async Task DateTimes_can_be_range_filtered_and_ordered_in_sql()
+    {
+        var baseTime = Utc(2026, 12, 24, 21, 0);
+        await using (var db = CreateContext())
+        {
+            db.Samples.AddRange(
+                new Sample { Amount = 3m, At = baseTime.AddHours(5) },
+                new Sample { Amount = 1m, At = baseTime },
+                new Sample { Amount = 2m, At = baseTime.AddMilliseconds(500) },
+                new Sample { Amount = 4m, At = baseTime.AddDays(1) });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var db = CreateContext())
+        {
+            var end = baseTime.AddDays(1);
+            var inRange = await db.Samples
+                .Where(s => s.At >= baseTime && s.At < end)
+                .OrderBy(s => s.At)
+                .Select(s => s.Amount)
+                .ToListAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal([1m, 2m, 3m], inRange);
+        }
+    }
+
     [Theory]
     [InlineData(DateTimeKind.Local)]
     [InlineData(DateTimeKind.Unspecified)]
