@@ -13,7 +13,7 @@ builder.Services.AddApiAuthorization();
 builder.Services.AddApiRateLimiting();
 builder.Services.AddApiProblemDetails();
 builder.Services.AddWebClientCors();
-builder.Services.AddControllers();
+builder.Services.AddApiJson();
 builder.Services.AddApiOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 

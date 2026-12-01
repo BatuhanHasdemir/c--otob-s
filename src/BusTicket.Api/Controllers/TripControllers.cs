@@ -1,0 +1,104 @@
+using BusTicket.Api.Auth;
+using BusTicket.Application.Contracts.Common;
+using BusTicket.Application.Contracts.Trips;
+using BusTicket.Application.Trips;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace BusTicket.Api.Controllers;
+
+/// <summary>Turkey's 81 provinces (reference data, public).</summary>
+[ApiController]
+[Route("api/cities")]
+[AllowAnonymous]
+[Produces("application/json")]
+public sealed class CitiesController(ICityService cities) : ControllerBase
+{
+    [HttpGet]
+    [ResponseCache(Duration = 86_400)]
+    public async Task<IReadOnlyList<CityDto>> List(CancellationToken cancellationToken) =>
+        await cities.ListAsync(cancellationToken);
+}
+
+/// <summary>Public trip search and seat map (PLAN.md §5.6). No sign-in needed; no personal data.</summary>
+[ApiController]
+[Route("api/trips")]
+[AllowAnonymous]
+[Produces("application/json")]
+public sealed class TripsController(ITripSearchService search) : ControllerBase
+{
+    /// <summary>Scheduled, not yet departed trips of active companies on a Europe/Istanbul day, earliest first.</summary>
+    [HttpGet]
+    [ProducesResponseType<PagedResult<TripSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<PagedResult<TripSummaryDto>> Search([FromQuery] TripSearchQuery query, CancellationToken cancellationToken) =>
+        await search.SearchAsync(query, cancellationToken);
+
+    [HttpGet("{tripId:guid}/seats")]
+    [ProducesResponseType<SeatMapDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<SeatMapDto> Seats(Guid tripId, CancellationToken cancellationToken) =>
+        await search.GetSeatMapAsync(tripId, cancellationToken);
+}
+
+/// <summary>
+/// Company admin: trips of the caller's company. A trip can be changed or deleted only before any
+/// seat is taken; afterwards it can only be cancelled (phase 6).
+/// </summary>
+[ApiController]
+[Route("api/company/trips")]
+[Authorize(Policy = Policies.CompanyAdmin)]
+[Produces("application/json")]
+public sealed class CompanyTripsController(ITripService trips) : ControllerBase
+{
+    [HttpGet]
+    public async Task<PagedResult<CompanyTripDto>> List([FromQuery] CompanyTripQuery query, CancellationToken cancellationToken) =>
+        await trips.ListAsync(query, cancellationToken);
+
+    [HttpGet("{tripId:guid}")]
+    [ProducesResponseType<CompanyTripDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<CompanyTripDto> Get(Guid tripId, CancellationToken cancellationToken) =>
+        await trips.GetAsync(tripId, cancellationToken);
+
+    [HttpPost]
+    [ProducesResponseType<CompanyTripDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Create(SaveTripRequest request, CancellationToken cancellationToken)
+    {
+        var trip = await trips.CreateAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(Get), new { tripId = trip.Id }, trip);
+    }
+
+    /// <summary>All or nothing: a conflict on any date creates no trip and lists the conflicting dates.</summary>
+    [HttpPost("bulk")]
+    [ProducesResponseType<BulkCreateTripsResultDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> CreateBulk(CreateTripsBulkRequest request, CancellationToken cancellationToken)
+    {
+        var result = await trips.CreateBulkAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, result);
+    }
+
+    [HttpPut("{tripId:guid}")]
+    [ProducesResponseType<CompanyTripDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<CompanyTripDto> Update(Guid tripId, SaveTripRequest request, CancellationToken cancellationToken) =>
+        await trips.UpdateAsync(tripId, request, cancellationToken);
+
+    [HttpDelete("{tripId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid tripId, CancellationToken cancellationToken)
+    {
+        await trips.DeleteAsync(tripId, cancellationToken);
+        return NoContent();
+    }
+}
