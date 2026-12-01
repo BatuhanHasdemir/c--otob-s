@@ -14,7 +14,7 @@ builder.Services.AddApiRateLimiting();
 builder.Services.AddApiProblemDetails();
 builder.Services.AddWebClientCors();
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddApiOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
 var app = builder.Build();

@@ -21,6 +21,8 @@ public sealed class GlobalExceptionHandler(
 {
     private const int SqliteBusy = 5;
     private const int SqliteLocked = 6;
+    private const int SqliteConstraintPrimaryKey = 1555;
+    private const int SqliteConstraintUnique = 2067;
 
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -64,13 +66,15 @@ public sealed class GlobalExceptionHandler(
     private static ClassifiedError Classify(Exception exception) => exception switch
     {
         AppException app => new(StatusFor(app.Kind), app.Code, app.Message, app.Extensions),
-        DomainException domain => new(StatusCodes.Status422UnprocessableEntity, domain.Code, domain.Message),
+        DomainException domain => new(StatusCodes.Status422UnprocessableEntity, domain.Code, domain.Message, domain.Details),
         DbUpdateConcurrencyException => new(StatusCodes.Status409Conflict, ErrorCodes.ConcurrencyConflict,
             "The resource was modified by another request. Please retry."),
         BadHttpRequestException badRequest => new(badRequest.StatusCode,
             ProblemDetailsExtensions.CodeForStatus(badRequest.StatusCode), badRequest.Message),
         _ when IsDatabaseBusy(exception) => new(StatusCodes.Status409Conflict, ErrorCodes.ConcurrencyConflict,
             "The database is busy. Please retry."),
+        _ when IsUniqueViolation(exception) => new(StatusCodes.Status409Conflict, ErrorCodes.ConcurrencyConflict,
+            "A concurrent request created the same record. Please retry."),
         _ => new(StatusCodes.Status500InternalServerError, ErrorCodes.InternalError,
             "An unexpected error occurred."),
     };
@@ -89,17 +93,28 @@ public sealed class GlobalExceptionHandler(
     };
 
     /// <summary>SQLITE_BUSY / SQLITE_LOCKED: lost the single-writer race, safe for the client to retry.</summary>
-    private static bool IsDatabaseBusy(Exception exception)
+    private static bool IsDatabaseBusy(Exception exception) =>
+        FindSqliteException(exception) is { SqliteErrorCode: SqliteBusy or SqliteLocked };
+
+    /// <summary>
+    /// A unique index rejected the insert: services check uniqueness first and answer with a specific
+    /// code, so this only happens when two requests race; it is a conflict, never a server error.
+    /// </summary>
+    private static bool IsUniqueViolation(Exception exception) =>
+        exception is DbUpdateException
+        && FindSqliteException(exception) is { SqliteExtendedErrorCode: SqliteConstraintUnique or SqliteConstraintPrimaryKey };
+
+    private static SqliteException? FindSqliteException(Exception exception)
     {
         for (var current = exception; current is not null; current = current.InnerException)
         {
-            if (current is SqliteException { SqliteErrorCode: SqliteBusy or SqliteLocked })
+            if (current is SqliteException sqlite)
             {
-                return true;
+                return sqlite;
             }
         }
 
-        return false;
+        return null;
     }
 
     private static readonly IReadOnlyDictionary<string, object?> NoExtensions =
