@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure C#: the domain must not reference any package or other project. -->
+  <PropertyGroup>
+    <RootNamespace>BusTicket.Domain</RootNamespace>
+  </PropertyGroup>
+
+</Project>
