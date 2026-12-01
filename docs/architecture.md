@@ -67,8 +67,8 @@ Bütün hata cevapları RFC 9457 `ProblemDetails` biçimindedir ve sabit, İngil
 | Rate limiter | Kimlik uçlarına çok sık istek | 429 | `rate_limited` (+ `Retry-After`) |
 | `AppException` (`ErrorKind.NotFound`), bilinmeyen rota | Başkasına ait kaynak | 404 | `not_found` |
 | `AppException` (`ErrorKind.Conflict`) | Koltuk alınmış | 409 | Özel kod (ör. `seat_unavailable`) |
-| `DbUpdateConcurrencyException`, `SQLITE_BUSY/LOCKED` | Servisin yakalamadığı yarış | 409 | `concurrency_conflict` (güvenlik ağı) |
-| `AppException` (`ErrorKind.BusinessRule`), `DomainException` | Kural ihlali | 422 | Özel kod (ör. `gender_rule_violation`) |
+| `DbUpdateConcurrencyException`, `SQLITE_BUSY/LOCKED`, unique index ihlali | Servisin yakalamadığı yarış | 409 | `concurrency_conflict` (güvenlik ağı) |
+| `AppException` (`ErrorKind.BusinessRule`), `DomainException` | Kural ihlali | 422 | Özel kod (ör. `invalid_seat_layout`, `invalid_plate_number`). `DomainException.Details` içindeki ek veriler (ör. `errors` listesi) cevaba eklenir |
 | `AppException` (`ErrorKind.PaymentDeclined`) | Ödeme reddi | 402 | Özel kod |
 | `AppException` (`ErrorKind.ExternalServiceFailure`) | Ödeme sağlayıcısı hatası | 502 | Özel kod |
 | Diğer her şey | Hata (bug) | 500 | `internal_error` (iç ayrıntı sızdırılmaz) |
@@ -115,7 +115,8 @@ flowchart LR
   - İptal edilmiş bir token tekrar gelirse ailenin tamamı tek bir `UPDATE` ile iptal edilir. Bu, token'ın çalındığı ya da tekrar oynatıldığı anlamına gelir.
   - `RevokedAtUtc` concurrency token'dır: aynı token'la eşzamanlı iki refresh'ten yalnızca biri kazanır.
 - **Yetki:**
-  - Rol bazlı policy'ler: `Passenger`, `CompanyAdmin` (rol + `company_id` claim'i) ve `PlatformAdmin`.
+  - Rol bazlı policy'ler: `Passenger`, `CompanyAdmin` ve `PlatformAdmin`.
+  - `CompanyAdmin` policy'si rol ve `company_id` claim'ine ek olarak her istekte DB'den kullanıcının ve firmasının aktif olduğunu kontrol eder (`ActiveCompanyAdminHandler`, tek bir `EXISTS` sorgusu). Böylece pasifleştirilen bir admin ya da kapatılan bir firma, elindeki access token'ın 15 dakikası dolmadan erişimini kaybeder.
   - Tüm controller'lar varsayılan olarak giriş ister (`MapControllers().RequireAuthorization()`). Anonim uçlar `[AllowAnonymous]` ile açıkça işaretlenir.
   - Rol uyuşmazlığı 403, token yokluğu 401 döner.
 - **`ICurrentUser`:** Kullanıcı bilgisi (kimlik, rol, firma) yalnızca doğrulanmış token'dan okunur, firma kimliği asla istek gövdesinden alınmaz. Arka plan işlerinde tüm değerler boştur, bu "system" anlamına gelir.
@@ -129,6 +130,26 @@ flowchart LR
   - Kimlik uçlarında IP başına sabit pencereli rate limit vardır (varsayılan 60 sn'de 10 istek).
   - Giriş hatası her durumda aynıdır: e-posta bulunamasa, parola yanlış olsa, hesap kilitli ya da pasif olsa da `invalid_credentials` döner.
 - **Güvenlik başlıkları:** Her API cevabında `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` ve `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` bulunur. Swagger UI CSP'den hariçtir. Token içeren cevaplar `Cache-Control: no-store` taşır.
+
+## Firma ve filo
+
+- **Sahiplik:**
+  - Firma uçları (`/api/company/*`) firma kimliğini yalnızca token'dan alır (`ICurrentUser.RequireCompanyId()`).
+  - Servis her sorguda `CompanyId` koşulunu açıkça yazar. Global `CompanyIsolation` filtresi de aynı koşulu ekler (çift kontrol).
+  - Başka firmanın kaydı 403 değil 404 döner, kaydın varlığı sızdırılmaz.
+- **Koltuk şablonu:**
+  - Bir satır/sütun ızgarasıdır, koridor boş bir sütundur.
+  - Kurallar saf bir fonksiyonda (`SeatLayout.Validate`) toplanır: tekrar eden numara ya da konum yok, komşuluk simetrik, komşular aynı satırda bitişik sütunda.
+  - Fonksiyon bütün hataları tek seferde listeler (`422 invalid_seat_layout` + `errors`).
+  - Şablon güncellemesi bütün koltuk listesini değiştirir. Seferler (Faz 3) koltukları kopyaladığı için eski seferler etkilenmez.
+- **Benzersizlik:**
+  - Firma adı ve firma içinde otobüs tipi adı, Türkçe büyük harfe çevrilmiş `NormalizedName` sütunu üzerinden büyük/küçük harf duyarsız tekildir ("kamil koç" = "KAMİL KOÇ").
+  - Plaka normalize edilir (`34ABC123`) ve tüm sistemde tekildir. Bu kontrol firma filtresini bilinçli olarak kapatır.
+  - Servis önce sorguyla kontrol edip özel bir kod döner (`company_name_taken`, `plate_number_taken` ...). Eşzamanlı bir yarışta DB'nin unique index'i patlarsa `409 concurrency_conflict` döner, 500 değil.
+- **Pasif firma:** Firma kapanır.
+  - Admin'leri giriş ve refresh yapamaz, firma pasifleştirildiği anda oturumları iptal edilir ve firma uçları 403 döner.
+  - Faz 3-4'te seferleri aramada görünmeyecek ve satılmayacak. Satılmış biletler geçerli kalır.
+  - Firmalar silinmez.
 
 ## Zaman
 

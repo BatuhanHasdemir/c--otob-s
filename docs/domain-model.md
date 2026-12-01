@@ -6,8 +6,7 @@
 |---|---|
 | Faz 0 | Boş ilk migration |
 | Faz 1 | `ApplicationUser` (Identity tabloları), roller, `RefreshToken` |
-
-`ApplicationUser.CompanyId` için yabancı anahtar, `Company` entity'siyle birlikte Faz 2'de eklenir.
+| Faz 2 | `Company`, `BusType` + `BusTypeSeat`, `Bus`. `ApplicationUser.CompanyId` → `Company` yabancı anahtarı |
 
 ## Genel kurallar
 
@@ -45,8 +44,9 @@ erDiagram
 
     Company {
         guid Id PK
-        string Name UK
-        bool IsActive
+        string Name
+        string NormalizedName UK "Türkçe büyük harf, tekillik anahtarı"
+        bool IsActive "pasif = kapalı firma"
     }
     ApplicationUser {
         guid Id PK "IdentityUser"
@@ -64,20 +64,22 @@ erDiagram
     BusType {
         guid Id PK
         guid CompanyId FK
-        string Name "firma içinde unique"
+        string Name
+        string NormalizedName "(CompanyId, NormalizedName) unique"
     }
     BusTypeSeat {
+        guid Id PK
         guid BusTypeId FK
         int SeatNumber "(BusTypeId, SeatNumber) unique"
         int Row "(BusTypeId, Row, Column) unique"
-        int Column
+        int Column "koridor = boş sütun"
         int AdjacentSeatNumber "null olabilir, simetrik"
     }
     Bus {
         guid Id PK
         guid CompanyId FK
-        string PlateNumber UK "normalize"
-        guid BusTypeId FK
+        string PlateNumber UK "normalize: 34ABC123"
+        guid BusTypeId FK "Restrict: kullanılan tip silinemez"
         bool IsActive
     }
     Trip {
@@ -189,10 +191,12 @@ erDiagram
 ## Önemli kısıtlar (özet)
 
 - **BusType şablonu:**
-  - En az 1 koltuk olmalı.
+  - En az 1, en fazla 80 koltuk. Koltuk no 1–99, satır 1–30, sütun 1–9. Koridor boş bir sütundur.
+  - Koltuk numaraları ve (satır, sütun) konumları tekrar etmez.
   - Yan koltuk ilişkisi simetrik olmalı ve her koltuğun en fazla bir komşusu olur.
-  - Komşu aynı satırda, bitişik sütunda ve koridorun aynı tarafında olmalı.
-  - Bir Bus tarafından kullanılan BusType silinemez.
+  - Komşu aynı satırda, bitişik sütunda ve koridorun aynı tarafında olmalı. Sütun farkı 1 olmalı, koridor boş sütun olduğu için karşı taraftaki koltuk komşu olamaz.
+  - Bir Bus tarafından kullanılan BusType silinemez (`409 bus_type_in_use`).
+- **Bus:** Plaka Türk plaka biçiminde olmalı: il kodu 01–81, 1–3 harf, 2–5 rakam. Tüm sistemde tekildir.
 - **Trip:** Aynı otobüste zaman aralığı çakışan iki `Scheduled` sefer olamaz. Bu kural serviste kontrol edilir ve testle doğrulanır.
 - **TripSeat:** Şablondan kopyalanır (snapshot). Şablon sonradan değişse de mevcut seferler etkilenmez.
 - **Booking:** `(UserId, IdempotencyKey)` unique, `Pnr` unique.

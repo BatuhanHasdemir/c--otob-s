@@ -13,7 +13,7 @@ Belgeler:
 - [`docs/domain-model.md`](docs/domain-model.md): ER diyagramı
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**.
+> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**.
 
 ## Gereksinimler
 
@@ -135,7 +135,12 @@ Aynı değerleri ortam değişkeniyle vermek için `:` yerine çift alt çizgi (
 
 ## API uçları
 
-Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (https://localhost:7080/swagger).
+Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (https://localhost:7080/swagger). Korumalı uçları denemek için:
+
+1. `POST /api/auth/login` ile giriş yapın ve cevaptaki `accessToken` değerini kopyalayın.
+2. Sağ üstteki **Authorize** düğmesine tıklayıp token'ı yapıştırın. Başına `Bearer` yazmanıza gerek yok.
+
+**Kimlik**
 
 | Uç | Kim | Açıklama |
 |---|---|---|
@@ -147,6 +152,26 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 
 - Access token 15 dakika, refresh token 14 gün geçerlidir.
 - Kimlik uçlarında IP başına dakikada 10 istek sınırı vardır. Sınır aşılırsa 429 döner.
+
+**Platform yönetimi (PlatformAdmin)**
+
+| Uç | Açıklama |
+|---|---|
+| `GET /api/admin/companies`, `GET /api/admin/companies/{id}` | Firmaları listeler / gösterir |
+| `POST /api/admin/companies` | Firma oluşturur. Ad büyük/küçük harf duyarsız tekildir |
+| `PUT /api/admin/companies/{id}` | Adı ve aktifliği değiştirir. Pasif firma kapanır: admin'leri giriş yapamaz, oturumları iptal edilir |
+| `GET /api/admin/companies/{id}/admins` | Firmanın admin'lerini listeler |
+| `POST /api/admin/companies/{id}/admins` | CompanyAdmin hesabı açar. İlk parolayı PlatformAdmin belirler, admin sonra değiştirebilir |
+| `POST /api/admin/companies/{id}/admins/{userId}/deactivate` / `activate` | Admin'i pasifleştirir (oturumları hemen kapanır) ya da yeniden etkinleştirir |
+
+**Firma yönetimi (CompanyAdmin, yalnızca kendi firması)**
+
+| Uç | Açıklama |
+|---|---|
+| `GET/POST /api/company/bus-types`, `GET/PUT/DELETE /api/company/bus-types/{id}` | Otobüs tipleri ve koltuk şablonları. Kullanılan tip silinemez |
+| `GET/POST /api/company/buses`, `GET/PUT/DELETE /api/company/buses/{id}` | Otobüsler. Plaka normalize edilir (`34 abc 123` → `34 ABC 123`) ve tüm sistemde tekildir |
+
+Koltuk şablonu bir satır/sütun ızgarasıdır. Koridor boş bırakılan bir sütundur. Örneğin 2+1 düzende tekli koltuk 1. sütunda, koridor 2. sütunda, ikili koltuklar 3. ve 4. sütunlardadır. Yan yana koltuklar birbirini `adjacentSeatNumber` ile karşılıklı göstermelidir.
 
 ## Proje yapısı
 

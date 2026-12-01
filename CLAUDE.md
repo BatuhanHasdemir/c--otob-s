@@ -34,7 +34,7 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 
 - [x] Faz 0 — İskelet (`docs/phase-0.md`, etiket `phase-0`)
 - [x] Faz 1 — Kimlik (`docs/phase-1.md`, etiket `phase-1`)
-- [ ] Faz 2 — Firma ve filo
+- [x] Faz 2 — Firma ve filo (`docs/phase-2.md`, etiket `phase-2`)
 - [ ] Faz 3 — Sefer
 - [ ] Faz 4 — Satın alma
 - [ ] Faz 5 — Blazor yolcu akışı
@@ -42,4 +42,4 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 - [ ] Faz 7 — Yönetici arayüzü ve audit
 - [ ] Faz 8 — Cila
 
-Mevcut faz: Faz 1 tamamlandı; Faz 2 için onay bekleniyor
+Mevcut faz: Faz 2 tamamlandı; Faz 3 için onay bekleniyor
