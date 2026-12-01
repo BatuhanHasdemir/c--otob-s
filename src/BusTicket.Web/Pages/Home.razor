@@ -1,0 +1,53 @@
+@page "/"
+@inject HttpClient Http
+
+<PageTitle>BusTicket</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Otobüs bileti rezervasyonu</MudText>
+<MudText Class="mb-4">
+    Proje iskeleti hazır. Sefer arama ve bilet satın alma ekranları sonraki fazlarda eklenecek.
+</MudText>
+
+<MudPaper Class="pa-4" Outlined="true">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudText>API durumu:</MudText>
+        @switch (_apiStatus)
+        {
+            case ApiStatus.Checking:
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                <MudText>Kontrol ediliyor…</MudText>
+                break;
+            case ApiStatus.Healthy:
+                <MudChip T="string" Color="Color.Success">Çalışıyor</MudChip>
+                break;
+            default:
+                <MudChip T="string" Color="Color.Error">Ulaşılamıyor</MudChip>
+                break;
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    private enum ApiStatus
+    {
+        Checking,
+        Healthy,
+        Unreachable,
+    }
+
+    private ApiStatus _apiStatus = ApiStatus.Checking;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using var response = await Http.GetAsync("health");
+            _apiStatus = response.IsSuccessStatusCode ? ApiStatus.Healthy : ApiStatus.Unreachable;
+        }
+        catch (HttpRequestException)
+        {
+            // Network failure or CORS rejection: the browser reports both the same way.
+            _apiStatus = ApiStatus.Unreachable;
+        }
+    }
+}
