@@ -1,0 +1,39 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+artifacts/
+
+# IDE / editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+
+# Test output
+TestResults/
+coverage*/
+*.trx
+
+# SQLite databases (never commit data)
+*.db
+*.db-shm
+*.db-wal
+App_Data/
+
+# Local-only settings (secrets go to user-secrets or environment variables)
+appsettings.*.local.json
+*.local.json
+.env
+.env.*
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Claude Code local preview/launch settings
+.claude/

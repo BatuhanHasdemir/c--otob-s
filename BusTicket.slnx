@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="PLAN.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/BusTicket.Domain/BusTicket.Domain.csproj" />
+    <Project Path="src/BusTicket.Application/BusTicket.Application.csproj" />
+    <Project Path="src/BusTicket.Infrastructure/BusTicket.Infrastructure.csproj" />
+    <Project Path="src/BusTicket.Api/BusTicket.Api.csproj" />
+    <Project Path="src/BusTicket.Web/BusTicket.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BusTicket.UnitTests/BusTicket.UnitTests.csproj" />
+    <Project Path="tests/BusTicket.IntegrationTests/BusTicket.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
