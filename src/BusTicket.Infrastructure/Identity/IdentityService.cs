@@ -1,6 +1,7 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Common.Errors;
+using BusTicket.Application.Contracts.Companies;
 using BusTicket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
@@ -8,7 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BusTicket.Infrastructure.Identity;
 
-/// <summary>ASP.NET Core Identity adapter: user creation, credential checks with lockout, password change.</summary>
+/// <summary>
+/// ASP.NET Core Identity adapter: user creation, credential checks with lockout, password change and
+/// company admin management. A user can sign in only while active and, for a CompanyAdmin, while the
+/// company is active.
+/// </summary>
 public sealed class IdentityService(
     AppDbContext db,
     UserManager<ApplicationUser> userManager,
@@ -20,49 +25,15 @@ public sealed class IdentityService(
     public async Task<AuthUser> RegisterPassengerAsync(
         string email, string password, string fullName, CancellationToken cancellationToken)
     {
-        var user = new ApplicationUser
-        {
-            Id = Guid.CreateVersion7(),
-            UserName = email,
-            Email = email,
-            FullName = fullName,
-            IsActive = true,
-            CreatedAtUtc = clock.UtcNow,
-        };
-
-        try
-        {
-            // User and role link are written atomically; a concurrent duplicate either fails
-            // Identity's uniqueness check or the unique index, both mapped to 409.
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-
-            var created = await userManager.CreateAsync(user, password);
-            if (!created.Succeeded)
-            {
-                throw ToAppException(created);
-            }
-
-            var roleAdded = await userManager.AddToRoleAsync(user, Roles.Passenger);
-            if (!roleAdded.Succeeded)
-            {
-                throw new InvalidOperationException(
-                    $"Could not assign the {Roles.Passenger} role: {DescribeCodes(roleAdded)}");
-            }
-
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
-        {
-            throw EmailAlreadyRegistered();
-        }
-
+        var user = NewUser(email, fullName, companyId: null);
+        await CreateWithRoleAsync(user, password, Roles.Passenger, cancellationToken);
         return ToAuthUser(user, Roles.Passenger);
     }
 
     public async Task<AuthUser?> CheckCredentialsAsync(string email, string password, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(email);
-        if (user is null || !user.IsActive)
+        if (user is null || !await CanSignInAsync(user, cancellationToken))
         {
             return null;
         }
@@ -80,7 +51,7 @@ public sealed class IdentityService(
     public async Task<AuthUser?> FindActiveUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsActive)
+        if (user is null || !await CanSignInAsync(user, cancellationToken))
         {
             return null;
         }
@@ -92,7 +63,7 @@ public sealed class IdentityService(
         Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsActive)
+        if (user is null || !await CanSignInAsync(user, cancellationToken))
         {
             throw new AppException(ErrorKind.Unauthorized, ErrorCodes.Unauthorized, "Authentication is required.");
         }
@@ -112,6 +83,108 @@ public sealed class IdentityService(
         throw ToAppException(result);
     }
 
+    public async Task<CompanyAdminDto> CreateCompanyAdminAsync(
+        Guid companyId, string email, string fullName, string password, CancellationToken cancellationToken)
+    {
+        var user = NewUser(email, fullName, companyId);
+        await CreateWithRoleAsync(user, password, Roles.CompanyAdmin, cancellationToken);
+        return ToCompanyAdminDto(user);
+    }
+
+    public async Task<IReadOnlyList<CompanyAdminDto>> ListCompanyAdminsAsync(Guid companyId, CancellationToken cancellationToken) =>
+        await db.Users
+            .AsNoTracking()
+            .Where(u => u.CompanyId == companyId)
+            .OrderBy(u => u.Email)
+            .Select(u => new CompanyAdminDto(u.Id, u.Email ?? string.Empty, u.FullName, u.IsActive, u.CreatedAtUtc))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> GetCompanyAdminIdsAsync(Guid companyId, CancellationToken cancellationToken) =>
+        await db.Users
+            .Where(u => u.CompanyId == companyId)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<bool> SetCompanyAdminActiveAsync(
+        Guid companyId, Guid userId, bool isActive, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.CompanyId == companyId, cancellationToken);
+        if (user is null)
+        {
+            return false;
+        }
+
+        user.IsActive = isActive;
+        var result = await userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException($"Could not update user {userId}: {DescribeCodes(result)}");
+        }
+
+        return true;
+    }
+
+    public Task<bool> IsActiveCompanyAdminAsync(Guid userId, Guid companyId, CancellationToken cancellationToken) =>
+        db.Users.AnyAsync(
+            u => u.Id == userId
+                && u.IsActive
+                && u.CompanyId == companyId
+                && db.Companies.Any(c => c.Id == companyId && c.IsActive),
+            cancellationToken);
+
+    private ApplicationUser NewUser(string email, string fullName, Guid? companyId) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        UserName = email,
+        Email = email,
+        FullName = fullName,
+        CompanyId = companyId,
+        IsActive = true,
+        CreatedAtUtc = clock.UtcNow,
+    };
+
+    /// <summary>
+    /// User and role link are written atomically; a concurrent duplicate either fails Identity's
+    /// uniqueness check or the unique index, both mapped to 409.
+    /// </summary>
+    private async Task CreateWithRoleAsync(
+        ApplicationUser user, string password, string role, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+            var created = await userManager.CreateAsync(user, password);
+            if (!created.Succeeded)
+            {
+                throw ToAppException(created);
+            }
+
+            var roleAdded = await userManager.AddToRoleAsync(user, role);
+            if (!roleAdded.Succeeded)
+            {
+                throw new InvalidOperationException($"Could not assign the {role} role: {DescribeCodes(roleAdded)}");
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            throw EmailAlreadyRegistered();
+        }
+    }
+
+    private async Task<bool> CanSignInAsync(ApplicationUser user, CancellationToken cancellationToken)
+    {
+        if (!user.IsActive)
+        {
+            return false;
+        }
+
+        return user.CompanyId is not { } companyId
+            || await db.Companies.AnyAsync(c => c.Id == companyId && c.IsActive, cancellationToken);
+    }
+
     private async Task<string> GetSingleRoleAsync(ApplicationUser user)
     {
         var roles = await userManager.GetRolesAsync(user);
@@ -122,6 +195,9 @@ public sealed class IdentityService(
 
     private static AuthUser ToAuthUser(ApplicationUser user, string role) =>
         new(user.Id, user.Email ?? string.Empty, user.FullName, role, user.CompanyId);
+
+    private static CompanyAdminDto ToCompanyAdminDto(ApplicationUser user) =>
+        new(user.Id, user.Email ?? string.Empty, user.FullName, user.IsActive, user.CreatedAtUtc);
 
     private static AppException ToAppException(IdentityResult result)
     {

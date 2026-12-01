@@ -1,5 +1,7 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Domain.Auth;
+using BusTicket.Domain.Companies;
+using BusTicket.Domain.Fleet;
 using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Persistence.Conventions;
 using Microsoft.AspNetCore.Identity;
@@ -19,6 +21,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         ICompanyScopedDbContext
 {
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<Company> Companies => Set<Company>();
+
+    public DbSet<BusType> BusTypes => Set<BusType>();
+
+    public DbSet<Bus> Buses => Set<Bus>();
 
     /// <summary>The caller's company, used by the company isolation query filter. Only CompanyAdmins have one.</summary>
     public Guid? CurrentCompanyId =>

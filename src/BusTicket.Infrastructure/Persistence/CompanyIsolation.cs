@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using BusTicket.Application.Abstractions;
 using BusTicket.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ public interface ICompanyScopedDbContext
 /// </summary>
 public static class CompanyIsolation
 {
-    public const string FilterName = "CompanyIsolation";
+    public const string FilterName = QueryFilters.CompanyIsolation;
 
     public static void ApplyQueryFilters<TContext>(ModelBuilder modelBuilder, TContext context)
         where TContext : DbContext, ICompanyScopedDbContext

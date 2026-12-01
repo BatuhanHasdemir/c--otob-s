@@ -1,3 +1,4 @@
+using BusTicket.Domain.Companies;
 using BusTicket.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,7 +16,8 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
         // Identity's default email index is not unique; make the database enforce it too.
         builder.HasIndex(u => u.NormalizedEmail).IsUnique();
 
-        // The foreign key to Company is added together with the Company entity in phase 2.
+        // Only CompanyAdmin users belong to a company. Companies are never deleted.
+        builder.HasOne<Company>().WithMany().HasForeignKey(u => u.CompanyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(u => u.CompanyId);
     }
 }

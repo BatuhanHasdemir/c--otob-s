@@ -20,4 +20,7 @@ public interface IAuthService
 
     /// <summary>Revokes every active refresh token of the user (password change, deactivation).</summary>
     Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every active refresh token of the given users (company deactivation).</summary>
+    Task RevokeAllForUsersAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }

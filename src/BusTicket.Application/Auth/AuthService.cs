@@ -101,11 +101,19 @@ public sealed class AuthService(
         return await StartSessionAsync(user, cancellationToken);
     }
 
-    public async Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken)
+    public Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        RevokeAllForUsersAsync([userId], cancellationToken);
+
+    public async Task RevokeAllForUsersAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
     {
+        if (userIds.Count == 0)
+        {
+            return;
+        }
+
         DateTime? now = clock.UtcNow;
         await db.RefreshTokens
-            .Where(t => t.UserId == userId && t.RevokedAtUtc == null)
+            .Where(t => userIds.Contains(t.UserId) && t.RevokedAtUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.RevokedAtUtc, now), cancellationToken);
     }
 
