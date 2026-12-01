@@ -35,6 +35,7 @@ public static class ProblemDetailsExtensions
         StatusCodes.Status403Forbidden => ErrorCodes.Forbidden,
         StatusCodes.Status404NotFound => ErrorCodes.NotFound,
         StatusCodes.Status409Conflict => ErrorCodes.ConcurrencyConflict,
+        StatusCodes.Status429TooManyRequests => ErrorCodes.RateLimited,
         >= 500 => ErrorCodes.InternalError,
         _ => $"http_{statusCode}",
     };
