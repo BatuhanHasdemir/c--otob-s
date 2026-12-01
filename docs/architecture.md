@@ -19,9 +19,9 @@ Oklar "bağımlıdır" anlamına gelir ve hepsi içe, Domain'e doğru bakar.
 | Proje | Sorumluluk | Bağımlılıkları |
 |---|---|---|
 | `BusTicket.Domain` | Entity'ler, enum'lar, saf iş kuralları (`SeatSelectionPolicy`, durum geçişleri), `DomainException` | Yok (hiçbir paket yok) |
-| `BusTicket.Application` | Use-case servisleri, DTO'lar (`Contracts/`), dış dünyaya açılan arayüzler (`IApplicationDbContext`, `IClock`, ileride `IPaymentGateway`, `ICurrentUser` ...), hata modeli (`AppException`, `ErrorKind`, `ErrorCodes`) | Domain |
-| `BusTicket.Infrastructure` | EF Core + SQLite (`AppDbContext`, migration'lar, convention'lar), ileride Identity, JWT, sahte ödeme, audit interceptor, arka plan işleri | Application, Domain |
-| `BusTicket.Api` | Controller'lar, middleware, hata → HTTP eşlemesi, CORS, Swagger, health | Application, Infrastructure (yalnızca DI) |
+| `BusTicket.Application` | Use-case servisleri (`AuthService` ...), DTO'lar (`Contracts/`), dış dünyaya açılan arayüzler (`IApplicationDbContext`, `IClock`, `ICurrentUser`, `IIdentityService`, `IAccessTokenIssuer`, ileride `IPaymentGateway` ...), hata modeli (`AppException`, `ErrorKind`, `ErrorCodes`) | Domain |
+| `BusTicket.Infrastructure` | EF Core + SQLite (`AppDbContext`, migration'lar, convention'lar, firma izolasyonu filtresi), ASP.NET Core Identity adaptörü, JWT üretimi ve doğrulama ayarı, ileride sahte ödeme, audit interceptor, arka plan işleri | Application, Domain |
+| `BusTicket.Api` | Controller'lar, middleware (güvenlik başlıkları, hata yönetimi, rate limit), yetki policy'leri, `ICurrentUser`'ın HTTP gerçeklemesi, CORS, Swagger, health | Application, Infrastructure (yalnızca DI) |
 | `BusTicket.Web` | Blazor WebAssembly arayüzü (MudBlazor) | Proje referansı yok, API'ye HTTP ile konuşur |
 | `BusTicket.UnitTests` | Domain ve Application birim testleri | Domain, Application |
 | `BusTicket.IntegrationTests` | Gerçek HTTP hattı ve gerçek SQLite dosyasıyla uçtan uca testler | Api, Infrastructure |
@@ -44,7 +44,7 @@ sequenceDiagram
     participant D as Domain
     participant DB as AppDbContext → SQLite
     C->>M: HTTP isteği
-    M->>Ctl: Exception handler, status code pages, HTTPS, CORS
+    M->>Ctl: Güvenlik başlıkları, exception handler, status code pages, HTTPS, CORS, rate limit, JWT doğrulama, yetki
     Ctl->>S: DTO ile servis çağrısı
     S->>D: Durum değişikliği (metotlarla)
     S->>DB: IApplicationDbContext.SaveChangesAsync
@@ -62,7 +62,9 @@ Bütün hata cevapları RFC 9457 `ProblemDetails` biçimindedir ve sabit, İngil
 |---|---|---|---|
 | `AppException` (`ErrorKind.Validation`) | Hatalı girdi | 400 | `validation_failed` |
 | `[ApiController]` model doğrulaması | DataAnnotations ihlali | 400 | `validation_failed` (+ `errors`) |
-| `AppException` (`ErrorKind.Unauthorized` / `Forbidden`) | | 401 / 403 | `unauthorized` / `forbidden` |
+| Token yok/geçersiz, rol uyuşmuyor | Kimlik doğrulama / yetki | 401 / 403 | `unauthorized` / `forbidden` |
+| `AppException` (`ErrorKind.Unauthorized`) | Hatalı giriş, geçersiz refresh token | 401 | `invalid_credentials`, `invalid_refresh_token` |
+| Rate limiter | Kimlik uçlarına çok sık istek | 429 | `rate_limited` (+ `Retry-After`) |
 | `AppException` (`ErrorKind.NotFound`), bilinmeyen rota | Başkasına ait kaynak | 404 | `not_found` |
 | `AppException` (`ErrorKind.Conflict`) | Koltuk alınmış | 409 | Özel kod (ör. `seat_unavailable`) |
 | `DbUpdateConcurrencyException`, `SQLITE_BUSY/LOCKED` | Servisin yakalamadığı yarış | 409 | `concurrency_conflict` (güvenlik ağı) |
@@ -78,7 +80,7 @@ Bütün hata cevapları RFC 9457 `ProblemDetails` biçimindedir ve sabit, İngil
 ## Veri erişimi
 
 - **Generic repository yok.** Servisler `IApplicationDbContext` kullanır (arayüz Application'da, `AppDbContext` Infrastructure'da). `DbContext` zaten bir repository ve unit of work'tür, üstüne sarmalayıcı koymak katman ekler ama değer katmaz.
-- **Bilinçli ödün:** entity setleri (`DbSet<T>`) arayüze eklendiğinde (Faz 1'den itibaren) Application projesi `Microsoft.EntityFrameworkCore` paketine bağımlı olur. Bu yalnızca soyutlama katmanıdır, SQLite sağlayıcısı değildir. Planın 2 numaralı kuralının doğal sonucudur. Domain ise hiçbir pakete bağımlı olmaz.
+- **Bilinçli ödün:** `IApplicationDbContext` entity setlerini (`DbSet<T>`) açtığı için Application projesi `Microsoft.EntityFrameworkCore` paketine bağımlıdır (Faz 1'den beri). Bu yalnızca soyutlama katmanıdır, SQLite sağlayıcısı değildir. Planın 2 numaralı kuralının doğal sonucudur. Application ayrıca DI, logging ve options soyutlama paketlerini kullanır. Domain ise hiçbir pakete bağımlı olmaz.
 - **Fluent API:** entity konfigürasyonu `Infrastructure/Persistence/Configurations` altında `IEntityTypeConfiguration<T>` sınıflarıyla yapılır. Domain'de EF attribute'ü bulunmaz.
 - **Model geneli convention'lar** (`PersistenceConventions`): bunlar tek yerde tanımlandığı için yeni bir entity bu kuralları unutamaz.
   - Her `DateTime` UTC olarak saklanır ve `Kind=Utc` olarak okunur (`UtcDateTimeConverter`). UTC olmayan bir değer kaydedilmeye çalışılırsa exception fırlatılır.
@@ -87,6 +89,46 @@ Bütün hata cevapları RFC 9457 `ProblemDetails` biçimindedir ve sabit, İngil
   - WAL journal modu başlangıçta bir kez ayarlanır (`DatabaseInitializer`). Bu ayar dosyada kalıcıdır ve okuyucuların yazıcıyı engellemesini önler.
   - Her bağlantıda `busy_timeout = 5000 ms` uygulanır (`SqlitePragmaInterceptor`). SQLite aynı anda tek yazıcıya izin verir, bu ayar sayesinde yarışı kaybeden yazıcı hemen "database is locked" almak yerine kilidi bekler.
 - **Migration'lar** `Infrastructure/Persistence/Migrations` altındadır ve API açılışında otomatik uygulanır.
+
+## Kimlik doğrulama ve yetki
+
+```mermaid
+flowchart LR
+    Ctl["AuthController (Api)"] --> Svc["AuthService (Application)"]
+    Svc --> RT["RefreshToken (Domain)<br/>Issue / Rotate / Revoke"]
+    Svc --> IIS["IIdentityService"]
+    Svc --> IAT["IAccessTokenIssuer"]
+    IIS -. gerçekleme .-> IS["IdentityService (Infrastructure)<br/>UserManager, SignInManager"]
+    IAT -. gerçekleme .-> JWT["JwtAccessTokenIssuer (Infrastructure)<br/>HS256"]
+    Svc --> DB["IApplicationDbContext.RefreshTokens"]
+```
+
+- **Identity Infrastructure'da kalır.** `ApplicationUser : IdentityUser<Guid>` aynı `AppDbContext` içindedir. Domain ve Application Identity tiplerini görmez, kullanıcıya `Guid` ile referans verir.
+- **Kurallar Domain'de ve Application'da.**
+  - Refresh token'ın durum geçişleri `RefreshToken` entity'sindedir.
+  - Akışlar `AuthService`'tedir: kayıt, giriş, döndürme, tekrar kullanım tespiti, çıkış ve parola değişimi.
+  - Infrastructure yalnızca adaptör sağlar.
+- **Access token:** 15 dakikalık HS256 JWT. Claim'leri `sub`, `email`, `name`, `role`, `jti`, CompanyAdmin için ayrıca `company_id`. Issuer, audience, imza ve süre doğrulanır, saat kayması toleransı 30 sn. İmza anahtarı user-secrets ya da ortam değişkeninden gelir. Anahtar yoksa veya 32 bayttan kısaysa API açılmaz.
+- **Refresh token:**
+  - 32 rastgele bayttan üretilir. DB'de yalnızca SHA-256 hash'i saklanır. Ömrü 14 gün.
+  - Her refresh'te döndürülür: eski token iptal edilir, yenisi aynı ailede (`FamilyId`) oluşturulur.
+  - İptal edilmiş bir token tekrar gelirse ailenin tamamı tek bir `UPDATE` ile iptal edilir. Bu, token'ın çalındığı ya da tekrar oynatıldığı anlamına gelir.
+  - `RevokedAtUtc` concurrency token'dır: aynı token'la eşzamanlı iki refresh'ten yalnızca biri kazanır.
+- **Yetki:**
+  - Rol bazlı policy'ler: `Passenger`, `CompanyAdmin` (rol + `company_id` claim'i) ve `PlatformAdmin`.
+  - Tüm controller'lar varsayılan olarak giriş ister (`MapControllers().RequireAuthorization()`). Anonim uçlar `[AllowAnonymous]` ile açıkça işaretlenir.
+  - Rol uyuşmazlığı 403, token yokluğu 401 döner.
+- **`ICurrentUser`:** Kullanıcı bilgisi (kimlik, rol, firma) yalnızca doğrulanmış token'dan okunur, firma kimliği asla istek gövdesinden alınmaz. Arka plan işlerinde tüm değerler boştur, bu "system" anlamına gelir.
+- **Firma izolasyonu (güvenlik ağı):**
+  - `ICompanyOwned` uygulayan her entity'ye `CompanyIsolation` adlı global query filter eklenir.
+  - Filtre kapalı başlar: firması olmayan çağıran (yolcu, anonim, PlatformAdmin, arka plan işi) firma verisini boş görür.
+  - Bu verilere erişmesi gereken sorgular filtreyi bilinçli olarak `IgnoreQueryFilters([CompanyIsolation.FilterName])` ile kapatır.
+  - Asıl sahiplik kontrolü yine serviste yapılır.
+- **Kötüye kullanıma karşı:**
+  - 5 hatalı denemede hesap 10 dakika kilitlenir.
+  - Kimlik uçlarında IP başına sabit pencereli rate limit vardır (varsayılan 60 sn'de 10 istek).
+  - Giriş hatası her durumda aynıdır: e-posta bulunamasa, parola yanlış olsa, hesap kilitli ya da pasif olsa da `invalid_credentials` döner.
+- **Güvenlik başlıkları:** Her API cevabında `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` ve `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` bulunur. Swagger UI CSP'den hariçtir. Token içeren cevaplar `Cache-Control: no-store` taşır.
 
 ## Zaman
 

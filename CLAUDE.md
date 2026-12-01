@@ -33,7 +33,7 @@ Otobüs bileti rezervasyon sistemi (C# dersi projesi). ASP.NET Core Web API + Bl
 Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 
 - [x] Faz 0 — İskelet (`docs/phase-0.md`, etiket `phase-0`)
-- [ ] Faz 1 — Kimlik
+- [x] Faz 1 — Kimlik (`docs/phase-1.md`, etiket `phase-1`)
 - [ ] Faz 2 — Firma ve filo
 - [ ] Faz 3 — Sefer
 - [ ] Faz 4 — Satın alma
@@ -42,4 +42,4 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 - [ ] Faz 7 — Yönetici arayüzü ve audit
 - [ ] Faz 8 — Cila
 
-Mevcut faz: Faz 0 tamamlandı; Faz 1 için onay bekleniyor
+Mevcut faz: Faz 1 tamamlandı; Faz 2 için onay bekleniyor

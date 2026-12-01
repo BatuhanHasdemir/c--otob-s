@@ -13,7 +13,7 @@ Belgeler:
 - [`docs/domain-model.md`](docs/domain-model.md): ER diyagramı
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Şu an tamamlanan: **Faz 0 — İskelet**.
+> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**.
 
 ## Gereksinimler
 
@@ -40,7 +40,9 @@ Tüm komutlar depo kök klasöründe çalıştırılır.
    dotnet tool restore
    ```
 
-3. Derleyin. Derleme uyarısız olmalıdır, çünkü her uyarı derlemeyi kırar:
+3. Sırları ayarlayın: JWT imza anahtarı ve ilk PlatformAdmin hesabı. Ayrıntılar aşağıdaki [Sırlar](#sırlar-user-secrets) bölümünde. **İmza anahtarı olmadan API açılmaz.**
+
+4. Derleyin. Derleme uyarısız olmalıdır, çünkü her uyarı derlemeyi kırar:
 
    ```powershell
    dotnet build
@@ -97,25 +99,54 @@ dotnet test
 
 ## Sırlar (user-secrets)
 
-JWT imza anahtarı ve ilk `PlatformAdmin` parolası gibi sırlar **repoya yazılmaz**. Geliştirmede .NET user-secrets, diğer ortamlarda ortam değişkenleri kullanılır. API projesinde user-secrets zaten etkin (`UserSecretsId`). Gerekli anahtar adları ilgili fazda (Faz 1) bu bölüme eklenecek.
+JWT imza anahtarı ve ilk `PlatformAdmin` parolası gibi sırlar **repoya yazılmaz**. Geliştirmede .NET user-secrets, diğer ortamlarda ortam değişkenleri kullanılır. API projesinde user-secrets zaten etkin (`UserSecretsId`).
 
-Bir sır eklemek:
+| Anahtar | Zorunlu mu? | Açıklama |
+|---|---|---|
+| `Jwt:SigningKey` | Evet | En az 32 baytlık rastgele değer. Yoksa API açılmaz. |
+| `Seed:PlatformAdmin:Email` | Önerilir | İlk PlatformAdmin hesabının e-postası |
+| `Seed:PlatformAdmin:Password` | Önerilir | İlk PlatformAdmin parolası, en az 10 karakter |
+
+**1. JWT imza anahtarı.** Rastgele bir anahtar üretip kaydeder, anahtarı ekrana yazmaz:
 
 ```powershell
-dotnet user-secrets set "<Bolum>:<Anahtar>" "<deger>" --project src/BusTicket.Api
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($b)) --project src/BusTicket.Api; Remove-Variable b
 ```
 
-Kayıtlı sırları listelemek:
+**2. İlk PlatformAdmin hesabı.** API her açılışta bu e-postayla bir hesap var mı diye bakar. Yoksa hesabı oluşturur. Varsa hesaba dokunmaz, parolasını da değiştirmez. Bu iki ayar boş bırakılırsa PlatformAdmin oluşturulmaz, logda bir uyarı görünür.
+
+```powershell
+dotnet user-secrets set "Seed:PlatformAdmin:Email" "admin@ornek.com" --project src/BusTicket.Api
+```
+
+Parolayı komut geçmişine düşmemesi için ekrandan okutarak kaydedin:
+
+```powershell
+$p = Read-Host "PlatformAdmin parolası"; dotnet user-secrets set "Seed:PlatformAdmin:Password" $p --project src/BusTicket.Api; Remove-Variable p
+```
+
+Kayıtlı sırların anahtarlarını görmek için aşağıdaki komutu kullanın. Dikkat: değerleri de ekrana yazar.
 
 ```powershell
 dotnet user-secrets list --project src/BusTicket.Api
 ```
 
-Aynı değeri ortam değişkeniyle vermek için `:` yerine çift alt çizgi (`__`) kullanılır. Bu yalnızca açık olan PowerShell oturumunda geçerlidir:
+Aynı değerleri ortam değişkeniyle vermek için `:` yerine çift alt çizgi (`__`) kullanılır. Örneğin `Jwt__SigningKey`, `Seed__PlatformAdmin__Email`. Bu yalnızca açık olan PowerShell oturumunda geçerlidir.
 
-```powershell
-$env:Bolum__Anahtar = "<deger>"
-```
+## API uçları
+
+Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (https://localhost:7080/swagger).
+
+| Uç | Kim | Açıklama |
+|---|---|---|
+| `POST /api/auth/register` | Herkes | Yolcu (`Passenger`) hesabı açar ve oturum başlatır (201) |
+| `POST /api/auth/login` | Herkes | E-posta + parola ile giriş. 5 hatalı denemede hesap 10 dk kilitlenir |
+| `POST /api/auth/refresh` | Herkes (refresh token ile) | Token'ları yeniler. Eski refresh token geçersiz olur |
+| `POST /api/auth/logout` | Herkes (refresh token ile) | Oturumu sonlandırır (204) |
+| `POST /api/auth/change-password` | Giriş yapmış kullanıcı | Parolayı değiştirir, tüm oturumları kapatır, yeni oturum döner |
+
+- Access token 15 dakika, refresh token 14 gün geçerlidir.
+- Kimlik uçlarında IP başına dakikada 10 istek sınırı vardır. Sınır aşılırsa 429 döner.
 
 ## Proje yapısı
 
@@ -123,8 +154,8 @@ $env:Bolum__Anahtar = "<deger>"
 src/
   BusTicket.Domain          entity'ler, enum'lar, saf iş kuralları (paket bağımlılığı yok)
   BusTicket.Application     use-case servisleri, DTO'lar, arayüzler, hata modeli
-  BusTicket.Infrastructure  EF Core + SQLite, (ileride) Identity, JWT, sahte ödeme, audit, arka plan işleri
-  BusTicket.Api             controller'lar, hata yönetimi, CORS, Swagger, health
+  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, (ileride) sahte ödeme, audit, arka plan işleri
+  BusTicket.Api             controller'lar, yetki policy'leri, hata yönetimi, rate limit, CORS, Swagger, health
   BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor)
 tests/
   BusTicket.UnitTests

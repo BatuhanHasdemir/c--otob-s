@@ -1,6 +1,13 @@
 # Domain modeli
 
-`PLAN.md` §4'teki veri modelinin ER diyagramıdır. Entity'ler fazlar ilerledikçe koda eklenir: Faz 0 sonunda veritabanı boştur, yalnızca ilk migration vardır.
+`PLAN.md` §4'teki veri modelinin ER diyagramıdır. Entity'ler fazlar ilerledikçe koda eklenir.
+
+| Faz | Koda eklenenler |
+|---|---|
+| Faz 0 | Boş ilk migration |
+| Faz 1 | `ApplicationUser` (Identity tabloları), roller, `RefreshToken` |
+
+`ApplicationUser.CompanyId` için yabancı anahtar, `Company` entity'siyle birlikte Faz 2'de eklenir.
 
 ## Genel kurallar
 
@@ -8,6 +15,8 @@
 - **Para:** Domain'de `decimal` (TRY), DB'de kuruş (`INTEGER`). Dönüşümü `KurusConverter` yapar.
 - **Eşzamanlılık:** `TripSeat.Version` ve `Booking.Version` concurrency token'dır. SQLite'ta rowversion olmadığından her durum geçişinde elle artırılır.
 - **Kullanıcı referansı:** Domain Identity'ye bağımlı olmaz. Kullanıcıya `Guid UserId` ile referans verilir. `ApplicationUser` Infrastructure'dadır.
+- **Aktif/pasif kullanıcı:** Planda olmayan `ApplicationUser.IsActive` alanı, kullanıcı kararıyla Faz 1'de eklendi. Pasif kullanıcı giriş yapamaz ve token yenileyemez.
+- **Firma izolasyonu:** Firmaya ait entity'ler (`BusType`, `Bus`, `Trip`) `ICompanyOwned` arayüzünü uygular ve otomatik olarak `CompanyIsolation` query filter'ına girer.
 - **Kimlik türleri (varsayım):** Tüm entity'lerde `Guid`, yalnızca `City` için `int` (81 satırlık sabit sözlük tablosu).
 
 ## ER diyagramı
@@ -44,6 +53,7 @@ erDiagram
         string Email UK
         string FullName
         guid CompanyId FK "yalnızca CompanyAdmin, null olabilir"
+        bool IsActive "planda yok, Faz 1'de eklendi"
         datetime CreatedAtUtc
     }
     City {
@@ -144,7 +154,7 @@ erDiagram
         guid FamilyId
         datetime CreatedAtUtc
         datetime ExpiresAtUtc
-        datetime RevokedAtUtc "null olabilir"
+        datetime RevokedAtUtc "null olabilir, concurrency token"
         guid ReplacedByTokenId "null olabilir"
         string CreatedByIp "null olabilir"
     }
