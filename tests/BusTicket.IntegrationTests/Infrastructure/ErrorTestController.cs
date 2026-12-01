@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using BusTicket.Application.Common.Errors;
 using BusTicket.Domain.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ namespace BusTicket.IntegrationTests.Infrastructure;
 
 /// <summary>Test-only endpoints that throw each exception category the global handler must map.</summary>
 [ApiController]
+[AllowAnonymous]
 [Route("test/errors")]
 public sealed class ErrorTestController : ControllerBase
 {
