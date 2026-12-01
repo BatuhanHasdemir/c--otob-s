@@ -34,6 +34,10 @@ public sealed class ErrorTestController : ControllerBase
     public IActionResult DatabaseBusy() =>
         throw new DbUpdateException("Save failed.", new SqliteException("database is locked", 5));
 
+    [HttpGet("unique-violation")]
+    public IActionResult UniqueViolation() =>
+        throw new DbUpdateException("Save failed.", new SqliteException("UNIQUE constraint failed: Companies.NormalizedName", 19, 2067));
+
     [HttpGet("unhandled")]
     public IActionResult Unhandled() => throw new InvalidOperationException("secret internal detail");
 

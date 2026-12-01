@@ -123,7 +123,7 @@ public sealed class RefreshTokenTests(BusTicketApiFactory factory) : IClassFixtu
     [Fact]
     public async Task Deactivated_user_cannot_refresh()
     {
-        var user = await CreateUserAsync(factory, Roles.CompanyAdmin, companyId: Guid.NewGuid());
+        var user = await CreateUserAsync(factory, Roles.CompanyAdmin);
         var auth = await LoginAsync(factory.CreateClient(), user.Email, user.Password);
 
         await SetActiveAsync(factory, user.Id, isActive: false);

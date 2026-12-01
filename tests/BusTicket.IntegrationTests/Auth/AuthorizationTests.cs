@@ -21,7 +21,7 @@ public sealed class AuthorizationTests(BusTicketApiFactory factory) : IClassFixt
     [InlineData(Roles.PlatformAdmin, "/test/auth/passenger", HttpStatusCode.Forbidden)]
     public async Task Policies_allow_only_their_role(string role, string url, HttpStatusCode expected)
     {
-        var client = await SignInAsync(role, role == Roles.CompanyAdmin ? Guid.NewGuid() : null);
+        var client = await SignInAsync(role);
 
         var response = await client.GetAsync(url, Ct);
 
@@ -59,7 +59,7 @@ public sealed class AuthorizationTests(BusTicketApiFactory factory) : IClassFixt
     [Fact]
     public async Task Current_user_comes_from_the_token()
     {
-        var companyId = Guid.NewGuid();
+        var companyId = await CreateCompanyAsync(factory);
         var user = await CreateUserAsync(factory, Roles.CompanyAdmin, companyId);
         var auth = await LoginAsync(factory.CreateClient(), user.Email, user.Password);
 
@@ -123,9 +123,9 @@ public sealed class AuthorizationTests(BusTicketApiFactory factory) : IClassFixt
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private async Task<HttpClient> SignInAsync(string role, Guid? companyId = null)
+    private async Task<HttpClient> SignInAsync(string role)
     {
-        var user = await CreateUserAsync(factory, role, companyId);
+        var user = await CreateUserAsync(factory, role);
         var auth = await LoginAsync(factory.CreateClient(), user.Email, user.Password);
         return factory.CreateAuthenticatedClient(auth.AccessToken);
     }

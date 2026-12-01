@@ -80,7 +80,7 @@ public sealed class LoginTests(BusTicketApiFactory factory) : IClassFixture<BusT
     [Fact]
     public async Task Inactive_user_cannot_log_in()
     {
-        var user = await CreateUserAsync(factory, Roles.CompanyAdmin, companyId: Guid.NewGuid(), isActive: false);
+        var user = await CreateUserAsync(factory, Roles.CompanyAdmin, isActive: false);
 
         var response = await PostLoginAsync(factory.CreateClient(), user.Email, user.Password);
 

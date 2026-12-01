@@ -4,7 +4,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Contracts.Auth;
+using BusTicket.Domain.Companies;
 using BusTicket.Infrastructure.Identity;
+using BusTicket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -13,7 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace BusTicket.IntegrationTests.Infrastructure;
 
-public sealed record TestUser(Guid Id, string Email, string Password);
+public sealed record TestUser(Guid Id, string Email, string Password, Guid? CompanyId = null);
 
 public static class AuthTestHelpers
 {
@@ -53,10 +55,34 @@ public static class AuthTestHelpers
         return client;
     }
 
-    /// <summary>Creates a user directly through Identity (roles other than Passenger cannot self-register).</summary>
+    /// <summary>Inserts a company directly (the admin API is tested separately).</summary>
+    public static async Task<Guid> CreateCompanyAsync(BusTicketApiFactory factory, bool isActive = true)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var company = Company.Create($"Test Firma {Guid.NewGuid():N}");
+        if (!isActive)
+        {
+            company.Deactivate();
+        }
+
+        db.Companies.Add(company);
+        await db.SaveChangesAsync(Ct);
+        return company.Id;
+    }
+
+    /// <summary>
+    /// Creates a user directly through Identity (roles other than Passenger cannot self-register).
+    /// A CompanyAdmin without an explicit company gets a fresh active company.
+    /// </summary>
     public static async Task<TestUser> CreateUserAsync(
         BusTicketApiFactory factory, string role, Guid? companyId = null, bool isActive = true)
     {
+        if (role == Roles.CompanyAdmin && companyId is null)
+        {
+            companyId = await CreateCompanyAsync(factory);
+        }
+
         await using var scope = factory.Services.CreateAsyncScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var email = NewEmail(role.ToLowerInvariant());
@@ -73,7 +99,7 @@ public static class AuthTestHelpers
 
         Assert.True((await userManager.CreateAsync(user, DefaultPassword)).Succeeded);
         Assert.True((await userManager.AddToRoleAsync(user, role)).Succeeded);
-        return new TestUser(user.Id, email, DefaultPassword);
+        return new TestUser(user.Id, email, DefaultPassword, companyId);
     }
 
     public static async Task SetActiveAsync(BusTicketApiFactory factory, Guid userId, bool isActive)

@@ -14,6 +14,7 @@ public sealed class ErrorHandlingTests(BusTicketApiFactory factory) : IClassFixt
     [InlineData("/test/errors/domain", HttpStatusCode.UnprocessableEntity, "gender_rule_violation")]
     [InlineData("/test/errors/concurrency", HttpStatusCode.Conflict, "concurrency_conflict")]
     [InlineData("/test/errors/database-busy", HttpStatusCode.Conflict, "concurrency_conflict")]
+    [InlineData("/test/errors/unique-violation", HttpStatusCode.Conflict, "concurrency_conflict")]
     [InlineData("/test/errors/unhandled", HttpStatusCode.InternalServerError, "internal_error")]
     [InlineData("/api/does-not-exist", HttpStatusCode.NotFound, "not_found")]
     public async Task Errors_are_problem_details_with_code(string url, HttpStatusCode expectedStatus, string expectedCode)
