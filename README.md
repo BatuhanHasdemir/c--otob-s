@@ -13,7 +13,7 @@ Belgeler:
 - [`docs/domain-model.md`](docs/domain-model.md): ER diyagramı
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**.
+> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**.
 
 ## Gereksinimler
 
@@ -185,6 +185,46 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 
 Saatler API'de UTC olarak döner (`...Z`), arayüz İstanbul saatine çevirir.
 
+**Satın alma (Passenger)**
+
+| Uç | Açıklama |
+|---|---|
+| `POST /api/bookings` | 1–5 koltuk tek adımda satın alınır: koltuklar alınır, ödeme yapılır, onaylanır. `Idempotency-Key` başlığı zorunludur (8–100 karakter, her satın alma için yeni bir değer). Cevap 201 + PNR ve biletler |
+| `GET /api/bookings` | Yolcunun rezervasyonları (onaylanan ve başarısız denemeler), en yenisi önce |
+| `GET /api/bookings/{pnr}` | PNR ile rezervasyon. Başka bir yolcunun PNR'si 404 döner |
+
+Örnek gövde:
+
+```json
+{
+  "tripId": "…",
+  "paymentToken": "tok_success",
+  "passengers": [
+    { "seatNumber": 2, "fullName": "Ayşe Yılmaz", "gender": "Female" },
+    { "seatNumber": 3, "fullName": "Ali Yılmaz", "gender": "Male" }
+  ]
+}
+```
+
+Ödeme bir simülatördür ve kart numarası yoktur. Sonucu yalnızca `paymentToken` belirler:
+
+| `paymentToken` | Sonuç |
+|---|---|
+| `tok_success` | Ödeme alınır, 201 |
+| `tok_declined` | 402 `payment_declined` |
+| `tok_insufficient_funds` | 402 `payment_insufficient_funds` |
+| `tok_gateway_error` | 502 `payment_gateway_error` |
+
+**Kurallar:**
+- **Yan koltuk cinsiyet kuralı:** Dolu bir koltuğun yanına farklı cinsiyetten bir yolcu oturamaz (422 `gender_rule_violation`). Aynı satın almadaki yolcular (aile, arkadaş) bu kuraldan muaftır.
+- **Çakışma:** Koltuk o sırada başkası tarafından alınmışsa 409 `seat_unavailable` döner ve hiçbir koltuk alınmaz.
+- **Aynı `Idempotency-Key` ile tekrar:** İlk sonuç döner (`Idempotent-Replayed: true`). Farklı istekle 422, ilk istek hâlâ sürüyorsa 409.
+
+Ayarlar (`appsettings.json`):
+- `Payments:TimeoutSeconds` (30): ödeme zaman aşımı.
+- `Payments:SimulatedDelayMilliseconds` (800): simülatörün yapay gecikmesi.
+- `BookingSweeper`: Süreç ödeme sırasında çökerse askıda kalan rezervasyonları 30 sn'de bir kontrol eder, 2 dakikadan eskileri iptal edip koltuklarını serbest bırakır.
+
 Koltuk şablonu bir satır/sütun ızgarasıdır. Koridor boş bırakılan bir sütundur. Örneğin 2+1 düzende tekli koltuk 1. sütunda, koridor 2. sütunda, ikili koltuklar 3. ve 4. sütunlardadır. Yan yana koltuklar birbirini `adjacentSeatNumber` ile karşılıklı göstermelidir.
 
 ## Proje yapısı
@@ -193,7 +233,7 @@ Koltuk şablonu bir satır/sütun ızgarasıdır. Koridor boş bırakılan bir s
 src/
   BusTicket.Domain          entity'ler, enum'lar, saf iş kuralları (paket bağımlılığı yok)
   BusTicket.Application     use-case servisleri, DTO'lar, arayüzler, hata modeli
-  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, (ileride) sahte ödeme, audit, arka plan işleri
+  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), (ileride) audit
   BusTicket.Api             controller'lar, yetki policy'leri, hata yönetimi, rate limit, CORS, Swagger, health
   BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor)
 tests/

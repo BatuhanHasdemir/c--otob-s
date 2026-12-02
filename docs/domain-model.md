@@ -7,7 +7,8 @@
 | Faz 0 | Boş ilk migration |
 | Faz 1 | `ApplicationUser` (Identity tabloları), roller, `RefreshToken` |
 | Faz 2 | `Company`, `BusType` + `BusTypeSeat`, `Bus`. `ApplicationUser.CompanyId` → `Company` yabancı anahtarı |
-| Faz 3 | `City` (81 il, migration ile seed), `Trip`, `TripSeat` (snapshot). `TripSeat.BookingId` yabancı anahtarı Faz 4'te |
+| Faz 3 | `City` (81 il, migration ile seed), `Trip`, `TripSeat` (snapshot) |
+| Faz 4 | `Booking` (+ `FailureCode`), `Ticket`, `Payment`, `Refund` (tazminat). `TripSeat.BookingId` yabancı anahtarı. Koltuk durum geçişleri |
 
 ## Genel kurallar
 
@@ -119,12 +120,13 @@ erDiagram
         string RequestHash "SHA-256"
         datetime CreatedAtUtc
         datetime ConfirmedAtUtc "null olabilir"
+        string FailureCode "planda yok, Faz 4: tekrar isteğe aynı hata"
         int Version "concurrency token"
     }
     Ticket {
         guid Id PK
         guid BookingId FK
-        guid TripSeatId FK
+        guid TripSeatId FK "Status=Active iken unique (filtreli index)"
         int SeatNumber
         string PassengerName
         Gender PassengerGender
@@ -206,5 +208,8 @@ erDiagram
   - Pasif otobüse yeni sefer atanamaz. Seferi olan otobüs silinemez (`409 bus_has_trips`).
   - Koltuğu alınmamış sefer düzenlenebilir ve silinebilir. İlk satıştan sonra tek yol iptaldir (Faz 6).
 - **TripSeat:** Şablondan kopyalanır (snapshot). Şablon sonradan değişse de mevcut seferler etkilenmez.
-- **Booking:** `(UserId, IdempotencyKey)` unique, `Pnr` unique.
+- **Booking:** `(UserId, IdempotencyKey)` unique, `Pnr` unique (onaya kadar NULL). Durum: `PendingPayment → Confirmed | Failed`, her geçiş `Version++`.
+- **TripSeat durum geçişleri:** `Available → Pending` (claim), `Pending → Sold` (onay) ya da `Pending → Available` (ödeme reddi, süre dolması). Yalnızca koltuğu alan booking satabilir ya da bırakabilir. `Touch()` yalnızca `Version++` yapar.
+- **Ticket:** Aynı koltuğa en fazla bir aktif bilet. `Status = 'Active'` filtreli unique index ile DB'de de zorlanır (Faz 4 kararı).
+- **Payment:** Her ödeme denemesi bir kayıt: `Succeeded` (sağlayıcı referansıyla), `Declined` ya da `Failed` (hata koduyla). Kart verisi hiçbir yerde yok.
 - **Refund:** `TicketId` dolu olan kayıtlarda unique, yani bilet başına en fazla bir iade olur.

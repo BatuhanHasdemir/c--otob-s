@@ -178,6 +178,50 @@ flowchart LR
   - Koltuk haritasında kişisel veri yoktur. Pending ve Sold koltuklar dışarıya aynı göründüğü için (`Unavailable`), ödeme süreci de dışarı sızmaz. Dolu koltukta yalnızca cinsiyet görünür, çünkü yan koltuk kuralı için gereklidir.
 - **JSON:** Enum'lar ad olarak yazılır ve okunur (`"Scheduled"`, `"Female"`, `"Monday"`). DB'de de ad olarak saklanırlar.
 
+## Satın alma (§6)
+
+```mermaid
+sequenceDiagram
+    participant C as Yolcu
+    participant S as BookingService
+    participant D as Domain (saf)
+    participant DB as SQLite
+    participant G as Ödeme (sahte)
+    C->>S: POST /api/bookings (Idempotency-Key)
+    S->>DB: aynı anahtarla booking var mı? (varsa ilk sonuç)
+    S->>D: SeatSelectionPolicy (boş mu, yan koltuk cinsiyeti)
+    S->>D: SeatClaims.Claim (Pending + komşuya Touch)
+    S->>DB: TX-1: Booking(PendingPayment) + koltuklar, WHERE Version = eski
+    S->>G: ChargeAsync (transaction dışında, 30 sn zaman aşımı)
+    alt ödeme başarılı
+        S->>DB: TX-2 (BEGIN IMMEDIATE): booking hâlâ Pending, sefer satışta mı?
+        S->>DB: evet → biletler, PNR, Sold, Payment(Succeeded) → 201
+        S->>G: hayır → Payment(Succeeded) + Refund(Compensation %100) → 409
+    else red / hata
+        S->>DB: Payment(Declined|Failed), Booking Failed, koltuklar Available → 402 / 502
+    end
+```
+
+- **Neden claim → öde → onayla:**
+  - Ödemeyi DB transaction'ı içinde yapmak SQLite'ın tek yazıcısını saniyelerce kilitler.
+  - Önce ödeyip sonra koltuk almak, çakışmada parayı çekilmiş bırakır.
+  - `Pending` kullanıcıya görünen bir "tutma" değildir. Yalnızca ödeme çağrısı süresince vardır ve dışarıya `Unavailable` görünür.
+- **Çift satış:** `TripSeat.Version` concurrency token'dır, her durum geçişi `Version++` yapar. Aynı koltuğu iki istek okursa ikinci kayıt `WHERE Version = eski` koşulunu tutturamaz ve `409 seat_unavailable` döner. Çok koltuklu istek tek `SaveChanges` olduğu için ya hepsi alınır ya hiçbiri.
+- **Write skew:**
+  - Sorun: farklı cinsiyetten iki yolcu yan yana koltukları aynı anda alırsa ikisi de "komşu boş" görür. İki ayrı satır güncellendiği için Version tek başına bunu yakalamaz.
+  - Çözüm: claim, istekte olmayan komşu koltuğa `Touch()` uygular (yalnızca `Version++`). Komşudaki eşzamanlı değişiklik böylece çakışma üretir.
+- **TX-2 koruması:**
+  - Onay adımı yazma kilidi altında booking'i ve seferi yeniden okur.
+  - Süpürücü booking'i süresi dolmuş sayıp kapatmışsa, sefer satıştan çıkmışsa (kalkmış, iptal edilmiş, firma kapanmış) ya da booking'in koltukları kaybolmuşsa: başarılı ödeme kaydedilir, tamamı tazminat olarak iade edilir ve `409 booking_expired` ya da `409 trip_unavailable` döner.
+- **Süpürücü:** `BookingSweeperService` (`BackgroundService`) 30 sn'de bir, 2 dakikadan eski `PendingPayment` booking'leri `Failed` yapar ve koltuklarını serbest bırakır. Her booking ayrı transaction'da işlenir. Ödeme zaman aşımı (30 sn) bu eşikten kısa olmak zorundadır, açılışta doğrulanır.
+- **Idempotency:**
+  - `(UserId, Idempotency-Key)` unique. İstek özeti: sefer + yolcular (koltuk, cinsiyet, ad), SHA-256. Ödeme token'ı özete girmez.
+  - Aynı anahtar + aynı istek: ilk sonuç aynen döner (`Idempotent-Replayed: true`).
+  - Aynı anahtar + farklı istek: `422 idempotency_key_reuse`. İlk istek sürüyorsa: `409 request_in_progress`.
+  - Başarısız booking aynı hatayı tekrar döndürür. Yeniden denemek için yeni anahtar gerekir.
+- **İstemci bağlantıyı koparırsa:** TX-1'den sonra isteğin iptali dikkate alınmaz. Ödeme ve onay tamamlanır, koltuk `Pending`'de asılı kalmaz.
+- **DB düzeyinde ikinci güvenlik ağı:** `Tickets` tablosunda `Status = 'Active'` filtreli unique index var, aynı koltuğa ikinci aktif bilet yazılamaz.
+
 ## Zaman
 
 Sistem saati `IClock` arayüzüyle alınır (`SystemClock`, her zaman UTC). İade eşikleri, süpürücünün yaş hesabı ve "kalkış geçti mi?" kontrolleri testte sahte saatle doğrulanabilir. Arayüzde gösterim Europe/Istanbul saatiyle yapılır.
