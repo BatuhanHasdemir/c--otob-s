@@ -1,4 +1,4 @@
-namespace BusTicket.Application.Contracts.Auth;
+namespace BusTicket.Contracts.Auth;
 
 /// <summary>
 /// Returned by register, login, refresh and change-password. The access token is short-lived (JWT);

@@ -1,10 +1,11 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Common.Errors;
-using BusTicket.Application.Contracts.Auth;
+using BusTicket.Contracts.Auth;
 using BusTicket.Domain.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Application.Auth;
 

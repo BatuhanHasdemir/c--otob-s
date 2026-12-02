@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Common.Errors;
 using Microsoft.Extensions.Options;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Infrastructure.Payments;
 

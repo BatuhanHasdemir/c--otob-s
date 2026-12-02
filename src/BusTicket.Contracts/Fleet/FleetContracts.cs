@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace BusTicket.Application.Contracts.Fleet;
+namespace BusTicket.Contracts.Fleet;
 
 /// <summary>A template seat. The aisle is an empty column; neighbours sit in the same row, in neighbouring columns.</summary>
 public sealed record SeatDto(

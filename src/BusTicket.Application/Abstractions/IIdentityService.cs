@@ -1,5 +1,5 @@
 using BusTicket.Application.Auth;
-using BusTicket.Application.Contracts.Companies;
+using BusTicket.Contracts.Companies;
 
 namespace BusTicket.Application.Abstractions;
 

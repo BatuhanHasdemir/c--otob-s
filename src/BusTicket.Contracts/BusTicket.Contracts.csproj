@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The HTTP contract shared by the API (through Application) and the Blazor client (PLAN.md §13, decided in
+    phase 5): request/response records, contract enums, error codes and input limits.
+    No package or project references: only the base class library (incl. DataAnnotations).
+  -->
+  <PropertyGroup>
+    <RootNamespace>BusTicket.Contracts</RootNamespace>
+  </PropertyGroup>
+
+</Project>

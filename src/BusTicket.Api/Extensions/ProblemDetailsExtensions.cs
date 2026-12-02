@@ -1,5 +1,6 @@
 using BusTicket.Api.Middleware;
 using BusTicket.Application.Common.Errors;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Api.Extensions;
 

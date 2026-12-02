@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using BusTicket.Application.Contracts.Common;
+using BusTicket.Contracts.Common;
 
-namespace BusTicket.Application.Contracts.Bookings;
+namespace BusTicket.Contracts.Bookings;
 
 public enum BookingStatusDto
 {
@@ -19,7 +19,7 @@ public enum TicketStatusDto
 
 public sealed record PassengerRequest(
     [Range(1, 99)] int SeatNumber,
-    [Required, StringLength(100, MinimumLength = 2)] string FullName,
+    [Required, StringLength(ContractLimits.PersonNameMaxLength, MinimumLength = ContractLimits.PersonNameMinLength)] string FullName,
     [Required] GenderDto? Gender);
 
 /// <summary>
@@ -28,8 +28,8 @@ public sealed record PassengerRequest(
 /// </summary>
 public sealed record CreateBookingRequest(
     [Required] Guid? TripId,
-    [Required, MinLength(1), MaxLength(5)] IReadOnlyList<PassengerRequest> Passengers,
-    [Required, StringLength(64)] string PaymentToken) : IValidatableObject
+    [Required, MinLength(1), MaxLength(ContractLimits.MaxPassengersPerBooking)] IReadOnlyList<PassengerRequest> Passengers,
+    [Required, StringLength(ContractLimits.PaymentTokenMaxLength)] string PaymentToken) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

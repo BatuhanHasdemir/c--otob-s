@@ -1,10 +1,9 @@
-namespace BusTicket.Application.Common.Errors;
+namespace BusTicket.Contracts.Common;
 
 /// <summary>
-/// Stable, machine-readable error codes returned in <c>ProblemDetails.extensions.code</c>.
-/// The Blazor client maps these codes to Turkish messages. Feature-specific codes are added
-/// in the phase that introduces the feature. Domain rule codes (thrown as <c>DomainException</c>,
-/// HTTP 422) are defined next to their rule in the domain, e.g. <c>SeatLayout.ErrorCode</c>.
+/// Stable, machine-readable error codes returned in <c>ProblemDetails.extensions.code</c>, part of the
+/// HTTP contract. The Blazor client maps every code to a Turkish message (a test checks it covers them all).
+/// Feature-specific codes are added in the phase that introduces the feature.
 /// </summary>
 public static class ErrorCodes
 {
@@ -47,4 +46,23 @@ public static class ErrorCodes
     public const string PaymentDeclined = "payment_declined";
     public const string PaymentInsufficientFunds = "payment_insufficient_funds";
     public const string PaymentGatewayError = "payment_gateway_error";
+
+    // Domain rules (HTTP 422). The domain defines them next to each rule; they are repeated here so clients
+    // know them (a unit test keeps the ones the domain exposes as constants in sync).
+    public const string InvalidSeatLayout = "invalid_seat_layout";
+    public const string InvalidPlateNumber = "invalid_plate_number";
+    public const string InvalidCompanyName = "invalid_company_name";
+    public const string InvalidBusTypeName = "invalid_bus_type_name";
+    public const string BusInactive = "bus_inactive";
+    public const string SameOriginAndDestination = "same_origin_and_destination";
+    public const string InvalidPrice = "invalid_price";
+    public const string InvalidDuration = "invalid_duration";
+    public const string InvalidDateRange = "invalid_date_range";
+    public const string DateRangeTooLong = "date_range_too_long";
+    public const string NoDaysSelected = "no_days_selected";
+    public const string NoTripsInRange = "no_trips_in_range";
+    public const string TooManyTrips = "too_many_trips";
+    public const string DepartureInPast = "departure_in_past";
+    public const string InvalidLocalTime = "invalid_local_time";
+    public const string InvalidPassengerName = "invalid_passenger_name";
 }

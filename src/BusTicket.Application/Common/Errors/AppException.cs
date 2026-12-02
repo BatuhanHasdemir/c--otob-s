@@ -1,3 +1,5 @@
+using BusTicket.Contracts.Common;
+
 namespace BusTicket.Application.Common.Errors;
 
 /// <summary>

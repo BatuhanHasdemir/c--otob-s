@@ -1,5 +1,5 @@
 using System.Net;
-using BusTicket.Application.Contracts.Trips;
+using BusTicket.Contracts.Trips;
 using BusTicket.IntegrationTests.Infrastructure;
 using static BusTicket.IntegrationTests.Infrastructure.TripTestHelpers;
 

@@ -1,7 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using BusTicket.Api.Auth;
 using BusTicket.Application.Bookings;
-using BusTicket.Application.Contracts.Bookings;
+using BusTicket.Contracts.Bookings;
+using BusTicket.Contracts.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,7 +35,8 @@ public sealed class BookingsController(IBookingService bookings) : ControllerBas
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
     public async Task<IActionResult> Create(
-        [FromHeader(Name = IdempotencyKeyHeader), Required, StringLength(100, MinimumLength = 8),
+        [FromHeader(Name = IdempotencyKeyHeader), Required,
+         StringLength(ContractLimits.IdempotencyKeyMaxLength, MinimumLength = ContractLimits.IdempotencyKeyMinLength),
          RegularExpression("^[\\x21-\\x7E]+$", ErrorMessage = "Use visible ASCII characters only.")]
         string idempotencyKey,
         CreateBookingRequest request,

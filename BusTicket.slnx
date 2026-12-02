@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/BusTicket.Domain/BusTicket.Domain.csproj" />
+    <Project Path="src/BusTicket.Contracts/BusTicket.Contracts.csproj" />
     <Project Path="src/BusTicket.Application/BusTicket.Application.csproj" />
     <Project Path="src/BusTicket.Infrastructure/BusTicket.Infrastructure.csproj" />
     <Project Path="src/BusTicket.Api/BusTicket.Api.csproj" />

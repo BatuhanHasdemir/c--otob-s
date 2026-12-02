@@ -1,9 +1,10 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Common.Errors;
-using BusTicket.Application.Contracts.Companies;
+using BusTicket.Contracts.Companies;
 using BusTicket.Domain.Companies;
 using Microsoft.EntityFrameworkCore;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Application.Companies;
 

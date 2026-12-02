@@ -1,5 +1,6 @@
 using BusTicket.Application.Common.Errors;
 using BusTicket.Domain.Common;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.UnitTests.Common;
 

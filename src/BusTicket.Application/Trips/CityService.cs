@@ -1,6 +1,6 @@
 using System.Globalization;
 using BusTicket.Application.Abstractions;
-using BusTicket.Application.Contracts.Trips;
+using BusTicket.Contracts.Trips;
 using Microsoft.EntityFrameworkCore;
 
 namespace BusTicket.Application.Trips;

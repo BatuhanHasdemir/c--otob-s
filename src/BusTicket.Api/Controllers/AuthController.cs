@@ -1,6 +1,6 @@
 using BusTicket.Api.Extensions;
 using BusTicket.Application.Auth;
-using BusTicket.Application.Contracts.Auth;
+using BusTicket.Contracts.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;

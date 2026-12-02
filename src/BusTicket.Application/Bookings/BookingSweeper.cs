@@ -5,6 +5,7 @@ using BusTicket.Domain.Trips;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Application.Bookings;
 

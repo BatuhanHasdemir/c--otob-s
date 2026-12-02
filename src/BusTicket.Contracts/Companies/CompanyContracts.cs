@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace BusTicket.Application.Contracts.Companies;
+namespace BusTicket.Contracts.Companies;
 
 public sealed record CompanyDto(Guid Id, string Name, bool IsActive);
 

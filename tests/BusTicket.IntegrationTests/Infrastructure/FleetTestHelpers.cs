@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using BusTicket.Application.Auth;
-using BusTicket.Application.Contracts.Auth;
-using BusTicket.Application.Contracts.Fleet;
+using BusTicket.Contracts.Auth;
+using BusTicket.Contracts.Fleet;
 using static BusTicket.IntegrationTests.Infrastructure.AuthTestHelpers;
 
 namespace BusTicket.IntegrationTests.Infrastructure;

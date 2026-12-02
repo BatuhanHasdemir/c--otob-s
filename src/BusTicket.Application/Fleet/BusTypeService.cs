@@ -1,8 +1,9 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Common.Errors;
-using BusTicket.Application.Contracts.Fleet;
+using BusTicket.Contracts.Fleet;
 using BusTicket.Domain.Fleet;
 using Microsoft.EntityFrameworkCore;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Application.Fleet;
 

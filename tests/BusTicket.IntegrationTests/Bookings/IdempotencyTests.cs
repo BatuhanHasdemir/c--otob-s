@@ -1,6 +1,6 @@
 using System.Net;
-using BusTicket.Application.Contracts.Bookings;
-using BusTicket.Application.Contracts.Common;
+using BusTicket.Contracts.Bookings;
+using BusTicket.Contracts.Common;
 using BusTicket.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static BusTicket.IntegrationTests.Infrastructure.AuthTestHelpers;

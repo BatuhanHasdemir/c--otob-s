@@ -1,6 +1,6 @@
-using BusTicket.Application.Contracts.Bookings;
-using BusTicket.Application.Contracts.Common;
-using BusTicket.Application.Contracts.Trips;
+using BusTicket.Contracts.Bookings;
+using BusTicket.Contracts.Common;
+using BusTicket.Contracts.Trips;
 using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Common;
 using BusTicket.Domain.Trips;

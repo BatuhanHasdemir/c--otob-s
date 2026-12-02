@@ -1,13 +1,14 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Common;
 using BusTicket.Application.Common.Errors;
-using BusTicket.Application.Contracts.Bookings;
+using BusTicket.Contracts.Bookings;
 using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Common;
 using BusTicket.Domain.Trips;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Application.Bookings;
 

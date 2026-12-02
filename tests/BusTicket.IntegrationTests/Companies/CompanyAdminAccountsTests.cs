@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using BusTicket.Application.Auth;
-using BusTicket.Application.Contracts.Companies;
+using BusTicket.Contracts.Companies;
 using BusTicket.Infrastructure.Persistence;
 using BusTicket.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;

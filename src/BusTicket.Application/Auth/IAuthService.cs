@@ -1,4 +1,4 @@
-using BusTicket.Application.Contracts.Auth;
+using BusTicket.Contracts.Auth;
 
 namespace BusTicket.Application.Auth;
 

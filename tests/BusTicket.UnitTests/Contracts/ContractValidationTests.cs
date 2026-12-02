@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
-using BusTicket.Application.Contracts.Trips;
+using BusTicket.Contracts.Trips;
 
 namespace BusTicket.UnitTests.Contracts;
 

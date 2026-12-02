@@ -1,5 +1,5 @@
 using BusTicket.Api.Auth;
-using BusTicket.Application.Contracts.Fleet;
+using BusTicket.Contracts.Fleet;
 using BusTicket.Application.Fleet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BusTicket.Application.Auth;
-using BusTicket.Application.Contracts.Auth;
+using BusTicket.Contracts.Auth;
 using BusTicket.Domain.Companies;
 using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Persistence;

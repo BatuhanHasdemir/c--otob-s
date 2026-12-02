@@ -1,6 +1,6 @@
 using System.Net;
 using BusTicket.Application.Auth;
-using BusTicket.Application.Contracts.Common;
+using BusTicket.Contracts.Common;
 using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Common;
 using BusTicket.Domain.Trips;

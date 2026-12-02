@@ -1,11 +1,12 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Common.Errors;
-using BusTicket.Application.Contracts.Companies;
+using BusTicket.Contracts.Companies;
 using BusTicket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using BusTicket.Contracts.Common;
 
 namespace BusTicket.Infrastructure.Identity;
 
