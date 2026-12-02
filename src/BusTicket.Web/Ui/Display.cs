@@ -1,0 +1,96 @@
+using System.Globalization;
+using BusTicket.Contracts.Bookings;
+using BusTicket.Contracts.Common;
+
+namespace BusTicket.Web.Ui;
+
+/// <summary>
+/// How values are shown: the API speaks UTC and decimal TRY, the user reads Europe/Istanbul time and Turkish
+/// formatting (PLAN.md §4), whatever the browser's own language and time zone are.
+/// </summary>
+public static class Display
+{
+    public static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+
+    public static readonly TimeZoneInfo Istanbul = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+
+    public static DateTime ToTurkeyTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Istanbul);
+
+    public static DateOnly TodayInTurkey(TimeProvider timeProvider) =>
+        DateOnly.FromDateTime(ToTurkeyTime(timeProvider.GetUtcNow().UtcDateTime));
+
+    /// <example>14:30</example>
+    public static string Time(DateTime utc) => ToTurkeyTime(utc).ToString("HH:mm", Turkish);
+
+    /// <example>5 Aralık 2026 Cumartesi</example>
+    public static string Day(DateOnly day) => day.ToString("d MMMM yyyy dddd", Turkish);
+
+    /// <example>5 Aralık 2026 Cumartesi</example>
+    public static string Day(DateTime utc) => Day(DateOnly.FromDateTime(ToTurkeyTime(utc)));
+
+    /// <example>5 Aralık 2026 14:30</example>
+    public static string DateAndTime(DateTime utc) => ToTurkeyTime(utc).ToString("d MMMM yyyy HH:mm", Turkish);
+
+    /// <example>₺1.234,50</example>
+    public static string Money(decimal amount) => amount.ToString("C2", Turkish);
+
+    /// <example>5 sa 30 dk</example>
+    public static string Duration(DateTime departureUtc, DateTime arrivalUtc)
+    {
+        var duration = arrivalUtc - departureUtc;
+        var hours = (int)duration.TotalHours;
+        return duration.Minutes == 0 ? $"{hours} sa" : hours == 0 ? $"{duration.Minutes} dk" : $"{hours} sa {duration.Minutes} dk";
+    }
+
+    /// <summary>
+    /// Search key that ignores case and Turkish letters, so "istanbul", "ISTANBUL" and "İstanbul" match, and so
+    /// do "canakkale" and "Çanakkale" (typed on a keyboard without Turkish letters).
+    /// </summary>
+    public static string Fold(string text)
+    {
+        var lower = text.Trim().ToLower(Turkish);
+        var folded = new char[lower.Length];
+        for (var i = 0; i < lower.Length; i++)
+        {
+            folded[i] = lower[i] switch
+            {
+                'ı' => 'i',
+                'ş' => 's',
+                'ğ' => 'g',
+                'ü' => 'u',
+                'ö' => 'o',
+                'ç' => 'c',
+                'â' => 'a',
+                'î' => 'i',
+                'û' => 'u',
+                var other => other,
+            };
+        }
+
+        return new string(folded);
+    }
+
+    public static string Gender(GenderDto gender) => gender switch
+    {
+        GenderDto.Female => "Kadın",
+        GenderDto.Male => "Erkek",
+        _ => gender.ToString(),
+    };
+
+    public static string BookingStatus(BookingStatusDto status) => status switch
+    {
+        BookingStatusDto.Confirmed => "Onaylandı",
+        BookingStatusDto.PendingPayment => "Ödeme bekleniyor",
+        BookingStatusDto.Failed => "Başarısız",
+        _ => status.ToString(),
+    };
+
+    public static string TicketStatus(TicketStatusDto status) => status switch
+    {
+        TicketStatusDto.Active => "Geçerli",
+        TicketStatusDto.CancelledByPassenger => "İptal edildi",
+        TicketStatusDto.CancelledByCompany => "Firma iptal etti",
+        _ => status.ToString(),
+    };
+}
