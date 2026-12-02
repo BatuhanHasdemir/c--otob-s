@@ -35,6 +35,7 @@ public sealed class BookingService(
     IClock clock,
     IPaymentGateway paymentGateway,
     IPnrGenerator pnrGenerator,
+    RefundExecutor refunds,
     IOptions<PaymentOptions> paymentOptions,
     ILogger<BookingService> logger) : IBookingService
 {
@@ -272,7 +273,7 @@ public sealed class BookingService(
 
         if (compensation is not null)
         {
-            await CompleteRefundAsync(compensation, gatewayReference);
+            await refunds.CompleteAsync([new PendingRefund(compensation, gatewayReference)]);
             throw AppException.Conflict(
                 brokenCode!,
                 brokenCode == ErrorCodes.BookingExpired
@@ -319,31 +320,6 @@ public sealed class BookingService(
         {
             seat.Release(bookingId);
         }
-    }
-
-    private async Task CompleteRefundAsync(Refund refund, string gatewayReference)
-    {
-        using var timeout = new CancellationTokenSource(paymentOptions.Value.Timeout);
-        try
-        {
-            var result = await paymentGateway.RefundAsync(new RefundRequest(gatewayReference, refund.Amount), timeout.Token);
-            if (result.Succeeded)
-            {
-                refund.MarkSucceeded();
-            }
-            else
-            {
-                refund.MarkFailed();
-            }
-        }
-        catch (Exception exception)
-        {
-            // Manual retry is out of scope (PLAN.md §5.3); the failed refund stays on record (audit: phase 7).
-            logger.LogError(exception, "Compensation refund {RefundId} failed", refund.Id);
-            refund.MarkFailed();
-        }
-
-        await db.SaveChangesAsync(CancellationToken.None);
     }
 
     /// <summary>Runs under TX-2's write lock, so the uniqueness check cannot race.</summary>
@@ -415,14 +391,24 @@ public sealed class BookingService(
 
         // A passenger's bookings span companies: the isolation filter is bypassed on purpose.
         var tripIds = bookings.Select(b => b.TripId).Distinct().ToList();
-        var trips = await (
+        var trips = (await (
                 from trip in db.Trips.IgnoreQueryFilters([QueryFilters.CompanyIsolation])
                 where tripIds.Contains(trip.Id)
                 join company in db.Companies on trip.CompanyId equals company.Id
                 join origin in db.Cities on trip.OriginCityId equals origin.Id
                 join destination in db.Cities on trip.DestinationCityId equals destination.Id
-                select new BookingTripDto(trip.Id, company.Name, origin.Name, destination.Name, trip.DepartureUtc, trip.ArrivalUtc))
-            .ToDictionaryAsync(t => t.TripId, cancellationToken);
+                select new { trip.Id, CompanyName = company.Name, Origin = origin.Name, Destination = destination.Name, trip.DepartureUtc, trip.ArrivalUtc, trip.Status })
+            .ToListAsync(cancellationToken))
+            .ToDictionary(
+                t => t.Id,
+                t => new BookingTripDto(t.Id, t.CompanyName, t.Origin, t.Destination, t.DepartureUtc, t.ArrivalUtc, t.Status.ToDto()));
+
+        // At most one refund per ticket (unique index); compensation refunds have no ticket.
+        var ticketIds = bookings.SelectMany(b => b.Tickets).Select(t => (Guid?)t.Id).ToList();
+        var refunds = await db.Refunds
+            .AsNoTracking()
+            .Where(r => r.TicketId != null && ticketIds.Contains(r.TicketId))
+            .ToDictionaryAsync(r => r.TicketId!.Value, cancellationToken);
 
         var byId = bookings.ToDictionary(b => b.Id);
         return bookingIds.Select(id => byId[id]).Select(b => new BookingDto(
@@ -435,7 +421,15 @@ public sealed class BookingService(
             trips[b.TripId],
             b.Tickets
                 .OrderBy(t => t.SeatNumber)
-                .Select(t => new TicketDto(t.Id, t.SeatNumber, t.PassengerName, t.PassengerGender.ToDto(), t.Price, t.Status.ToDto()))
+                .Select(t => new TicketDto(
+                    t.Id,
+                    t.SeatNumber,
+                    t.PassengerName,
+                    t.PassengerGender.ToDto(),
+                    t.Price,
+                    t.Status.ToDto(),
+                    t.CancelledAtUtc,
+                    refunds.GetValueOrDefault(t.Id)?.ToDto()))
                 .ToList())).ToList();
     }
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace BusTicket.Api.Extensions;
 
@@ -22,7 +23,9 @@ public static class CorsExtensions
                 options.AddPolicy(WebClientPolicy, policy => policy
                     .WithOrigins(origins)
                     .AllowAnyHeader()
-                    .AllowAnyMethod());
+                    .AllowAnyMethod()
+                    // The ticket PDF's file name: not readable by a cross-origin caller unless exposed.
+                    .WithExposedHeaders(HeaderNames.ContentDisposition));
             });
 
         return services;

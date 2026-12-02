@@ -22,6 +22,13 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
   </ItemGroup>
 
+  <ItemGroup Label="Tickets (PDF + QR)">
+    <!-- QuestPDF: QuestPDF Community License v3.0 (source-available, free for learning / individuals; decided in phase 6). -->
+    <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <!-- MIT, no dependencies. -->
+    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
+  </ItemGroup>
+
   <ItemGroup Label="API">
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />

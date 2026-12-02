@@ -1,10 +1,12 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Bookings;
+using BusTicket.Application.Tickets;
 using BusTicket.Infrastructure.BackgroundJobs;
 using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Payments;
 using BusTicket.Infrastructure.Persistence;
+using BusTicket.Infrastructure.Tickets;
 using BusTicket.Infrastructure.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -59,6 +61,15 @@ public static class DependencyInjection
                 "BookingSweeper:PendingTimeoutSeconds must be greater than Payments:TimeoutSeconds.")
             .ValidateOnStart();
         services.AddHostedService<BookingSweeperService>();
+
+        // PLAN.md §5.3: the refund schedule comes from configuration and is checked at startup.
+        services.AddOptions<RefundPolicyOptions>()
+            .BindConfiguration(RefundPolicyOptions.SectionName)
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<RefundPolicyOptions>, RefundPolicyOptionsValidator>();
+
+        QuestPdfTicketGenerator.UseCommunityLicense();
+        services.AddSingleton<ITicketPdfGenerator, QuestPdfTicketGenerator>();
     }
 
     /// <summary>Creates the data directory, enables WAL, applies migrations and seeds roles and the first PlatformAdmin.</summary>

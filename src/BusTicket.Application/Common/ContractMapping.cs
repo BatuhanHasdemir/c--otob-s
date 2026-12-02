@@ -39,6 +39,25 @@ internal static class ContractMapping
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
     };
 
+    public static RefundStatusDto ToDto(this RefundStatus status) => status switch
+    {
+        RefundStatus.Pending => RefundStatusDto.Pending,
+        RefundStatus.Succeeded => RefundStatusDto.Succeeded,
+        RefundStatus.Failed => RefundStatusDto.Failed,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
+    };
+
+    public static RefundReasonDto ToDto(this RefundReason reason) => reason switch
+    {
+        RefundReason.PassengerCancellation => RefundReasonDto.PassengerCancellation,
+        RefundReason.TripCancellation => RefundReasonDto.TripCancellation,
+        RefundReason.Compensation => RefundReasonDto.Compensation,
+        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null),
+    };
+
+    public static TicketRefundDto ToDto(this Refund refund) =>
+        new(refund.Amount, refund.RatePercent, refund.Reason.ToDto(), refund.Status.ToDto());
+
     public static TicketStatusDto ToDto(this TicketStatus status) => status switch
     {
         TicketStatus.Active => TicketStatusDto.Active,

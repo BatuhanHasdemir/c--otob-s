@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using BusTicket.Contracts.Common;
+using BusTicket.Contracts.Trips;
 
 namespace BusTicket.Contracts.Bookings;
 
@@ -15,6 +16,20 @@ public enum TicketStatusDto
     Active,
     CancelledByPassenger,
     CancelledByCompany,
+}
+
+public enum RefundStatusDto
+{
+    Pending,
+    Succeeded,
+    Failed,
+}
+
+public enum RefundReasonDto
+{
+    PassengerCancellation,
+    TripCancellation,
+    Compensation,
 }
 
 public sealed record PassengerRequest(
@@ -53,7 +68,11 @@ public sealed record BookingTripDto(
     string OriginCityName,
     string DestinationCityName,
     DateTime DepartureUtc,
-    DateTime ArrivalUtc);
+    DateTime ArrivalUtc,
+    TripStatusDto Status);
+
+/// <summary>The refund of a cancelled ticket. A cancellation with a 0 % rate has no refund.</summary>
+public sealed record TicketRefundDto(decimal Amount, int RatePercent, RefundReasonDto Reason, RefundStatusDto Status);
 
 public sealed record TicketDto(
     Guid TicketId,
@@ -61,7 +80,9 @@ public sealed record TicketDto(
     string PassengerName,
     GenderDto PassengerGender,
     decimal Price,
-    TicketStatusDto Status);
+    TicketStatusDto Status,
+    DateTime? CancelledAtUtc,
+    TicketRefundDto? Refund);
 
 /// <summary><c>Pnr</c> and tickets exist only once the booking is confirmed.</summary>
 public sealed record BookingDto(

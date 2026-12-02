@@ -14,6 +14,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <!-- JWT validation setup and token creation (brings the matching Microsoft.IdentityModel version). -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- Ticket PDF with a QR code (phase 6). -->
+    <PackageReference Include="QuestPDF" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
   </ItemGroup>
 
   <ItemGroup>

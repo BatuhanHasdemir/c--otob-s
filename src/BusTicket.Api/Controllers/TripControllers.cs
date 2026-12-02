@@ -1,4 +1,5 @@
 using BusTicket.Api.Auth;
+using BusTicket.Contracts.Bookings;
 using BusTicket.Contracts.Common;
 using BusTicket.Contracts.Trips;
 using BusTicket.Application.Trips;
@@ -43,13 +44,13 @@ public sealed class TripsController(ITripSearchService search) : ControllerBase
 
 /// <summary>
 /// Company admin: trips of the caller's company. A trip can be changed or deleted only before any
-/// seat is taken; afterwards it can only be cancelled (phase 6).
+/// seat is taken; afterwards it can only be cancelled, which refunds every active ticket in full.
 /// </summary>
 [ApiController]
 [Route("api/company/trips")]
 [Authorize(Policy = Policies.CompanyAdmin)]
 [Produces("application/json")]
-public sealed class CompanyTripsController(ITripService trips) : ControllerBase
+public sealed class CompanyTripsController(ITripService trips, ITripCancellationService cancellations) : ControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<CompanyTripDto>> List([FromQuery] CompanyTripQuery query, CancellationToken cancellationToken) =>
@@ -101,4 +102,16 @@ public sealed class CompanyTripsController(ITripService trips) : ControllerBase
         await trips.DeleteAsync(tripId, cancellationToken);
         return NoContent();
     }
+
+    /// <summary>
+    /// Cancels the trip (PLAN.md §5.4): every active ticket becomes <c>CancelledByCompany</c> with a 100 % refund.
+    /// Already cancelled: <c>409 trip_already_cancelled</c>; departed: <c>422 trip_departed</c>.
+    /// </summary>
+    [HttpPost("{tripId:guid}/cancel")]
+    [ProducesResponseType<TripCancellationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<TripCancellationDto> Cancel(Guid tripId, CancellationToken cancellationToken) =>
+        await cancellations.CancelAsync(tripId, cancellationToken);
 }

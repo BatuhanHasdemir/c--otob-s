@@ -21,6 +21,18 @@ public sealed class CorsTests(BusTicketApiFactory factory) : IClassFixture<BusTi
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
     }
 
+    [Fact]
+    public async Task The_web_client_may_read_the_download_file_name()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/health");
+        request.Headers.Add("Origin", BusTicketApiFactory.AllowedWebOrigin);
+
+        var response = await factory.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.True(response.Headers.TryGetValues("Access-Control-Expose-Headers", out var values));
+        Assert.Contains("Content-Disposition", string.Join(",", values), StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task<HttpResponseMessage> SendPreflightAsync(string origin)
     {
         var client = factory.CreateClient();

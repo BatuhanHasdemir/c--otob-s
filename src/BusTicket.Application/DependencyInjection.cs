@@ -3,6 +3,7 @@ using BusTicket.Application.Auth;
 using BusTicket.Application.Bookings;
 using BusTicket.Application.Companies;
 using BusTicket.Application.Fleet;
+using BusTicket.Application.Tickets;
 using BusTicket.Application.Trips;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,9 @@ public static class DependencyInjection
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IBookingSweeper, BookingSweeper>();
         services.AddSingleton<IPnrGenerator, RandomPnrGenerator>();
+        services.AddScoped<RefundExecutor>();
+        services.AddScoped<ITicketService, TicketService>();
+        services.AddScoped<ITripCancellationService, TripCancellationService>();
 
         return services;
     }
