@@ -1,6 +1,6 @@
 using System.Net;
-using BusTicket.Application.Contracts.Common;
-using BusTicket.Application.Contracts.Trips;
+using BusTicket.Contracts.Common;
+using BusTicket.Contracts.Trips;
 using BusTicket.Domain.Common;
 using BusTicket.Domain.Trips;
 using BusTicket.IntegrationTests.Infrastructure;
@@ -28,14 +28,15 @@ public sealed class SeatMapTests(BusTicketApiFactory factory) : IClassFixture<Bu
 
         Assert.Equal(trip.Id, map.Trip.TripId);
         Assert.Equal(4, map.Trip.AvailableSeatCount);
+        // Seat 3 sits next to a woman: only a woman may buy it (the server evaluates the rule).
         Assert.Equal(
         [
-            new SeatMapSeatDto(1, 1, 1, null, SeatAvailability.Available, null),
-            new SeatMapSeatDto(2, 1, 3, 3, SeatAvailability.Unavailable, GenderDto.Female),
-            new SeatMapSeatDto(3, 1, 4, 2, SeatAvailability.Available, null),
-            new SeatMapSeatDto(4, 2, 1, null, SeatAvailability.Unavailable, GenderDto.Male),
-            new SeatMapSeatDto(5, 2, 3, 6, SeatAvailability.Available, null),
-            new SeatMapSeatDto(6, 2, 4, 5, SeatAvailability.Available, null),
+            new SeatMapSeatDto(1, 1, 1, null, SeatAvailability.Available, null, null),
+            new SeatMapSeatDto(2, 1, 3, 3, SeatAvailability.Unavailable, GenderDto.Female, null),
+            new SeatMapSeatDto(3, 1, 4, 2, SeatAvailability.Available, null, GenderDto.Female),
+            new SeatMapSeatDto(4, 2, 1, null, SeatAvailability.Unavailable, GenderDto.Male, null),
+            new SeatMapSeatDto(5, 2, 3, 6, SeatAvailability.Available, null, null),
+            new SeatMapSeatDto(6, 2, 4, 5, SeatAvailability.Available, null, null),
         ],
             map.Seats);
 

@@ -65,4 +65,17 @@ public static class SeatSelectionPolicy
 
         return new SeatSelectionResult(missing, unavailable, violations);
     }
+
+    /// <summary>
+    /// The same rule seen from one available seat: the only gender that may take it (the occupant gender of
+    /// its taken neighbour), or null when anyone may. Lets the seat map show "women only" / "men only"
+    /// without the client re-implementing the rule. Taken seats return null (they cannot be taken at all).
+    /// </summary>
+    public static Gender? RequiredGender(SeatSnapshot seat, IReadOnlyDictionary<int, SeatSnapshot> seatsByNumber) =>
+        !seat.IsTaken
+        && seat.AdjacentSeatNumber is { } neighbourNumber
+        && seatsByNumber.TryGetValue(neighbourNumber, out var neighbour)
+        && neighbour.IsTaken
+            ? neighbour.OccupantGender
+            : null;
 }

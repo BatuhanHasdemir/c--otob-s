@@ -65,6 +65,29 @@ public sealed class SeatSelectionPolicyTests
         Assert.False(result.IsAllowed);
     }
 
+    /// <summary>The seat map's "women only / men only" marker must agree with the purchase-time rule.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void Required_gender_agrees_with_the_purchase_rule(
+        string description, bool neighbourTaken, Gender? neighbourGender, Gender passenger, bool allowed)
+    {
+        var seats = Seats(neighbourTaken, neighbourGender).ToDictionary(s => s.SeatNumber);
+
+        var required = SeatSelectionPolicy.RequiredGender(seats[1], seats);
+
+        Assert.True(allowed == (required is null || required == passenger), description);
+        Assert.Equal(neighbourTaken ? neighbourGender : null, required);
+    }
+
+    [Fact]
+    public void Taken_seats_and_seats_without_neighbour_have_no_required_gender()
+    {
+        var seats = Seats(true, Gender.Male).ToDictionary(s => s.SeatNumber);
+
+        Assert.Null(SeatSelectionPolicy.RequiredGender(seats[2], seats));
+        Assert.Null(SeatSelectionPolicy.RequiredGender(seats[3], seats));
+    }
+
     [Fact]
     public void Taken_neighbour_with_unknown_gender_counts_as_a_violation()
     {

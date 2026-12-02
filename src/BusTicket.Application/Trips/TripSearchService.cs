@@ -1,8 +1,9 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Common;
 using BusTicket.Application.Common.Errors;
-using BusTicket.Application.Contracts.Common;
-using BusTicket.Application.Contracts.Trips;
+using BusTicket.Contracts.Common;
+using BusTicket.Contracts.Trips;
+using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Common;
 using BusTicket.Domain.Trips;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +55,11 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
             .Select(s => new { s.SeatNumber, s.Row, s.Column, s.AdjacentSeatNumber, s.Status, s.OccupantGender })
             .ToListAsync(cancellationToken);
 
+        // The adjacent-seat rule is evaluated here, by the domain policy, so the client only renders the result.
+        var snapshots = seats.ToDictionary(
+            s => s.SeatNumber,
+            s => new SeatSnapshot(s.SeatNumber, s.AdjacentSeatNumber, s.Status != TripSeatStatus.Available, s.OccupantGender));
+
         return new SeatMapDto(
             ToDto(summary),
             seats.Select(s => new SeatMapSeatDto(
@@ -62,7 +68,8 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
                 s.Column,
                 s.AdjacentSeatNumber,
                 s.Status == TripSeatStatus.Available ? SeatAvailability.Available : SeatAvailability.Unavailable,
-                s.Status == TripSeatStatus.Available ? null : s.OccupantGender?.ToDto())).ToList());
+                s.Status == TripSeatStatus.Available ? null : s.OccupantGender?.ToDto(),
+                SeatSelectionPolicy.RequiredGender(snapshots[s.SeatNumber], snapshots)?.ToDto())).ToList());
     }
 
     /// <summary>
