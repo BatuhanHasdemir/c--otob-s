@@ -26,6 +26,10 @@ public class BusTicketApiFactory : WebApplicationFactory<Program>
 
     public TestClock Clock => Services.GetRequiredService<TestClock>();
 
+    public TestPaymentGateway Payments => Services.GetRequiredService<TestPaymentGateway>();
+
+    public TestPnrGenerator Pnrs => Services.GetRequiredService<TestPnrGenerator>();
+
     /// <summary>Requests per window per IP on the auth endpoints; high by default so tests do not trip it.</summary>
     protected virtual int AuthPermitLimit => 10_000;
 
@@ -39,6 +43,9 @@ public class BusTicketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Seed:PlatformAdmin:Password", PlatformAdminPassword);
         builder.UseSetting("RateLimiting:Auth:PermitLimit", AuthPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+        // Tests run the sweeper explicitly (IBookingSweeper.SweepOnceAsync) so its timing is deterministic.
+        builder.UseSetting("BookingSweeper:Enabled", "false");
+
         builder.ConfigureServices(services =>
             services.AddControllers().AddApplicationPart(typeof(BusTicketApiFactory).Assembly));
 
@@ -46,6 +53,10 @@ public class BusTicketApiFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<TestClock>();
             services.AddSingleton<IClock>(serviceProvider => serviceProvider.GetRequiredService<TestClock>());
+            services.AddSingleton<TestPaymentGateway>();
+            services.AddSingleton<IPaymentGateway>(serviceProvider => serviceProvider.GetRequiredService<TestPaymentGateway>());
+            services.AddSingleton<TestPnrGenerator>();
+            services.AddSingleton<IPnrGenerator>(serviceProvider => serviceProvider.GetRequiredService<TestPnrGenerator>());
         });
     }
 
