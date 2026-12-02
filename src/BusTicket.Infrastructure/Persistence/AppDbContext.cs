@@ -1,5 +1,6 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Domain.Auth;
+using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Companies;
 using BusTicket.Domain.Fleet;
 using BusTicket.Domain.Locations;
@@ -35,6 +36,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<Trip> Trips => Set<Trip>();
 
     public DbSet<TripSeat> TripSeats => Set<TripSeat>();
+
+    public DbSet<Booking> Bookings => Set<Booking>();
+
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+
+    public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<Refund> Refunds => Set<Refund>();
 
     /// <summary>The caller's company, used by the company isolation query filter. Only CompanyAdmins have one.</summary>
     public Guid? CurrentCompanyId =>

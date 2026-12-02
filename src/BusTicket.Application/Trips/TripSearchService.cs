@@ -1,4 +1,5 @@
 using BusTicket.Application.Abstractions;
+using BusTicket.Application.Common;
 using BusTicket.Application.Common.Errors;
 using BusTicket.Application.Contracts.Common;
 using BusTicket.Application.Contracts.Trips;

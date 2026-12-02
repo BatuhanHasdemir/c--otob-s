@@ -1,9 +1,11 @@
 using BusTicket.Domain.Auth;
+using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Companies;
 using BusTicket.Domain.Fleet;
 using BusTicket.Domain.Locations;
 using BusTicket.Domain.Trips;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace BusTicket.Application.Abstractions;
@@ -31,11 +33,22 @@ public interface IApplicationDbContext
 
     DbSet<TripSeat> TripSeats { get; }
 
+    DbSet<Booking> Bookings { get; }
+
+    DbSet<Ticket> Tickets { get; }
+
+    DbSet<Payment> Payments { get; }
+
+    DbSet<Refund> Refunds { get; }
+
     /// <summary>
     /// Used for explicit transactions. On SQLite <c>BeginTransactionAsync</c> issues <c>BEGIN IMMEDIATE</c>,
     /// i.e. it takes the single write lock up front, so a check-then-insert inside it cannot race.
     /// </summary>
     DatabaseFacade Database { get; }
+
+    /// <summary>Cleared before a step that must re-read rows another request may have changed meanwhile.</summary>
+    ChangeTracker ChangeTracker { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

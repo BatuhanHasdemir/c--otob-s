@@ -1,3 +1,4 @@
+using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Companies;
 using BusTicket.Domain.Fleet;
 using BusTicket.Domain.Locations;
@@ -62,11 +63,12 @@ public sealed class TripSeatConfiguration : IEntityTypeConfiguration<TripSeat>
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.HasIndex(s => new { s.TripId, s.SeatNumber }).IsUnique();
 
-        // SQLite has no rowversion: Version is incremented by every domain state change (phase 4)
-        // and checked by EF in the UPDATE's WHERE clause.
+        // SQLite has no rowversion: Version is incremented by every state change and by Touch(),
+        // and checked by EF in the UPDATE's WHERE clause (PLAN.md §6.1-a/b).
         builder.Property(s => s.Version).IsConcurrencyToken();
+        builder.Ignore(s => s.IsTaken);
 
-        // Foreign key to Booking is added with the Booking entity in phase 4.
-        builder.HasIndex(s => s.BookingId);
+        // The booking holding a pending or sold seat.
+        builder.HasOne<Booking>().WithMany().HasForeignKey(s => s.BookingId).OnDelete(DeleteBehavior.Restrict);
     }
 }

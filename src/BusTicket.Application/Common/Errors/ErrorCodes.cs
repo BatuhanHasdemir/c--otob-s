@@ -36,4 +36,15 @@ public static class ErrorCodes
     public const string TripHasSales = "trip_has_sales";
     public const string TripDeparted = "trip_departed";
     public const string TripUnavailable = "trip_unavailable";
+
+    // Purchase (phase 4)
+    public const string SeatUnavailable = "seat_unavailable";
+    public const string SeatNotFound = "seat_not_found";
+    public const string GenderRuleViolation = "gender_rule_violation";
+    public const string IdempotencyKeyReuse = "idempotency_key_reuse";
+    public const string RequestInProgress = "request_in_progress";
+    public const string BookingExpired = "booking_expired";
+    public const string PaymentDeclined = "payment_declined";
+    public const string PaymentInsufficientFunds = "payment_insufficient_funds";
+    public const string PaymentGatewayError = "payment_gateway_error";
 }

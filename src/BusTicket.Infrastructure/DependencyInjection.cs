@@ -1,6 +1,9 @@
 using BusTicket.Application.Abstractions;
 using BusTicket.Application.Auth;
+using BusTicket.Application.Bookings;
+using BusTicket.Infrastructure.BackgroundJobs;
 using BusTicket.Infrastructure.Identity;
+using BusTicket.Infrastructure.Payments;
 using BusTicket.Infrastructure.Persistence;
 using BusTicket.Infrastructure.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -27,10 +30,35 @@ public static class DependencyInjection
         AddPersistence(services);
         AddIdentity(services);
         AddJwtAuthentication(services);
+        AddPayments(services);
 
         services.AddSingleton<IClock, SystemClock>();
 
         return services;
+    }
+
+    private static void AddPayments(IServiceCollection services)
+    {
+        services.AddOptions<PaymentOptions>()
+            .BindConfiguration(PaymentOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddOptions<FakePaymentGatewayOptions>()
+            .BindConfiguration(FakePaymentGatewayOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
+
+        // PLAN.md §6.1-g: the payment timeout must be shorter than the pending threshold, otherwise the
+        // sweeper could release seats while a slow payment is still running.
+        services.AddOptions<BookingSweeperOptions>()
+            .BindConfiguration(BookingSweeperOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate<IOptions<PaymentOptions>>(
+                (sweeper, payments) => sweeper.PendingTimeout > payments.Value.Timeout,
+                "BookingSweeper:PendingTimeoutSeconds must be greater than Payments:TimeoutSeconds.")
+            .ValidateOnStart();
+        services.AddHostedService<BookingSweeperService>();
     }
 
     /// <summary>Creates the data directory, enables WAL, applies migrations and seeds roles and the first PlatformAdmin.</summary>

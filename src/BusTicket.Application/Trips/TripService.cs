@@ -1,5 +1,6 @@
 using System.Globalization;
 using BusTicket.Application.Abstractions;
+using BusTicket.Application.Common;
 using BusTicket.Application.Common.Errors;
 using BusTicket.Application.Contracts.Common;
 using BusTicket.Application.Contracts.Trips;
@@ -134,7 +135,8 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
             throw AppException.Conflict(ErrorCodes.TripUnavailable, "A cancelled trip cannot be deleted.");
         }
 
-        if (trip.HasTakenSeats)
+        // Bookings (even failed ones) carry payment history, so a trip that has any can only be cancelled.
+        if (trip.HasTakenSeats || await db.Bookings.AnyAsync(b => b.TripId == trip.Id, cancellationToken))
         {
             throw AppException.Conflict(ErrorCodes.TripHasSales, "A trip with sold or pending seats can only be cancelled.");
         }

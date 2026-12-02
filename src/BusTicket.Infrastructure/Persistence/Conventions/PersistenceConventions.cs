@@ -1,3 +1,4 @@
+using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Common;
 using BusTicket.Domain.Trips;
 using Microsoft.EntityFrameworkCore;
@@ -23,8 +24,17 @@ public static class PersistenceConventions
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         configurationBuilder.Properties<decimal>().HaveConversion<KurusConverter>();
 
-        configurationBuilder.Properties<Gender>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
-        configurationBuilder.Properties<TripStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
-        configurationBuilder.Properties<TripSeatStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        StoreByName<Gender>(configurationBuilder);
+        StoreByName<TripStatus>(configurationBuilder);
+        StoreByName<TripSeatStatus>(configurationBuilder);
+        StoreByName<BookingStatus>(configurationBuilder);
+        StoreByName<TicketStatus>(configurationBuilder);
+        StoreByName<PaymentStatus>(configurationBuilder);
+        StoreByName<RefundStatus>(configurationBuilder);
+        StoreByName<RefundReason>(configurationBuilder);
     }
+
+    private static void StoreByName<TEnum>(ModelConfigurationBuilder configurationBuilder)
+        where TEnum : struct, Enum =>
+        configurationBuilder.Properties<TEnum>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
 }

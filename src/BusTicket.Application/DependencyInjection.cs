@@ -1,4 +1,6 @@
+using BusTicket.Application.Abstractions;
 using BusTicket.Application.Auth;
+using BusTicket.Application.Bookings;
 using BusTicket.Application.Companies;
 using BusTicket.Application.Fleet;
 using BusTicket.Application.Trips;
@@ -17,6 +19,9 @@ public static class DependencyInjection
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<ITripService, TripService>();
         services.AddScoped<ITripSearchService, TripSearchService>();
+        services.AddScoped<IBookingService, BookingService>();
+        services.AddScoped<IBookingSweeper, BookingSweeper>();
+        services.AddSingleton<IPnrGenerator, RandomPnrGenerator>();
 
         return services;
     }
