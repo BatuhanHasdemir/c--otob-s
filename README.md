@@ -14,7 +14,7 @@ Belgeler:
 - [`docs/demo.md`](docs/demo.md): arayüzün manuel demo senaryosu
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**.
+> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**.
 
 ## Gereksinimler
 
@@ -105,12 +105,12 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 | `/` | Sefer arama | Herkes |
 | `/seferler` | Arama sonuçları | Herkes |
 | `/sefer/{id}` | Koltuk haritası, yolcu bilgileri, test kartı seçimi ve satın alma | Harita herkese, satın alma yolcuya |
-| `/biletlerim`, `/biletlerim/{pnr}` | Yolcunun biletleri ve tamamlanmayan işlemleri, bilet ayrıntısı | Yolcu |
+| `/biletlerim`, `/biletlerim/{pnr}` | Yolcunun biletleri ve tamamlanmayan işlemleri. Bilet ayrıntısında her bilet için PDF indirme ve iptal (iade tutarı onaydan önce gösterilir) | Yolcu |
 | `/giris`, `/kayit` | Giriş, yolcu kaydı | Herkes |
 | `/hesap/parola` | Parola değiştirme | Giriş yapmış kullanıcı |
 
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
-- Firma ve platform yönetimi ekranları Faz 7'de eklenecek. Şimdilik bu işlemler Swagger ya da demo betiğiyle yapılır.
+- Firma ve platform yönetimi ekranları Faz 7'de eklenecek. Şimdilik bu işlemler (firmanın sefer iptali dahil) Swagger ya da demo betiğiyle yapılır.
 
 ## Veritabanı
 
@@ -136,7 +136,7 @@ dotnet test
 
 - **Birim testleri** (`tests/BusTicket.UnitTests`): Domain ve Application katmanını test eder.
 - **Entegrasyon testleri** (`tests/BusTicket.IntegrationTests`): API'yi gerçek HTTP hattıyla ve geçici klasördeki gerçek bir SQLite dosyasıyla çalıştırır. In-memory veritabanı kullanılmaz.
-- **Web testleri** (`tests/BusTicket.Web.Tests`): Blazor istemcisinin bileşen dışındaki mantığını test eder: oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, hata mesajları, biçimlendirme. Blazor arayüzü için otomatik test yoktur, arayüz [`docs/demo.md`](docs/demo.md) ile elle denenir.
+- **Web testleri** (`tests/BusTicket.Web.Tests`): Blazor istemcisinin bileşen dışındaki mantığını test eder: oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF düğmelerinin kuralları ve metinleri, hata mesajları, biçimlendirme. Blazor arayüzü için otomatik test yoktur, arayüz [`docs/demo.md`](docs/demo.md) ile elle denenir.
 
 Tek bir projeyi çalıştırmak için:
 
@@ -221,6 +221,7 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 | `POST /api/company/trips` | Tek sefer. Kalkış İstanbul tarihi ve saatiyle (`"departureDate": "2027-01-04"`, `"localDepartureTime": "09:30"`), süre dakika olarak girilir |
 | `POST /api/company/trips/bulk` | Toplu sefer: seçilen haftanın günlerinde (`["Monday","Friday"]`), en fazla 90 günlük aralıkta. Hepsi ya da hiçbiri: otobüs çakışmasında hiç sefer oluşmaz ve çakışan tarihler döner |
 | `PUT /api/company/trips/{id}`, `DELETE /api/company/trips/{id}` | Yalnızca hiç koltuğu alınmamış sefer için. Düzenlemede koltuklar yeni otobüse göre yeniden kopyalanır |
+| `POST /api/company/trips/{id}/cancel` | Seferi iptal eder. Geçerli biletlerin hepsi iptal edilir ve ücretlerinin %100'ü iade edilir. Cevap: iptal edilen bilet sayısı, iade toplamı, başarısız iade sayısı. Kalkmış sefer 422 `trip_departed`, zaten iptal edilmiş sefer 409 `trip_already_cancelled` |
 
 **Herkese açık (giriş gerekmez)**
 
@@ -272,6 +273,30 @@ Ayarlar (`appsettings.json`):
 - `Payments:SimulatedDelayMilliseconds` (800): simülatörün yapay gecikmesi.
 - `BookingSweeper`: Süreç ödeme sırasında çökerse askıda kalan rezervasyonları 30 sn'de bir kontrol eder, 2 dakikadan eskileri iptal edip koltuklarını serbest bırakır.
 
+**Biletler (Passenger, yalnızca kendi biletleri)**
+
+| Uç | Açıklama |
+|---|---|
+| `GET /api/tickets/{id}/refund-quote` | Bilet şimdi iptal edilirse iade edilecek oran ve tutar. Hiçbir şeyi değiştirmez |
+| `POST /api/tickets/{id}/cancel` | Bileti iptal eder, koltuğu yeniden satışa açar, iadeyi yapar. İkinci kez 409 `ticket_not_active`, kalkıştan sonra 422 `trip_departed` |
+| `GET /api/tickets/{id}/pdf` | QR kodlu PDF bilet (`bilet-{PNR}-koltuk-{n}.pdf`). Yalnızca geçerli bilet için, iptal edilmiş bilette 409 |
+
+Bilet kimliği, `GET /api/bookings/{pnr}` cevabındaki `tickets[].ticketId` değeridir. Başka bir yolcunun bileti 404 döner.
+
+İade oranı kalkışa kalan süreye göre belirlenir (varsayılan ayar):
+
+| Kalkışa kalan süre | İade |
+|---|---|
+| 12 saat ve fazlası | %90 |
+| 2 saat ve fazlası, 12 saatten az | %50 |
+| 2 saatten az | Yok. Bilet yine iptal edilir, koltuk boşalır |
+
+- Sınır değer üst orana aittir: tam 12 saat kala %90 iade edilir. Tutar kuruşa yuvarlanır.
+- Firma seferi iptal ederse geçerli biletlerin hepsi %100 iade edilir. İptal edilen sefer aramada görünmez ve satılmaz.
+- Ayar: `appsettings.json` içinde `RefundPolicy:Tiers`. Her kademe `HoursBeforeDeparture` ve `RatePercent` içerir. Tablo bozuksa API açılmaz. Bozuk sayılan durumlar: boş liste, sıfır ya da negatif saat, 0–100 dışında oran, kısa sürede uzun süreden yüksek oran.
+- QR kodu yalnızca PNR, bilet ve koltuk numarasını içerir, kişisel veri içermez. QR'ı doğrulayan bir uç yoktur (kapsam dışı).
+- PDF [QuestPDF](https://www.questpdf.com) ile üretilir. Kullanılan Community lisansı bireyler, eğitim projeleri ve yıllık geliri 1 milyon ABD dolarının altındaki kuruluşlar için ücretsizdir. Ayrıntı [`docs/phase-6.md`](docs/phase-6.md) içinde.
+
 Koltuk şablonu bir satır/sütun ızgarasıdır. Koridor boş bırakılan bir sütundur. Örneğin 2+1 düzende tekli koltuk 1. sütunda, koridor 2. sütunda, ikili koltuklar 3. ve 4. sütunlardadır. Yan yana koltuklar birbirini `adjacentSeatNumber` ile karşılıklı göstermelidir.
 
 ## Proje yapısı
@@ -281,7 +306,7 @@ src/
   BusTicket.Domain          entity'ler, enum'lar, saf iş kuralları (paket bağımlılığı yok)
   BusTicket.Contracts       HTTP sözleşmesi: istek/cevap DTO'ları, hata kodları, sınırlar (API ve Web ortak kullanır)
   BusTicket.Application     use-case servisleri, arayüzler, hata modeli
-  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), (ileride) audit
+  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), PDF bilet, (ileride) audit
   BusTicket.Api             controller'lar, yetki policy'leri, hata yönetimi, rate limit, CORS, Swagger, health
   BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor): oturum, API istemcisi, yolcu sayfaları
 tests/

@@ -228,6 +228,33 @@ sequenceDiagram
 - **İstemci bağlantıyı koparırsa:** TX-1'den sonra isteğin iptali dikkate alınmaz. Ödeme ve onay tamamlanır, koltuk `Pending`'de asılı kalmaz.
 - **DB düzeyinde ikinci güvenlik ağı:** `Tickets` tablosunda `Status = 'Active'` filtreli unique index var, aynı koltuğa ikinci aktif bilet yazılamaz.
 
+## İptal ve iade (§5.3, §5.4)
+
+```mermaid
+sequenceDiagram
+    participant C as Yolcu
+    participant S as TicketService
+    participant D as Domain (saf)
+    participant DB as SQLite
+    participant G as Ödeme (sahte)
+    C->>S: GET /api/tickets/{id}/refund-quote
+    S->>D: RefundPolicy.RateFor + Amount (hiçbir şey yazılmaz)
+    C->>S: POST /api/tickets/{id}/cancel
+    S->>DB: BEGIN IMMEDIATE: bileti yeniden oku, kuralları yeniden denetle
+    S->>D: Ticket.CancelByPassenger, TripSeat.Vacate, Refund.ForTicket
+    S->>DB: bilet iptal + koltuk Available + Refund(Pending), tek commit
+    S->>G: RefundAsync (transaction dışında)
+    S->>DB: Refund Succeeded | Failed → 200
+```
+
+- **Oran sunucuda:** İade tablosu `RefundPolicy:Tiers` ayarından gelir ve domain'deki `RefundPolicy` ile hesaplanır. İstemci eşikleri bilmez. Onay penceresi `refund-quote` ucunun cevabını gösterir, böylece kural tek yerdedir.
+- **İki aşamalı iade:** Satın almadaki gibi ödeme sağlayıcısı transaction içinde beklenmez. İptal, koltuğun boşalması ve "iade borcu" (`Refund(Pending)`) tek commit'te yazılır. Sağlayıcı çağrısı ve sonucun yazılması `RefundExecutor` ile sonra yapılır. Satın almadaki tazminat iadesi de aynı sınıfı kullanır.
+- **Eşzamanlılık:**
+  - Bilet iptali ve sefer iptali `BEGIN IMMEDIATE` ile başlar. Aynı biletin iki iptali ya da yolcu iptaliyle sefer iptalinin çakışması sıraya girer. İkinci işlem kilidi bekler, bileti iptal edilmiş görür ve `409 ticket_not_active` alır.
+  - Kilit olmasa bile koltuğun `Version` belirteci ikinci boşaltmayı reddeder. `Refunds.TicketId` üzerindeki unique index de bir bilete ikinci iadenin yazılmasını engeller.
+- **Sefer iptali:** `TripCancellationService` sefer ve seferin bütün geçerli biletlerini tek transaction'da iptal eder ve her bilet için %100 `Refund(TripCancellation)` yazar. Sefer `Cancelled` olduğu için aramadan ve satıştan çıkar. Ödemesi o sırada süren bir satın alma TX-2'de seferi satışta bulamaz ve ödemesi tazminatla iade edilir (yukarıdaki satın alma akışı).
+- **PDF ve QR:** `ITicketPdfGenerator` Application'da, QuestPDF uygulaması (`QuestPdfTicketGenerator`) Infrastructure'dadır. QR içeriği `BUSTICKET;PNR=…;TICKET=…;SEAT=…` biçimindedir, kişisel veri taşımaz. PDF yalnızca geçerli bilet için üretilir ve önbelleğe alınmaz (`Cache-Control: no-store`).
+
 ## Zaman
 
 Sistem saati `IClock` arayüzüyle alınır (`SystemClock`, her zaman UTC). İade eşikleri, süpürücünün yaş hesabı ve "kalkış geçti mi?" kontrolleri testte sahte saatle doğrulanabilir. Arayüzde gösterim Europe/Istanbul saatiyle yapılır.
@@ -245,7 +272,7 @@ flowchart LR
     SM -- "Changed" --> SP["JwtAuthenticationStateProvider<br/>AuthorizeView, [Authorize]"]
 ```
 
-- **Yapı:** Standalone Blazor WebAssembly ve MudBlazor. Bileşenler ince tutulur, test edilecek mantık düz sınıflardadır: `Auth/` (oturum), `Api/` (HTTP istemcisi, hata eşleme), `Purchase/` (koltuk seçimi, idempotency anahtarı), `Ui/` (biçimlendirme).
+- **Yapı:** Standalone Blazor WebAssembly ve MudBlazor. Bileşenler ince tutulur, test edilecek mantık düz sınıflardadır: `Auth/` (oturum), `Api/` (HTTP istemcisi, hata eşleme), `Purchase/` (koltuk seçimi, idempotency anahtarı), `Tickets/` (iptal ve PDF düğmelerinin kuralları, iptal metinleri), `Ui/` (biçimlendirme, dosya kaydetme).
 - **Oturum (§7):**
   - Access token yalnızca bellekte tutulur. Refresh token, sayfa yenilendiğinde oturum sürsün diye localStorage'da (`busticket.refreshToken`) saklanır.
   - Uygulama açılınca kayıtlı refresh token'la sessizce oturum açılır. Access token'ın bitmesine 30 sn kala, istek gönderilmeden önce yenilenir.
@@ -254,9 +281,10 @@ flowchart LR
 - **Yetki:** `JwtAuthenticationStateProvider` JWT yükünü imza doğrulamadan okur (rol, ad, firma). Bu yalnızca menüyü ve yönlendirmeyi belirler, asıl kontrol sunucudadır.
 - **Satın alma:** `PurchaseAttempt` Idempotency-Key'i yönetir. Sonuç belirsizse (ağ hatası, zaman aşımı, `5xx`, `409 request_in_progress`) tekrar deneme aynı anahtarla gider ve sunucu ilk sonucu döner. Kesin cevaptan sonra ya da istek değişince yeni anahtar üretilir.
 - **Kültür ve zaman:** Varsayılan kültür `tr-TR`. API'den gelen UTC zamanlar Europe/Istanbul saatine çevrilerek gösterilir, para ₺ ile biçimlenir.
+- **Bilet indirme:** PDF, token gerektirdiği için doğrudan bağlantıyla açılamaz. `BusTicketApi` dosyayı `fetch` ile alır, `wwwroot/js/download.js` onu blob adresine koyup geçici bir `<a download>` ile kaydettirir. Bağlantıya tıklamak `connect-src` kuralına tabi olmadığı için CSP gevşetilmedi.
 - **CSP:** `index.html` içinde `script-src 'self' 'wasm-unsafe-eval'`, `connect-src` yalnızca API adresleri, `object-src 'none'`, `frame-src 'none'`. CSP satır içi betiği engellediği için şablondaki import map kaldırıldı ve framework dosyaları parmak izsiz yayınlanır (`WasmFingerprintAssets=false`).
 - **API adresi:** `wwwroot/appsettings.json` içindeki `Api:BaseUrl`. Sayfa düz http ile açılmışsa ve `Api:HttpBaseUrl` tanımlıysa o kullanılır (geliştirmede sertifikasız deneme için).
-- **CORS:** API yalnızca `Cors:AllowedOrigins` listesindeki origin'lere açıktır. Geliştirmede bu liste `https://localhost:7090` ve `http://localhost:5090` adreslerini içerir.
+- **CORS:** API yalnızca `Cors:AllowedOrigins` listesindeki origin'lere açıktır. Geliştirmede bu liste `https://localhost:7090` ve `http://localhost:5090` adreslerini içerir. Web'in PDF dosya adını okuyabilmesi için `Content-Disposition` başlığı açılır (`Access-Control-Expose-Headers`).
 
 ## Test stratejisi
 
@@ -265,5 +293,5 @@ flowchart LR
   - `WebApplicationFactory<Program>` ile gerçek HTTP hattı kullanılır.
   - Her test sınıfı geçici klasörde kendi SQLite **dosyasını** kullanır (`TempSqliteDatabase`).
   - In-memory SQLite kullanılmaz: in-memory veritabanı tek bağlantı üzerinde yaşadığı için kilitlenme ve yarış durumlarını gizler.
-- **Web testleri** (`BusTicket.Web.Tests`): Oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, hata eşleme ve biçimlendirme tarayıcı olmadan test edilir. Tarayıcıya ve sunucuya bağlı parçalar (`ISessionStorage`, `IAuthApi`, `TimeProvider`) test sahteleriyle değiştirilir. Blazor bileşenleri için otomatik test yoktur, arayüz `docs/demo.md` senaryosuyla elle denenir.
+- **Web testleri** (`BusTicket.Web.Tests`): Oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF kuralları, hata eşleme ve biçimlendirme tarayıcı olmadan test edilir. Tarayıcıya ve sunucuya bağlı parçalar (`ISessionStorage`, `IAuthApi`, `TimeProvider`) test sahteleriyle değiştirilir. Blazor bileşenleri için otomatik test yoktur, arayüz `docs/demo.md` senaryosuyla elle denenir.
 - **Test çalıştırıcı:** xUnit v3 ve Microsoft.Testing.Platform (`global.json` içindeki `test.runner` ayarı).

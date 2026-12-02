@@ -1,8 +1,8 @@
 # Manuel demo senaryosu (yolcu akışı)
 
-Bu senaryo Blazor arayüzünün yolcu akışını uçtan uca gösterir: arama, koltuk haritası, yan koltuk kuralı, test kartlarıyla satın alma, biletlerim ve oturum yönetimi. Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
+Bu senaryo Blazor arayüzünün yolcu akışını uçtan uca gösterir: arama, koltuk haritası, yan koltuk kuralı, test kartlarıyla satın alma, biletlerim, PDF bilet, bilet iptali ve iade, firmanın sefer iptali ve oturum yönetimi. Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
 
-Senaryo yaklaşık 15 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü sonraki adımlar önceki adımların verisini kullanır.
+Senaryo yaklaşık 20 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü sonraki adımlar önceki adımların verisini kullanır.
 
 ## Hazırlık
 
@@ -114,7 +114,28 @@ Senaryo yaklaşık 15 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 4. Normal pencerede 9'u seçimden çıkarın. İki pencerede de **10** numarayı seçip adları yazın. Önce gizli pencerede, sonra normal pencerede satın alın.
    - Beklenen: İkinci satın alma "Seçtiğiniz koltuk artık müsait değil. Lütfen başka bir koltuk seçin. (Koltuk: 10)" alır, 10 seçimden çıkarılır: "Şu koltuklar artık müsait değil ve seçiminizden çıkarıldı: 10." Para çekilmez.
 
-## 8. Oturum
+## 8. PDF bilet ve iptal
+
+Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 08:30 seferine kalan süreye bağlıdır: kalkışa 12 saat ve daha fazla varsa %90, 2 ile 12 saat arasıysa %50.
+
+1. **Biletlerim**'den 6. adımda aldığınız PNR'yi açın.
+   - Beklenen: Her bilet satırında **PDF** ve **İptal et** düğmeleri, tablonun altında "Biletinizi kalkıştan önce iptal edebilirsiniz. İade tutarı kalkışa kalan süreye göre belirlenir ve iptal onayından önce gösterilir." yazar.
+2. Koltuk 5'in satırında **PDF**'e tıklayın.
+   - Beklenen: `bilet-<PNR>-koltuk-5.pdf` iner. Dosyada güzergâh, İstanbul saatiyle kalkış ve varış, yolcu adı, koltuk, "650,00 TL" ve bir QR kodu vardır. QR yalnızca PNR, bilet ve koltuk numarasını içerir.
+3. Koltuk 3'ün satırında **İptal et**'e tıklayın.
+   - Beklenen: Onay penceresinde "3 numaralı koltuktaki <ad> adına kesilen bilet iptal edilecek. Ödediğiniz ₺650,00 tutarın %90 kadarı, yani ₺585,00 kartınıza iade edilecek. Bu işlem geri alınamaz." yazar. Kalkışa 12 saatten az varsa oran %50, tutar ₺325,00 olur.
+   - Tutarı arayüz hesaplamaz, sunucudan alır (`GET /api/tickets/{id}/refund-quote`).
+4. **Vazgeç**'e basın.
+   - Beklenen: Hiçbir şey değişmez.
+5. Tekrar **İptal et**'e, sonra **Bileti iptal et**'e basın.
+   - Beklenen: "Bilet iptal edildi. ₺585,00 kartınıza iade edildi." (ya da ₺325,00). Koltuk 3'ün durumu "İptal edildi", İade sütunu "₺585,00 (%90) · İade edildi" olur. Bu satırın düğmeleri kaybolur. Koltuk 5 etkilenmez.
+6. **Biletlerim**'e dönün.
+   - Beklenen: Rezervasyonun yanında "1 bilet iptal edildi" etiketi görünür.
+7. Ana sayfadan yarınki Ankara → İstanbul 08:30 seferini açın.
+   - Beklenen: 3 numaralı koltuk yeniden boştur ve satılabilir. Yanındaki 2'de kadın yolcu olduğu için hâlâ "yalnızca kadın yolcu" uyarısı taşır.
+   - Bu sayfanın adres çubuğundaki `/sefer/` sonrasındaki kimliği bir kenara not edin. 11. adımda gerekecek.
+
+## 9. Oturum
 
 1. Normal pencerede **Biletlerim** açıkken sayfayı yenileyin (F5).
    - Beklenen: Oturum açık kalır. Uygulama localStorage'daki refresh token'la sessizce yeni bir access token alır.
@@ -129,13 +150,30 @@ Senaryo yaklaşık 15 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 6. Çıkış yapın ve `https://localhost:7090/giris?returnUrl=//ornek.com` adresiyle giriş yapın.
    - Beklenen: Ana sayfaya gidilir. Yalnızca uygulama içi adreslere dönülür (açık yönlendirme yok).
 
-## 9. Yolcu olmayan hesap
+## 10. Yolcu olmayan hesap
 
 1. Çıkış yapın ve `firma.yonetici@example.com` ile giriş yapın.
    - Beklenen: Menüde **Biletlerim** yoktur. `/biletlerim` adresinde "Bu sayfa yolcu hesapları içindir." yazar. Sefer sayfasında "Bilet satın almak için yolcu hesabıyla giriş yapmalısınız." görünür.
    - Bunlar yalnızca arayüz kolaylığıdır. API aynı istekleri `403` ile reddeder.
 
-## 10. API'ye ulaşılamadığında
+## 11. Firma seferi iptal ediyor (Swagger)
+
+Firma yönetim ekranları Faz 7'de eklenecek. Bu adım şimdilik Swagger ile yapılır.
+
+1. https://localhost:7080/swagger adresini açın. `POST /api/auth/login` ile `firma.yonetici@example.com` hesabına giriş yapın ve cevaptaki `accessToken` değerini kopyalayın.
+2. Sağ üstteki **Authorize**'a tıklayıp token'ı yapıştırın.
+3. `POST /api/company/trips/{tripId}/cancel` ucunda `tripId` olarak 8. adımda not ettiğiniz kimliği verip çalıştırın.
+   - Beklenen: `200`. Cevapta `trip.status` "Cancelled", `failedRefundCount` 0 olur. Senaryoyu sırayla izlediyseniz `cancelledTicketCount` 6, `refundedAmount` 3900 olur: demo betiğinin 3 bileti, sizin koltuk 5'iniz ve gizli penceredeki yolcunun 8 ve 10 numaralı biletleri. Daha önce iptal ettiğiniz koltuk 3 bu sayıya girmez.
+4. Aynı isteği tekrar gönderin.
+   - Beklenen: `409 trip_already_cancelled`. Sefer ikinci kez iptal edilmez, iadeler tekrarlanmaz.
+5. Web'de çıkış yapın ve ilk yolcu hesabıyla (9. adımda değiştirdiğiniz parolayla) giriş yapın. **Biletlerim**'e gidin.
+   - Beklenen: Rezervasyonun yanında "Sefer iptal edildi" etiketi görünür.
+6. Rezervasyonu açın.
+   - Beklenen: Üstte "Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir…" uyarısı vardır. Koltuk 5 "Firma iptal etti", İade sütunu "₺650,00 (%100) · İade edildi". Koltuk 3 kendi iadesini korur, ikinci kez iade edilmez. Hiçbir satırda düğme yoktur.
+7. Ana sayfada yarın için Ankara → İstanbul araması yapın.
+   - Beklenen: Yalnızca 23:00 seferi listelenir. İptal edilen sefer artık satılmaz.
+
+## 12. API'ye ulaşılamadığında
 
 1. API penceresinde `Ctrl+C` ile API'yi durdurun ve Web'de ana sayfayı yenileyin.
    - Beklenen: "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin." Oturum bilgisi silinmez. API tekrar açılıp sayfa yenilenince oturum geri gelir.
