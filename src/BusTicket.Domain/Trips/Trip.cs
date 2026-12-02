@@ -80,6 +80,9 @@ public sealed class Trip : ICompanyOwned
     /// <summary>True when any seat is pending payment or sold.</summary>
     public bool HasTakenSeats => _seats.Any(s => s.Status != TripSeatStatus.Available);
 
+    /// <summary>Scheduled and not yet departed (the company's activity is checked by the caller).</summary>
+    public bool IsBookable(DateTime nowUtc) => Status == TripStatus.Scheduled && DepartureUtc > nowUtc;
+
     private void Apply(Bus bus, BusType busType, int originCityId, int destinationCityId, TripSlot slot, decimal price)
     {
         if (bus.CompanyId != CompanyId || busType.CompanyId != CompanyId || bus.BusTypeId != busType.Id)
