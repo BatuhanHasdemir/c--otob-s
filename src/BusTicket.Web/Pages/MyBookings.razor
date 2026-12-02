@@ -29,6 +29,10 @@ else
                     <MudItem xs="12" sm="3">
                         <MudText Typo="Typo.caption">PNR</MudText>
                         <MudText Typo="Typo.h6" Class="pnr">@booking.Pnr</MudText>
+                        @if (TicketActions.BookingNote(booking) is { } note)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Class="ml-0">@note</MudChip>
+                        }
                     </MudItem>
                     <MudItem xs="12" sm="4">
                         <MudText Typo="Typo.subtitle1"><b>@booking.Trip.OriginCityName → @booking.Trip.DestinationCityName</b></MudText>

@@ -33,6 +33,7 @@ builder.Services.AddSingleton(services => new BusTicketApi(
         BaseAddress = apiAddress,
     }));
 builder.Services.AddSingleton<CityCache>();
+builder.Services.AddSingleton<IFileDownloader, BrowserFileDownloader>();
 
 // Client-side authorization only shapes the UI; the API authorizes every request itself.
 builder.Services.AddAuthorizationCore();

@@ -179,3 +179,22 @@ h1:focus {
     font-family: "Roboto Mono", Consolas, monospace;
     letter-spacing: 0.12em;
 }
+
+/* Per-ticket buttons (PDF, cancel) stay on one line at the end of the row. */
+.ticket-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* Read by screen readers, not shown (e.g. the header of the actions column). */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

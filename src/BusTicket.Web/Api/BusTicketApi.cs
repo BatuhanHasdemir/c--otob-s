@@ -49,6 +49,30 @@ public sealed class BusTicketApi(HttpClient http)
     public Task<BookingDto> GetBookingAsync(string pnr, CancellationToken cancellationToken = default) =>
         GetAsync<BookingDto>($"api/bookings/{Uri.EscapeDataString(pnr)}", cancellationToken);
 
+    /// <summary>What cancelling the ticket now would refund; the rule stays on the server.</summary>
+    public Task<RefundQuoteDto> GetRefundQuoteAsync(Guid ticketId, CancellationToken cancellationToken = default) =>
+        GetAsync<RefundQuoteDto>($"api/tickets/{ticketId}/refund-quote", cancellationToken);
+
+    public async Task<TicketCancellationDto> CancelTicketAsync(Guid ticketId, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsync($"api/tickets/{ticketId}/cancel", content: null, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync<TicketCancellationDto>(ApiJson.Options, cancellationToken))!;
+    }
+
+    /// <summary>The ticket PDF; its file name comes from Content-Disposition (exposed by the API's CORS policy).</summary>
+    public async Task<DownloadedFile> GetTicketPdfAsync(Guid ticketId, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.GetAsync($"api/tickets/{ticketId}/pdf", cancellationToken);
+        await EnsureSuccessAsync(response);
+        var disposition = response.Content.Headers.ContentDisposition;
+        var fileName = disposition?.FileNameStar ?? disposition?.FileName?.Trim('"');
+        return new DownloadedFile(
+            string.IsNullOrWhiteSpace(fileName) ? DownloadedFile.DefaultTicketName : fileName,
+            response.Content.Headers.ContentType?.MediaType ?? "application/pdf",
+            await response.Content.ReadAsByteArrayAsync(cancellationToken));
+    }
+
     public async Task<AuthResponse> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken = default)
     {
         using var response = await http.PostAsJsonAsync("api/auth/change-password", request, ApiJson.Options, cancellationToken);

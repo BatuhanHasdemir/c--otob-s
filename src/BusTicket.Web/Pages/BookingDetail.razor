@@ -1,6 +1,10 @@
 @page "/biletlerim/{Pnr}"
 @attribute [Authorize(Roles = JwtClaims.PassengerRole)]
 @inject BusTicketApi Api
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject IFileDownloader Downloader
+@inject TimeProvider Time
 
 <PageTitle>Bilet @Pnr - BusTicket</PageTitle>
 
@@ -24,6 +28,13 @@ else if (_booking is { } booking)
     <MudText Typo="Typo.h4" HtmlTag="h1">PNR <span class="pnr">@booking.Pnr</span></MudText>
     <MudText Typo="Typo.subtitle1" Class="mb-4">@Display.BookingStatus(booking.Status)</MudText>
 
+    @if (booking.Trip.Status == TripStatusDto.Cancelled)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">
+            Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir; iade durumunu aşağıda görebilirsiniz.
+        </MudAlert>
+    }
+
     <MudPaper Class="pa-4 mb-4" Outlined="true">
         <MudGrid Spacing="2">
             <MudItem xs="12" sm="6">
@@ -44,7 +55,7 @@ else if (_booking is { } booking)
 
     <MudSimpleTable Outlined="true" Class="mb-4">
         <thead>
-            <tr><th>Koltuk</th><th>Yolcu</th><th>Cinsiyet</th><th>Fiyat</th><th>Durum</th></tr>
+            <tr><th>Koltuk</th><th>Yolcu</th><th>Cinsiyet</th><th>Fiyat</th><th>Durum</th><th>İade</th><th><span class="visually-hidden">İşlemler</span></th></tr>
         </thead>
         <tbody>
             @foreach (var ticket in booking.Tickets.OrderBy(t => t.SeatNumber))
@@ -55,15 +66,43 @@ else if (_booking is { } booking)
                     <td>@Display.Gender(ticket.PassengerGender)</td>
                     <td>@Display.Money(ticket.Price)</td>
                     <td>@Display.TicketStatus(ticket.Status)</td>
+                    <td>@TicketActions.RefundText(ticket)</td>
+                    <td class="ticket-actions">
+                        @if (TicketActions.CanDownload(ticket))
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="@Busy"
+                                       aria-label="@($"Koltuk {ticket.SeatNumber} biletini PDF olarak indir")"
+                                       OnClick="() => DownloadAsync(ticket)">PDF</MudButton>
+                        }
+                        @if (TicketActions.CanCancel(booking.Trip, ticket, Time.GetUtcNow().UtcDateTime))
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                                       StartIcon="@Icons.Material.Filled.Cancel" Disabled="@Busy"
+                                       aria-label="@($"Koltuk {ticket.SeatNumber} biletini iptal et")"
+                                       OnClick="() => CancelAsync(ticket)">İptal et</MudButton>
+                        }
+                        @if (_busyTicketId == ticket.TicketId)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ml-2" />
+                        }
+                    </td>
                 </tr>
             }
         </tbody>
     </MudSimpleTable>
 
-    <div class="d-flex justify-space-between align-center">
+    <div class="d-flex justify-space-between align-center flex-wrap gap-2">
         <MudText Typo="Typo.body2">Satın alma: @(booking.ConfirmedAtUtc is { } confirmed ? Display.DateAndTime(confirmed) : "-")</MudText>
         <MudText Typo="Typo.h6">Toplam @Display.Money(booking.TotalAmount)</MudText>
     </div>
+
+    @if (booking.Tickets.Any(t => TicketActions.CanCancel(booking.Trip, t, Time.GetUtcNow().UtcDateTime)))
+    {
+        <MudText Typo="Typo.body2" Class="mt-2">
+            Biletinizi kalkıştan önce iptal edebilirsiniz. İade tutarı kalkışa kalan süreye göre belirlenir ve iptal onayından önce gösterilir.
+        </MudText>
+    }
 
     <MudButton Href="biletlerim" Variant="Variant.Outlined" Class="mt-6" StartIcon="@Icons.Material.Filled.ArrowBack">Biletlerim</MudButton>
 }
@@ -76,12 +115,21 @@ else if (_booking is { } booking)
     private BookingDto? _booking;
     private bool _loading = true;
     private string? _error;
+    private Guid? _busyTicketId;
 
     private bool IsNew => New == 1;
+
+    private bool Busy => _busyTicketId is not null;
 
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
+        await LoadAsync();
+        _loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
         _error = null;
         try
         {
@@ -94,9 +142,64 @@ else if (_booking is { } booking)
                 ? "Bu PNR ile size ait bir bilet bulunamadı."
                 : ErrorMessages.ForException(exception);
         }
+    }
+
+    private async Task CancelAsync(TicketDto ticket)
+    {
+        _busyTicketId = ticket.TicketId;
+        try
+        {
+            // The amount comes from the server (the policy is configured there), then the passenger confirms it.
+            var quote = await Api.GetRefundQuoteAsync(ticket.TicketId);
+            var confirmed = await Dialogs.ShowMessageBoxAsync(
+                "Bileti iptal et",
+                TicketActions.ConfirmationMessage(ticket, quote),
+                yesText: "Bileti iptal et",
+                cancelText: "Vazgeç");
+            if (confirmed != true)
+            {
+                return;
+            }
+
+            var result = await Api.CancelTicketAsync(ticket.TicketId);
+            Snackbar.Add(
+                TicketActions.CancelledMessage(result),
+                result.Refund?.Status == RefundStatusDto.Failed ? Severity.Warning : Severity.Success);
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Snackbar.Add(ErrorMessages.ForException(exception), Severity.Error);
+            if (exception is ApiException)
+            {
+                // The server answered, so the ticket may have changed meanwhile (another tab, trip cancelled).
+                await LoadAsync();
+            }
+        }
         finally
         {
-            _loading = false;
+            _busyTicketId = null;
+        }
+    }
+
+    private async Task DownloadAsync(TicketDto ticket)
+    {
+        _busyTicketId = ticket.TicketId;
+        try
+        {
+            await Downloader.SaveAsync(await Api.GetTicketPdfAsync(ticket.TicketId));
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Snackbar.Add(ErrorMessages.ForException(exception), Severity.Error);
+        }
+        catch (JSException)
+        {
+            Snackbar.Add("Dosya kaydedilemedi. Lütfen tekrar deneyin.", Severity.Error);
+        }
+        finally
+        {
+            _busyTicketId = null;
         }
     }
 }

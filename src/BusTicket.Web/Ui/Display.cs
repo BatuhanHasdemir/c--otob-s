@@ -35,6 +35,9 @@ public static class Display
     /// <example>₺1.234,50</example>
     public static string Money(decimal amount) => amount.ToString("C2", Turkish);
 
+    /// <example>%90</example>
+    public static string Percent(int rate) => string.Create(Turkish, $"%{rate}");
+
     /// <example>5 sa 30 dk</example>
     public static string Duration(DateTime departureUtc, DateTime arrivalUtc)
     {
@@ -91,6 +94,14 @@ public static class Display
         TicketStatusDto.Active => "Geçerli",
         TicketStatusDto.CancelledByPassenger => "İptal edildi",
         TicketStatusDto.CancelledByCompany => "Firma iptal etti",
+        _ => status.ToString(),
+    };
+
+    public static string RefundStatus(RefundStatusDto status) => status switch
+    {
+        RefundStatusDto.Pending => "İade işleniyor",
+        RefundStatusDto.Succeeded => "İade edildi",
+        RefundStatusDto.Failed => "İade yapılamadı",
         _ => status.ToString(),
     };
 }
