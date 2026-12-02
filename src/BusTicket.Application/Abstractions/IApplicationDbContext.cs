@@ -1,3 +1,4 @@
+using BusTicket.Domain.Audit;
 using BusTicket.Domain.Auth;
 using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Companies;
@@ -40,6 +41,9 @@ public interface IApplicationDbContext
     DbSet<Payment> Payments { get; }
 
     DbSet<Refund> Refunds { get; }
+
+    /// <summary>Append-only: rows are added by the audit interceptor and security events, never changed.</summary>
+    DbSet<AuditLog> AuditLogs { get; }
 
     /// <summary>
     /// Used for explicit transactions. On SQLite <c>BeginTransactionAsync</c> issues <c>BEGIN IMMEDIATE</c>,

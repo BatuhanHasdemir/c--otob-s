@@ -1,4 +1,5 @@
 using BusTicket.Application.Abstractions;
+using BusTicket.Application.Audit;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Bookings;
 using BusTicket.Application.Companies;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<RefundExecutor>();
         services.AddScoped<ITicketService, TicketService>();
         services.AddScoped<ITripCancellationService, TripCancellationService>();
+        services.AddScoped<IAuditLogService, AuditLogService>();
 
         return services;
     }

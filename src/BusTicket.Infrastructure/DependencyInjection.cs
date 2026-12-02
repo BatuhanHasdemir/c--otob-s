@@ -1,7 +1,9 @@
 using BusTicket.Application.Abstractions;
+using BusTicket.Application.Audit;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Bookings;
 using BusTicket.Application.Tickets;
+using BusTicket.Infrastructure.Audit;
 using BusTicket.Infrastructure.BackgroundJobs;
 using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Payments;
@@ -92,8 +94,15 @@ public static class DependencyInjection
                 environment.ContentRootPath);
 
             options.UseSqlite(connectionString);
-            options.AddInterceptors(SqlitePragmaInterceptor.Instance);
+
+            // The audit interceptor is scoped: it needs the caller of this request (PLAN.md §9).
+            options.AddInterceptors(
+                SqlitePragmaInterceptor.Instance,
+                serviceProvider.GetRequiredService<AuditSaveChangesInterceptor>());
         });
+
+        services.AddScoped<AuditSaveChangesInterceptor>();
+        services.AddScoped<ISecurityAuditLog, SecurityAuditLog>();
 
         services.AddScoped<IApplicationDbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
         services.AddScoped<DatabaseInitializer>();

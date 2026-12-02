@@ -1,5 +1,7 @@
 using BusTicket.Application.Abstractions;
+using BusTicket.Application.Audit;
 using BusTicket.Application.Common.Errors;
+using BusTicket.Contracts.Audit;
 using BusTicket.Contracts.Auth;
 using BusTicket.Domain.Auth;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +17,7 @@ public sealed class AuthService(
     IAccessTokenIssuer accessTokens,
     IClock clock,
     ICurrentUser currentUser,
+    ISecurityAuditLog securityAudit,
     IOptions<RefreshTokenOptions> refreshTokenOptions,
     ILogger<AuthService> logger) : IAuthService
 {
@@ -45,6 +48,7 @@ public sealed class AuthService(
         {
             // A revoked token presented again was stolen or replayed: end every session of this login.
             await RevokeFamilyAsync(token.FamilyId, now, cancellationToken);
+            await securityAudit.RecordAsync(AuditNames.RefreshTokenReuseDetected, token.UserId);
             logger.LogWarning(
                 "Refresh token reuse detected for user {UserId}; token family {FamilyId} revoked",
                 token.UserId, token.FamilyId);

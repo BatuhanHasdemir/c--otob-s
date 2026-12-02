@@ -44,4 +44,11 @@ public interface IIdentityService
 
     /// <summary>True when the user is an active admin of the company and the company is active.</summary>
     Task<bool> IsActiveCompanyAdminAsync(Guid userId, Guid companyId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Email, role and company of existing users, for the audit viewer, which decides what it may show.
+    /// Unknown ids are missing; a user without exactly one role has an empty role.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, AuthUser>> DescribeUsersAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }

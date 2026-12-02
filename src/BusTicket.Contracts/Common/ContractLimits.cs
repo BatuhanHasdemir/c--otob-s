@@ -19,4 +19,6 @@ public static class ContractLimits
     public const int IdempotencyKeyMaxLength = 100;
 
     public const int TripSearchMaxPageSize = 50;
+
+    public const int AuditLogMaxPageSize = 100;
 }

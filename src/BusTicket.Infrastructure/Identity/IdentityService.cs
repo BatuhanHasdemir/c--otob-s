@@ -1,6 +1,8 @@
 using BusTicket.Application.Abstractions;
+using BusTicket.Application.Audit;
 using BusTicket.Application.Auth;
 using BusTicket.Application.Common.Errors;
+using BusTicket.Contracts.Audit;
 using BusTicket.Contracts.Companies;
 using BusTicket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -19,6 +21,7 @@ public sealed class IdentityService(
     AppDbContext db,
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
+    ISecurityAuditLog securityAudit,
     IClock clock) : IIdentityService
 {
     private const int SqliteConstraintViolation = 19;
@@ -39,10 +42,17 @@ public sealed class IdentityService(
             return null;
         }
 
-        // Counts failures and locks the account after the configured number of attempts.
+        // Counts failures and locks the account after the configured number of attempts. Only the attempt that
+        // locks the account is a security event; attempts while it is already locked are not recorded again.
+        var wasLockedOut = await userManager.IsLockedOutAsync(user);
         var result = await signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
+            if (result.IsLockedOut && !wasLockedOut)
+            {
+                await securityAudit.RecordAsync(AuditNames.AccountLockedOut, user.Id);
+            }
+
             return null;
         }
 
@@ -132,6 +142,36 @@ public sealed class IdentityService(
                 && u.CompanyId == companyId
                 && db.Companies.Any(c => c.Id == companyId && c.IsActive),
             cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, AuthUser>> DescribeUsersAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<Guid, AuthUser>();
+        }
+
+        var users = await db.Users
+            .AsNoTracking()
+            .Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Email, u.FullName, u.CompanyId })
+            .ToListAsync(cancellationToken);
+        var roles = await (
+                from link in db.UserRoles
+                join role in db.Roles on link.RoleId equals role.Id
+                where userIds.Contains(link.UserId)
+                select new { link.UserId, role.Name })
+            .ToListAsync(cancellationToken);
+
+        return users.ToDictionary(
+            u => u.Id,
+            u =>
+            {
+                var userRoles = roles.Where(r => r.UserId == u.Id).Select(r => r.Name ?? string.Empty).ToList();
+                return new AuthUser(
+                    u.Id, u.Email ?? string.Empty, u.FullName, userRoles.Count == 1 ? userRoles[0] : string.Empty, u.CompanyId);
+            });
+    }
 
     private ApplicationUser NewUser(string email, string fullName, Guid? companyId) => new()
     {
