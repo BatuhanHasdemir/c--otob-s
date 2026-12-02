@@ -1,0 +1,73 @@
+using System.Globalization;
+using System.Net.Http.Json;
+using BusTicket.Contracts.Auth;
+using BusTicket.Contracts.Bookings;
+using BusTicket.Contracts.Common;
+using BusTicket.Contracts.Trips;
+
+namespace BusTicket.Web.Api;
+
+/// <summary>
+/// Typed access to the API. The HttpClient runs through <see cref="Auth.AuthMessageHandler"/>, which adds the
+/// access token and transparently refreshes it once on a 401. Failures surface as <see cref="ApiException"/>.
+/// </summary>
+public sealed class BusTicketApi(HttpClient http)
+{
+    public const string IdempotencyKeyHeader = "Idempotency-Key";
+
+    public Task<List<CityDto>> GetCitiesAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<List<CityDto>>("api/cities", cancellationToken);
+
+    public Task<PagedResult<TripSummaryDto>> SearchTripsAsync(
+        int originCityId, int destinationCityId, DateOnly date, int page, int size, CancellationToken cancellationToken = default) =>
+        GetAsync<PagedResult<TripSummaryDto>>(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"api/trips?originCityId={originCityId}&destinationCityId={destinationCityId}&date={date:yyyy-MM-dd}&page={page}&size={size}"),
+            cancellationToken);
+
+    public Task<SeatMapDto> GetSeatMapAsync(Guid tripId, CancellationToken cancellationToken = default) =>
+        GetAsync<SeatMapDto>($"api/trips/{tripId}/seats", cancellationToken);
+
+    /// <param name="idempotencyKey">One key per purchase attempt; a retry of the same attempt reuses it.</param>
+    public async Task<BookingDto> PurchaseAsync(
+        CreateBookingRequest request, string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "api/bookings")
+        {
+            Content = JsonContent.Create(request, options: ApiJson.Options),
+        };
+        message.Headers.Add(IdempotencyKeyHeader, idempotencyKey);
+        using var response = await http.SendAsync(message, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync<BookingDto>(ApiJson.Options, cancellationToken))!;
+    }
+
+    public Task<List<BookingDto>> GetMyBookingsAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<List<BookingDto>>("api/bookings", cancellationToken);
+
+    public Task<BookingDto> GetBookingAsync(string pnr, CancellationToken cancellationToken = default) =>
+        GetAsync<BookingDto>($"api/bookings/{Uri.EscapeDataString(pnr)}", cancellationToken);
+
+    public async Task<AuthResponse> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsJsonAsync("api/auth/change-password", request, ApiJson.Options, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync<AuthResponse>(ApiJson.Options, cancellationToken))!;
+    }
+
+    internal static async Task EnsureSuccessAsync(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            throw await ApiException.FromResponseAsync(response);
+        }
+    }
+
+    private async Task<T> GetAsync<T>(string url, CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync(url, cancellationToken);
+        await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync<T>(ApiJson.Options, cancellationToken))!;
+    }
+}
