@@ -11,9 +11,10 @@ Belgeler:
 - [`PLAN.md`](PLAN.md): projenin sözleşmesi, onaylanmış kararlar
 - [`docs/architecture.md`](docs/architecture.md): katmanlar ve nedenleri
 - [`docs/domain-model.md`](docs/domain-model.md): ER diyagramı
+- [`docs/demo.md`](docs/demo.md): arayüzün manuel demo senaryosu
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**.
+> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**.
 
 ## Gereksinimler
 
@@ -70,7 +71,46 @@ dotnet run --project src/BusTicket.Web
 | API sağlık kontrolü | https://localhost:7080/health |
 | Web arayüzü | https://localhost:7090 |
 
-Web ana sayfasında "API durumu: Çalışıyor" görünüyorsa iki uygulama birbirine bağlanmıştır.
+Web ana sayfasında sefer arama formu açılıyor ve **Nereden** alanında şehirler listeleniyorsa iki uygulama birbirine bağlanmıştır. API'ye ulaşılamazsa formun altında "Sunucuya ulaşılamıyor..." yazar.
+
+**Geliştirme sertifikasına güvenmeden (yalnızca http):** İki uygulamayı `http` profiliyle başlatıp http://localhost:5090 adresini açın. Web, düz http sayfasında API'nin http adresine (`Api:HttpBaseUrl`, http://localhost:5080) gider.
+
+```powershell
+dotnet run --project src/BusTicket.Api --launch-profile http
+```
+
+```powershell
+dotnet run --project src/BusTicket.Web --launch-profile http
+```
+
+### Demo verisi
+
+Boş bir veritabanına örnek firma, filo ve seferleri API üzerinden yükler (API çalışırken, üçüncü bir pencerede). Parolaları gizli olarak sorar, hiçbir yere yazmaz:
+
+```powershell
+.\scripts\demo-data.ps1 -AdminEmail admin@ornek.com
+```
+
+- `-AdminEmail`: user-secrets'taki `Seed:PlatformAdmin:Email` değeri.
+- Oluşturulanlar: "Anadolu Ekspres" firması, firma yöneticisi `firma.yonetici@example.com`, 2+1 düzende 30 koltuklu iki otobüs, yarından itibaren 14 gün boyunca Ankara ⇄ İstanbul seferleri, yarınki ilk seferde 3 dolu koltuk.
+- http profiliyle çalışıyorsanız `-ApiUrl http://localhost:5080` ekleyin.
+- Betik boş veritabanı içindir. İkinci kez çalıştırılırsa firma zaten var olduğu için durur.
+
+Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
+
+### Web arayüzü sayfaları
+
+| Adres | Sayfa | Kim |
+|---|---|---|
+| `/` | Sefer arama | Herkes |
+| `/seferler` | Arama sonuçları | Herkes |
+| `/sefer/{id}` | Koltuk haritası, yolcu bilgileri, test kartı seçimi ve satın alma | Harita herkese, satın alma yolcuya |
+| `/biletlerim`, `/biletlerim/{pnr}` | Yolcunun biletleri ve tamamlanmayan işlemleri, bilet ayrıntısı | Yolcu |
+| `/giris`, `/kayit` | Giriş, yolcu kaydı | Herkes |
+| `/hesap/parola` | Parola değiştirme | Giriş yapmış kullanıcı |
+
+- Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
+- Firma ve platform yönetimi ekranları Faz 7'de eklenecek. Şimdilik bu işlemler Swagger ya da demo betiğiyle yapılır.
 
 ## Veritabanı
 
@@ -96,6 +136,13 @@ dotnet test
 
 - **Birim testleri** (`tests/BusTicket.UnitTests`): Domain ve Application katmanını test eder.
 - **Entegrasyon testleri** (`tests/BusTicket.IntegrationTests`): API'yi gerçek HTTP hattıyla ve geçici klasördeki gerçek bir SQLite dosyasıyla çalıştırır. In-memory veritabanı kullanılmaz.
+- **Web testleri** (`tests/BusTicket.Web.Tests`): Blazor istemcisinin bileşen dışındaki mantığını test eder: oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, hata mesajları, biçimlendirme. Blazor arayüzü için otomatik test yoktur, arayüz [`docs/demo.md`](docs/demo.md) ile elle denenir.
+
+Tek bir projeyi çalıştırmak için:
+
+```powershell
+dotnet test --project tests/BusTicket.Web.Tests
+```
 
 ## Sırlar (user-secrets)
 
@@ -181,7 +228,7 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 |---|---|
 | `GET /api/cities` | 81 il, Türkçe alfabe sırasıyla. `id` ilin plaka kodudur |
 | `GET /api/trips?originCityId=34&destinationCityId=6&date=2027-01-04&page=1&size=20` | Sefer arama. `date` bir İstanbul günüdür. Yalnızca aktif firmaların, kalkışı gelecekte olan seferleri gelir, en erken kalkış önce. `size` en fazla 50 |
-| `GET /api/trips/{id}/seats` | Koltuk haritası: koltuk no, satır, sütun, yan koltuk, `Available`/`Unavailable`. Dolu koltukta yalnızca cinsiyet görünür, kişisel veri yoktur |
+| `GET /api/trips/{id}/seats` | Koltuk haritası: koltuk no, satır, sütun, yan koltuk, `Available`/`Unavailable`. Dolu koltukta yalnızca cinsiyet görünür, kişisel veri yoktur. Boş koltukta `restrictedToGender`: yan koltuk doluysa bu koltuğa oturabilecek tek cinsiyet, yoksa `null` |
 
 Saatler API'de UTC olarak döner (`...Z`), arayüz İstanbul saatine çevirir.
 
@@ -232,12 +279,16 @@ Koltuk şablonu bir satır/sütun ızgarasıdır. Koridor boş bırakılan bir s
 ```
 src/
   BusTicket.Domain          entity'ler, enum'lar, saf iş kuralları (paket bağımlılığı yok)
-  BusTicket.Application     use-case servisleri, DTO'lar, arayüzler, hata modeli
+  BusTicket.Contracts       HTTP sözleşmesi: istek/cevap DTO'ları, hata kodları, sınırlar (API ve Web ortak kullanır)
+  BusTicket.Application     use-case servisleri, arayüzler, hata modeli
   BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), (ileride) audit
   BusTicket.Api             controller'lar, yetki policy'leri, hata yönetimi, rate limit, CORS, Swagger, health
-  BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor)
+  BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor): oturum, API istemcisi, yolcu sayfaları
 tests/
   BusTicket.UnitTests
   BusTicket.IntegrationTests
-docs/                       mimari, domain modeli, faz raporları
+  BusTicket.Web.Tests
+scripts/
+  demo-data.ps1             demo verisini API üzerinden yükler
+docs/                       mimari, domain modeli, demo senaryosu, faz raporları
 ```

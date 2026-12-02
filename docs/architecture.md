@@ -6,32 +6,37 @@ BusTicket, Clean Architecture ile kurulmuş bir ASP.NET Core Web API ve ondan ba
 
 ```mermaid
 flowchart LR
-    Web["BusTicket.Web<br/>(Blazor WASM)"] -- "yalnızca HTTP" --> Api
+    Web["BusTicket.Web<br/>(Blazor WASM)"] -. "HTTP" .-> Api
+    Web --> Contracts["BusTicket.Contracts<br/>(HTTP sözleşmesi)"]
     Api["BusTicket.Api"] --> Application
     Api -. "yalnızca DI kaydı" .-> Infrastructure
     Infrastructure["BusTicket.Infrastructure"] --> Application
     Infrastructure --> Domain
     Application["BusTicket.Application"] --> Domain["BusTicket.Domain"]
+    Application --> Contracts
 ```
 
-Oklar "bağımlıdır" anlamına gelir ve hepsi içe, Domain'e doğru bakar.
+Düz oklar "proje referansı" anlamına gelir ve hepsi içe, Domain'e ya da Contracts'a doğru bakar. Web ile Api arasında proje referansı yoktur, yalnızca HTTP vardır.
 
 | Proje | Sorumluluk | Bağımlılıkları |
 |---|---|---|
 | `BusTicket.Domain` | Entity'ler, enum'lar, saf iş kuralları (`SeatSelectionPolicy`, durum geçişleri), `DomainException` | Yok (hiçbir paket yok) |
-| `BusTicket.Application` | Use-case servisleri (`AuthService` ...), DTO'lar (`Contracts/`), dış dünyaya açılan arayüzler (`IApplicationDbContext`, `IClock`, `ICurrentUser`, `IIdentityService`, `IAccessTokenIssuer`, ileride `IPaymentGateway` ...), hata modeli (`AppException`, `ErrorKind`, `ErrorCodes`) | Domain |
+| `BusTicket.Contracts` | HTTP sözleşmesi: istek/cevap kayıtları (DataAnnotations ile), sözleşme enum'ları, `ErrorCodes`, `ContractLimits`, `PagedResult` | Yok (hiçbir paket yok) |
+| `BusTicket.Application` | Use-case servisleri (`AuthService`, `BookingService` ...), dış dünyaya açılan arayüzler (`IApplicationDbContext`, `IClock`, `ICurrentUser`, `IIdentityService`, `IAccessTokenIssuer`, `IPaymentGateway` ...), hata modeli (`AppException`, `ErrorKind`), domain ↔ DTO eşlemesi | Domain, Contracts |
 | `BusTicket.Infrastructure` | EF Core + SQLite (`AppDbContext`, migration'lar, convention'lar, firma izolasyonu filtresi), ASP.NET Core Identity adaptörü, JWT üretimi ve doğrulama ayarı, ileride sahte ödeme, audit interceptor, arka plan işleri | Application, Domain |
 | `BusTicket.Api` | Controller'lar, middleware (güvenlik başlıkları, hata yönetimi, rate limit), yetki policy'leri, `ICurrentUser`'ın HTTP gerçeklemesi, CORS, Swagger, health | Application, Infrastructure (yalnızca DI) |
-| `BusTicket.Web` | Blazor WebAssembly arayüzü (MudBlazor) | Proje referansı yok, API'ye HTTP ile konuşur |
+| `BusTicket.Web` | Blazor WebAssembly arayüzü (MudBlazor): oturum yönetimi, API istemcisi, yolcu sayfaları | Contracts. API'ye yalnızca HTTP ile konuşur |
 | `BusTicket.UnitTests` | Domain ve Application birim testleri | Domain, Application |
 | `BusTicket.IntegrationTests` | Gerçek HTTP hattı ve gerçek SQLite dosyasıyla uçtan uca testler | Api, Infrastructure |
+| `BusTicket.Web.Tests` | Web istemcisinin bileşen dışındaki mantığının birim testleri | Web |
 
 ### Neden bu yapı?
 
 - **İş kuralları test edilebilir kalır.** Domain ve Application HTTP'den ve veritabanından habersizdir. Yan koltuk cinsiyet kuralı ya da iade oranı gibi kurallar saf C# olarak, sunucu ayağa kaldırılmadan test edilir.
 - **Altyapı değiştirilebilir.** Application yalnızca arayüz tanımlar (`IClock`, `IApplicationDbContext`, ileride `IPaymentGateway`). Testte sahte saat ya da sahte ödeme kullanılabilir. SQLite ileride başka bir veritabanıyla değiştirilse iş kuralları etkilenmez.
 - **Controller ince kalır.** Controller'ın işi yetki kontrolü, DTO alma, servisi çağırma ve sonucu HTTP'ye eşlemekle sınırlıdır. Kural controller'da olursa hem test edilemez hem de Blazor ile API arasında kopyalanır.
-- **Web, API'den bağımsızdır.** Blazor istemcisinin API projesine referansı yoktur. İki uygulama ayrı derlenir ve ayrı yayına alınır. İstemcideki yetki kontrolleri yalnızca kullanıcı deneyimi içindir, asıl kontrol her zaman sunucudadır.
+- **Web, API'den bağımsızdır.** Blazor istemcisinin API'ye, Application'a ya da Domain'e referansı yoktur. İki uygulama ayrı derlenir ve ayrı yayına alınır. İstemcideki yetki kontrolleri yalnızca kullanıcı deneyimi içindir, asıl kontrol her zaman sunucudadır.
+- **Sözleşme tek yerde.** İstek/cevap tipleri, hata kodları ve girdi sınırları (`ContractLimits`) `BusTicket.Contracts` projesindedir. API bunları Application üzerinden, Web doğrudan kullanır. Böylece iki taraf aynı JSON'u ve aynı sınırları görür, bir alan değişirse iki taraf da derlenirken fark edilir. Contracts'ta iş kuralı ve paket bağımlılığı yoktur, istemciye sunucu kodu taşımaz.
 
 ## Bir isteğin yolu
 
@@ -56,7 +61,7 @@ sequenceDiagram
 
 ## Hata modeli
 
-Bütün hata cevapları RFC 9457 `ProblemDetails` biçimindedir ve sabit, İngilizce bir `code` alanı taşır. Blazor bu kodu Türkçe mesaja çevirir (Faz 5).
+Bütün hata cevapları RFC 9457 `ProblemDetails` biçimindedir ve sabit, İngilizce bir `code` alanı taşır. Kodlar `BusTicket.Contracts` içindeki `ErrorCodes` sınıfındadır. Blazor bu kodu `ErrorMessages` tablosuyla Türkçe mesaja çevirir. Bir test her kodun Türkçe karşılığı olduğunu denetler.
 
 | Kaynak | Örnek | HTTP | `code` |
 |---|---|---|---|
@@ -174,6 +179,7 @@ flowchart LR
 - **Düzenleme ve silme:** Hiç koltuğu alınmamış (Pending/Sold olmayan) bir sefer düzenlenebilir ve silinebilir, düzenlemede koltuklar yeniden kopyalanır. İlk satıştan sonra tek yol iptaldir (Faz 6). Bu kontrol de yazma kilidi altında yapılır.
 - **Anonim arama ve koltuk haritası:**
   - Firma izolasyon filtresini bilinçli olarak kapatırlar (anonim çağıranın firması yoktur).
+  - Koltuk haritası boş her koltuk için `restrictedToGender` döner: yan koltuk doluysa bu koltuğa oturabilecek tek cinsiyet. Değeri satın almadaki kuralla aynı domain politikası (`SeatSelectionPolicy.RequiredGender`) hesaplar. İstemci kuralı yeniden yazmaz, yalnızca çizer.
   - Yalnızca aktif firmaların, kalkışı gelecekte olan `Scheduled` seferlerini gösterirler. Diğer seferlerin koltuk haritası 404 döner.
   - Koltuk haritasında kişisel veri yoktur. Pending ve Sold koltuklar dışarıya aynı göründüğü için (`Unavailable`), ödeme süreci de dışarı sızmaz. Dolu koltukta yalnızca cinsiyet görünür, çünkü yan koltuk kuralı için gereklidir.
 - **JSON:** Enum'lar ad olarak yazılır ve okunur (`"Scheduled"`, `"Female"`, `"Monday"`). DB'de de ad olarak saklanırlar.
@@ -228,8 +234,29 @@ Sistem saati `IClock` arayüzüyle alınır (`SystemClock`, her zaman UTC). İad
 
 ## Web istemcisi
 
-- Standalone Blazor WebAssembly ve MudBlazor kullanılır. API adresi `wwwroot/appsettings.json` içindeki `Api:BaseUrl` ayarından okunur.
-- API, CORS ile yalnızca `Cors:AllowedOrigins` listesindeki origin'lere açıktır. Geliştirmede bu liste `https://localhost:7090` ve `http://localhost:5090` adreslerini içerir.
+```mermaid
+flowchart LR
+    Page["Sayfa (Trip.razor ...)"] --> Api["BusTicketApi"]
+    Api --> H["AuthMessageHandler<br/>Bearer, 401 → yenile → bir kez tekrar"]
+    H --> SM["SessionManager<br/>access token bellekte"]
+    SM --> L["SemaphoreSlim (sekme içi)<br/>Web Locks (sekmeler arası)"]
+    L --> LS["localStorage<br/>busticket.refreshToken"]
+    SM --> AA["AuthApi → /api/auth/*"]
+    SM -- "Changed" --> SP["JwtAuthenticationStateProvider<br/>AuthorizeView, [Authorize]"]
+```
+
+- **Yapı:** Standalone Blazor WebAssembly ve MudBlazor. Bileşenler ince tutulur, test edilecek mantık düz sınıflardadır: `Auth/` (oturum), `Api/` (HTTP istemcisi, hata eşleme), `Purchase/` (koltuk seçimi, idempotency anahtarı), `Ui/` (biçimlendirme).
+- **Oturum (§7):**
+  - Access token yalnızca bellekte tutulur. Refresh token, sayfa yenilendiğinde oturum sürsün diye localStorage'da (`busticket.refreshToken`) saklanır.
+  - Uygulama açılınca kayıtlı refresh token'la sessizce oturum açılır. Access token'ın bitmesine 30 sn kala, istek gönderilmeden önce yenilenir.
+  - Refresh token tek kullanımlıktır ve yeniden kullanımı bütün aileyi iptal eder. Bu yüzden yenileme tek uçuştur: sekme içinde `SemaphoreSlim`, sekmeler arasında Web Locks (`navigator.locks`). Refresh token kilidin içinde okunur ve yazılır, böylece başka sekmenin az önce döndürdüğü token kullanılır.
+  - `401` alan istek için token bir kez yenilenir ve istek aynı gövde ve başlıklarla (`Idempotency-Key` dahil) bir kez tekrar gönderilir.
+- **Yetki:** `JwtAuthenticationStateProvider` JWT yükünü imza doğrulamadan okur (rol, ad, firma). Bu yalnızca menüyü ve yönlendirmeyi belirler, asıl kontrol sunucudadır.
+- **Satın alma:** `PurchaseAttempt` Idempotency-Key'i yönetir. Sonuç belirsizse (ağ hatası, zaman aşımı, `5xx`, `409 request_in_progress`) tekrar deneme aynı anahtarla gider ve sunucu ilk sonucu döner. Kesin cevaptan sonra ya da istek değişince yeni anahtar üretilir.
+- **Kültür ve zaman:** Varsayılan kültür `tr-TR`. API'den gelen UTC zamanlar Europe/Istanbul saatine çevrilerek gösterilir, para ₺ ile biçimlenir.
+- **CSP:** `index.html` içinde `script-src 'self' 'wasm-unsafe-eval'`, `connect-src` yalnızca API adresleri, `object-src 'none'`, `frame-src 'none'`. CSP satır içi betiği engellediği için şablondaki import map kaldırıldı ve framework dosyaları parmak izsiz yayınlanır (`WasmFingerprintAssets=false`).
+- **API adresi:** `wwwroot/appsettings.json` içindeki `Api:BaseUrl`. Sayfa düz http ile açılmışsa ve `Api:HttpBaseUrl` tanımlıysa o kullanılır (geliştirmede sertifikasız deneme için).
+- **CORS:** API yalnızca `Cors:AllowedOrigins` listesindeki origin'lere açıktır. Geliştirmede bu liste `https://localhost:7090` ve `http://localhost:5090` adreslerini içerir.
 
 ## Test stratejisi
 
@@ -238,4 +265,5 @@ Sistem saati `IClock` arayüzüyle alınır (`SystemClock`, her zaman UTC). İad
   - `WebApplicationFactory<Program>` ile gerçek HTTP hattı kullanılır.
   - Her test sınıfı geçici klasörde kendi SQLite **dosyasını** kullanır (`TempSqliteDatabase`).
   - In-memory SQLite kullanılmaz: in-memory veritabanı tek bağlantı üzerinde yaşadığı için kilitlenme ve yarış durumlarını gizler.
+- **Web testleri** (`BusTicket.Web.Tests`): Oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, hata eşleme ve biçimlendirme tarayıcı olmadan test edilir. Tarayıcıya ve sunucuya bağlı parçalar (`ISessionStorage`, `IAuthApi`, `TimeProvider`) test sahteleriyle değiştirilir. Blazor bileşenleri için otomatik test yoktur, arayüz `docs/demo.md` senaryosuyla elle denenir.
 - **Test çalıştırıcı:** xUnit v3 ve Microsoft.Testing.Platform (`global.json` içindeki `test.runner` ayarı).
