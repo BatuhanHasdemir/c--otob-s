@@ -1,0 +1,98 @@
+@page "/biletlerim"
+@attribute [Authorize(Roles = JwtClaims.PassengerRole)]
+@inject BusTicketApi Api
+
+<PageTitle>Biletlerim - BusTicket</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Biletlerim</MudText>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else if (_confirmed.Count == 0 && _unfinished.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Class="mb-4">Henüz biletiniz yok.</MudAlert>
+    <MudButton Href="" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search">Sefer ara</MudButton>
+}
+else
+{
+    <MudStack Spacing="3">
+        @foreach (var booking in _confirmed)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudGrid Spacing="2" Class="align-center">
+                    <MudItem xs="12" sm="3">
+                        <MudText Typo="Typo.caption">PNR</MudText>
+                        <MudText Typo="Typo.h6" Class="pnr">@booking.Pnr</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudText Typo="Typo.subtitle1"><b>@booking.Trip.OriginCityName → @booking.Trip.DestinationCityName</b></MudText>
+                        <MudText Typo="Typo.body2">@booking.Trip.CompanyName · @Display.DateAndTime(booking.Trip.DepartureUtc)</MudText>
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <MudText Typo="Typo.body2">@booking.Tickets.Count bilet · @Display.Money(booking.TotalAmount)</MudText>
+                        <MudText Typo="Typo.caption">Koltuk @string.Join(", ", booking.Tickets.Select(t => t.SeatNumber))</MudText>
+                    </MudItem>
+                    <MudItem xs="6" sm="2" Class="d-flex justify-end">
+                        <MudButton Href="@($"biletlerim/{booking.Pnr}")" Variant="Variant.Outlined" Color="Color.Primary">Ayrıntı</MudButton>
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+        }
+    </MudStack>
+
+    @if (_unfinished.Count > 0)
+    {
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-8 mb-2">Tamamlanmayan işlemler</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">Bu denemelerde bilet kesilmedi; alınan ödeme varsa tamamı iade edildi.</MudText>
+        <MudSimpleTable Dense="true" Outlined="true">
+            <thead>
+                <tr><th>Tarih</th><th>Sefer</th><th>Tutar</th><th>Durum</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var booking in _unfinished)
+                {
+                    <tr>
+                        <td>@Display.DateAndTime(booking.CreatedAtUtc)</td>
+                        <td>@booking.Trip.OriginCityName → @booking.Trip.DestinationCityName, @Display.DateAndTime(booking.Trip.DepartureUtc)</td>
+                        <td>@Display.Money(booking.TotalAmount)</td>
+                        <td>@Display.BookingStatus(booking.Status)</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+}
+
+@code {
+    private List<BookingDto> _confirmed = [];
+    private List<BookingDto> _unfinished = [];
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var bookings = await Api.GetMyBookingsAsync();
+            _confirmed = bookings
+                .Where(b => b.Status == BookingStatusDto.Confirmed && b.Pnr is not null)
+                .OrderBy(b => b.Trip.DepartureUtc)
+                .ToList();
+            _unfinished = bookings.Where(b => b.Status != BookingStatusDto.Confirmed).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

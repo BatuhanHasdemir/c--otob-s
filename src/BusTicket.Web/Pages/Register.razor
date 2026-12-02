@@ -1,0 +1,76 @@
+@page "/kayit"
+@inject SessionManager Session
+@inject NavigationManager Navigation
+
+<PageTitle>Üye ol - BusTicket</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="px-0">
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Üye ol</MudText>
+    <MudPaper Class="pa-6" Elevation="2">
+        <EditForm Model="_form" OnValidSubmit="RegisterAsync">
+            <DataAnnotationsValidator />
+            <MudStack Spacing="3">
+                <MudTextField T="string" Label="Ad soyad" @bind-Value="_form.FullName" For="@(() => _form.FullName)"
+                              Variant="Variant.Outlined" Disabled="_busy" />
+                <MudTextField T="string" Label="E-posta" @bind-Value="_form.Email" For="@(() => _form.Email)"
+                              InputType="InputType.Email" Variant="Variant.Outlined" Disabled="_busy" />
+                <MudTextField T="string" Label="Parola" @bind-Value="_form.Password" For="@(() => _form.Password)"
+                              InputType="InputType.Password" Variant="Variant.Outlined" Disabled="_busy"
+                              HelperText="@($"En az {ContractLimits.PasswordMinLength} karakter.")" />
+                <MudTextField T="string" Label="Parola (tekrar)" @bind-Value="_form.ConfirmPassword"
+                              For="@(() => _form.ConfirmPassword)" InputType="InputType.Password" Variant="Variant.Outlined"
+                              Disabled="_busy" />
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                }
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                           Size="Size.Large" Disabled="_busy">
+                    Üye ol
+                </MudButton>
+            </MudStack>
+        </EditForm>
+    </MudPaper>
+    <MudText Typo="Typo.body2" Class="mt-4">
+        Zaten üye misiniz? <MudLink Href="@($"giris?returnUrl={Uri.EscapeDataString(Target)}")">Giriş yapın</MudLink>
+    </MudText>
+</MudContainer>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrlParameter { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private readonly RegisterForm _form = new();
+    private bool _busy;
+    private string? _error;
+
+    private string Target => ReturnUrl.Sanitize(ReturnUrlParameter);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await AuthenticationState).User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo(Target, replace: true);
+        }
+    }
+
+    private async Task RegisterAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Session.RegisterAsync(_form.ToRequest());
+            Navigation.NavigateTo(Target, replace: true);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

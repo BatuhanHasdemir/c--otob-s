@@ -1,16 +1,44 @@
+using System.Globalization;
 using BusTicket.Web;
+using BusTicket.Web.Api;
+using BusTicket.Web.Auth;
+using BusTicket.Web.Ui;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MudBlazor.Services;
+
+// Turkish formatting everywhere, whatever the browser language is (times are converted explicitly, see Display).
+CultureInfo.DefaultThreadCurrentCulture = Display.Turkish;
+CultureInfo.DefaultThreadCurrentUICulture = Display.Turkish;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-var apiBaseUrl = builder.Configuration["Api:BaseUrl"]
-    ?? throw new InvalidOperationException("Api:BaseUrl is not configured in wwwroot/appsettings.json.");
+// "Authorization failed" for anonymous visitors is normal UI flow (AuthorizeView), not worth a console line.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Authorization", LogLevel.Warning);
 
-builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
+var apiAddress = ApiAddress.Resolve(builder.Configuration, builder.HostEnvironment.BaseAddress);
+
+// Session (PLAN.md §7). In WebAssembly there is one user per app instance, so these are singletons.
+// The auth endpoints use a plain HttpClient; everything else goes through AuthMessageHandler.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ISessionStorage, BrowserSessionStorage>();
+builder.Services.AddSingleton<IAuthApi>(_ => new AuthApi(new HttpClient { BaseAddress = apiAddress }));
+builder.Services.AddSingleton<SessionManager>();
+builder.Services.AddSingleton(services => new BusTicketApi(
+    new HttpClient(new AuthMessageHandler(services.GetRequiredService<SessionManager>()) { InnerHandler = new HttpClientHandler() })
+    {
+        BaseAddress = apiAddress,
+    }));
+builder.Services.AddSingleton<CityCache>();
+
+// Client-side authorization only shapes the UI; the API authorizes every request itself.
+builder.Services.AddAuthorizationCore();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddSingleton<AuthenticationStateProvider, JwtAuthenticationStateProvider>();
+
 builder.Services.AddMudServices();
 
 await builder.Build().RunAsync();

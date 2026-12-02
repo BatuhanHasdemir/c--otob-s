@@ -4,13 +4,26 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+        Content Security Policy (PLAN.md §10). A static host cannot send headers, so it is a meta tag.
+        connect-src lists the API origins from appsettings*.json; change it together with Api:BaseUrl.
+        'wasm-unsafe-eval' lets the .NET runtime compile WebAssembly; 'unsafe-inline' styles are needed by
+        MudBlazor (theme <style> and style attributes). No inline or remote scripts are allowed.
+    -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://localhost:7080 http://localhost:5080; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <title>BusTicket</title>
     <base href="/" />
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <script type="importmap"></script>
+    <!--
+        Deliberately no import map: it would be an inline script, which the CSP above forbids, and its content
+        (hence any CSP hash) changes with every build. Framework files are therefore not fingerprinted
+        (WasmFingerprintAssets=false in the project file) and keep their plain names.
+    -->
 </head>
 
 <body>

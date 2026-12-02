@@ -1,14 +1,38 @@
 @inherits LayoutComponentBase
+@inject SessionManager Session
+@inject NavigationManager Navigation
 
-<MudThemeProvider />
+<MudThemeProvider Theme="Theme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
 <MudLayout>
     <MudAppBar Elevation="1">
-        <MudText Typo="Typo.h6">BusTicket</MudText>
+        <MudLink Href="" Color="Color.Inherit" Underline="Underline.None" Typo="Typo.h6" Class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.DirectionsBus" />
+            BusTicket
+        </MudLink>
         <MudSpacer />
+        <AuthorizeView>
+            <Authorized>
+                <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
+                    <MudButton Href="biletlerim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ConfirmationNumber">
+                        Biletlerim
+                    </MudButton>
+                </AuthorizeView>
+                <MudMenu Label="@(context.User.Identity?.Name ?? "Hesabım")" Color="Color.Inherit"
+                         StartIcon="@Icons.Material.Filled.AccountCircle" AnchorOrigin="Origin.BottomRight"
+                         TransformOrigin="Origin.TopRight">
+                    <MudMenuItem Href="hesap/parola" Icon="@Icons.Material.Filled.Password">Parola değiştir</MudMenuItem>
+                    <MudMenuItem OnClick="LogoutAsync" Icon="@Icons.Material.Filled.Logout">Çıkış yap</MudMenuItem>
+                </MudMenu>
+            </Authorized>
+            <NotAuthorized>
+                <MudButton Href="giris" Color="Color.Inherit">Giriş yap</MudButton>
+                <MudButton Href="kayit" Color="Color.Inherit" Variant="Variant.Outlined" Class="ml-2">Üye ol</MudButton>
+            </NotAuthorized>
+        </AuthorizeView>
     </MudAppBar>
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
@@ -16,3 +40,21 @@
         </MudContainer>
     </MudMainContent>
 </MudLayout>
+
+@code {
+    private static readonly MudTheme Theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#0b5cad",
+            AppbarBackground = "#0b5cad",
+            Secondary = "#c2185b",
+        },
+    };
+
+    private async Task LogoutAsync()
+    {
+        await Session.LogoutAsync();
+        Navigation.NavigateTo("");
+    }
+}

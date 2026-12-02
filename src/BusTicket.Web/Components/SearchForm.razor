@@ -1,0 +1,111 @@
+@inject CityCache Cities
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+
+<MudPaper Class="pa-4" Elevation="2">
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+    }
+    <MudGrid Spacing="2" Class="align-center">
+        <MudItem xs="12" md="4">
+            <MudAutocomplete T="CityDto" Label="Nereden" @bind-Value="_origin" SearchFunc="SearchAsync"
+                             ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
+                             ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
+                             AdornmentIcon="@Icons.Material.Filled.TripOrigin" Adornment="Adornment.Start" />
+        </MudItem>
+        <MudItem xs="12" md="1" Class="d-flex justify-center">
+            <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" OnClick="Swap" aria-label="Kalkış ve varışı değiştir" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudAutocomplete T="CityDto" Label="Nereye" @bind-Value="_destination" SearchFunc="SearchAsync"
+                             ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
+                             ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
+                             AdornmentIcon="@Icons.Material.Filled.Place" Adornment="Adornment.Start" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudDatePicker Label="Tarih" @bind-Date="_date" MinDate="_today" DateFormat="dd.MM.yyyy"
+                           Variant="Variant.Outlined" Culture="Display.Turkish" FirstDayOfWeek="DayOfWeek.Monday" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudButton OnClick="Search" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.Search">
+                Sefer ara
+            </MudButton>
+            @if (_error is not null)
+            {
+                <MudText Color="Color.Error" Typo="Typo.body2" Class="mt-2">@_error</MudText>
+            }
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@code {
+    [Parameter] public int? OriginCityId { get; set; }
+
+    [Parameter] public int? DestinationCityId { get; set; }
+
+    [Parameter] public DateOnly? Date { get; set; }
+
+    private IReadOnlyList<CityDto> _cities = [];
+    private CityDto? _origin;
+    private CityDto? _destination;
+    private DateTime? _date;
+    private DateTime _today;
+    private string? _error;
+    private string? _loadError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var today = Display.TodayInTurkey(Time);
+        _today = today.ToDateTime(TimeOnly.MinValue);
+        _date = (Date is { } date && date >= today ? date : today).ToDateTime(TimeOnly.MinValue);
+
+        try
+        {
+            _cities = await Cities.GetAsync();
+            _loadError = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadError = ErrorMessages.ForException(exception);
+        }
+
+        _origin = _cities.FirstOrDefault(c => c.Id == OriginCityId);
+        _destination = _cities.FirstOrDefault(c => c.Id == DestinationCityId);
+    }
+
+    private Task<IEnumerable<CityDto>> SearchAsync(string? text, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return Task.FromResult<IEnumerable<CityDto>>(_cities);
+        }
+
+        var key = Display.Fold(text);
+        return Task.FromResult<IEnumerable<CityDto>>(_cities
+            .Where(c => Display.Fold(c.Name).Contains(key, StringComparison.Ordinal))
+            .OrderBy(c => Display.Fold(c.Name).StartsWith(key, StringComparison.Ordinal) ? 0 : 1)
+            .ToList());
+    }
+
+    private void Swap() => (_origin, _destination) = (_destination, _origin);
+
+    private void Search()
+    {
+        if (_origin is null || _destination is null || _date is null)
+        {
+            _error = "Kalkış, varış ve tarih seçin.";
+            return;
+        }
+
+        if (_origin.Id == _destination.Id)
+        {
+            _error = "Kalkış ve varış şehri aynı olamaz.";
+            return;
+        }
+
+        _error = null;
+        Navigation.NavigateTo($"seferler?kalkis={_origin.Id}&varis={_destination.Id}&tarih={_date.Value:yyyy-MM-dd}");
+    }
+}

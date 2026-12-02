@@ -1,0 +1,271 @@
+@page "/sefer/{TripId:guid}"
+@inject BusTicketApi Api
+@inject NavigationManager Navigation
+
+<PageTitle>Koltuk seçimi - BusTicket</PageTitle>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_loadError is not null)
+{
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Sefer</MudText>
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_loadError</MudAlert>
+    <MudButton Href="" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Search">Yeni arama</MudButton>
+}
+else if (_selection is { } selection)
+{
+    var trip = selection.Map.Trip;
+    <MudText Typo="Typo.h4" HtmlTag="h1">@trip.OriginCityName → @trip.DestinationCityName</MudText>
+    <MudText Typo="Typo.subtitle1" Class="mb-4">
+        @trip.CompanyName · @Display.Day(trip.DepartureUtc) · @Display.Time(trip.DepartureUtc) - @Display.Time(trip.ArrivalUtc)
+        (@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)) · koltuk başı @Display.Money(trip.Price)
+    </MudText>
+
+    <MudGrid Spacing="4">
+        <MudItem xs="12" md="5">
+            <MudPaper Class="pa-4" Outlined="true">
+                <div class="d-flex align-center justify-space-between">
+                    <MudText Typo="Typo.h6" HtmlTag="h2">Koltuk seçin</MudText>
+                    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="RefreshSeatsAsync" Disabled="_buying"
+                                   aria-label="Koltuk durumunu yenile" title="Koltuk durumunu yenile" />
+                </div>
+                <MudText Typo="Typo.body2" Class="mb-3">
+                    En fazla @ContractLimits.MaxPassengersPerBooking koltuk seçebilirsiniz. Yan koltuğu dolu olan koltuğa yalnızca
+                    o yolcuyla aynı cinsiyetten bir yolcu oturabilir.
+                </MudText>
+                <SeatMap Selection="selection" OnSeatClick="ToggleSeatAsync" />
+                @if (_seatMessage is not null)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@_seatMessage</MudAlert>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="7">
+            <AuthorizeView Roles="@JwtClaims.PassengerRole">
+                <Authorized>
+                    <MudPaper Class="pa-4" Outlined="true">
+                        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Yolcu bilgileri</MudText>
+                        @if (selection.Passengers.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2" Class="mb-4">Haritadan koltuk seçtiğinizde yolcu bilgileri burada istenir.</MudText>
+                        }
+                        @foreach (var passenger in selection.Passengers)
+                        {
+                            <MudPaper @key="passenger.SeatNumber" Class="pa-3 mb-3" Outlined="true">
+                                <div class="d-flex align-center justify-space-between">
+                                    <MudText Typo="Typo.subtitle1"><b>Koltuk @passenger.SeatNumber</b></MudText>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Disabled="_buying"
+                                                   aria-label="@($"Koltuk {passenger.SeatNumber} seçimini kaldır")"
+                                                   OnClick="() => ToggleSeatAsync(passenger.SeatNumber)" />
+                                </div>
+                                <MudTextField T="string" Label="Ad soyad" @bind-Value="passenger.FullName" Variant="Variant.Outlined"
+                                              MaxLength="ContractLimits.PersonNameMaxLength" Immediate="true" Disabled="_buying"
+                                              Error="@(_submitted && !IsNameValid(passenger))"
+                                              ErrorText="@($"Ad soyad {ContractLimits.PersonNameMinLength}-{ContractLimits.PersonNameMaxLength} karakter olmalı.")" />
+                                <MudRadioGroup T="GenderDto?" @bind-Value="passenger.Gender" Disabled="_buying" Class="mt-2">
+                                    <MudRadio T="GenderDto?" Value="@((GenderDto?)GenderDto.Female)" Disabled="@(!passenger.Allows(GenderDto.Female))">Kadın</MudRadio>
+                                    <MudRadio T="GenderDto?" Value="@((GenderDto?)GenderDto.Male)" Disabled="@(!passenger.Allows(GenderDto.Male))">Erkek</MudRadio>
+                                </MudRadioGroup>
+                                @if (passenger.RequiredGender is { } required)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Warning">
+                                        Yan koltukta @Display.Gender(required).ToLower(Display.Turkish) yolcu oturuyor; bu koltuğa yalnızca
+                                        @Display.Gender(required).ToLower(Display.Turkish) yolcu oturabilir.
+                                    </MudText>
+                                }
+                                @if (_submitted && passenger.Gender is null)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Error">Cinsiyet seçin.</MudText>
+                                }
+                            </MudPaper>
+                        }
+
+                        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-4">Ödeme</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-2">
+                            Bu bir ödeme simülasyonudur: kart bilgisi istenmez. Denemek istediğiniz sonucu seçin.
+                        </MudText>
+                        <MudRadioGroup T="string" @bind-Value="_paymentToken" Disabled="_buying">
+                            @foreach (var card in TestCards.All)
+                            {
+                                <div>
+                                    <MudRadio T="string" Value="card.Token">
+                                        <b>@card.Label</b> - <span class="mud-text-secondary">@card.Description</span>
+                                    </MudRadio>
+                                </div>
+                            }
+                        </MudRadioGroup>
+
+                        <MudDivider Class="my-4" />
+                        <div class="d-flex align-center justify-space-between mb-3">
+                            <MudText Typo="Typo.subtitle1">Toplam (@selection.Passengers.Count bilet)</MudText>
+                            <MudText Typo="Typo.h5" Color="Color.Primary">@Display.Money(selection.Total)</MudText>
+                        </div>
+                        @if (_purchaseError is not null)
+                        {
+                            <MudAlert Severity="Severity.Error" Class="mb-3">@_purchaseError</MudAlert>
+                        }
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+                                   Disabled="@(_buying || selection.Passengers.Count == 0)" OnClick="BuyAsync">
+                            @if (_buying)
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                                <span>Ödeme alınıyor…</span>
+                            }
+                            else
+                            {
+                                <span>Satın al</span>
+                            }
+                        </MudButton>
+                    </MudPaper>
+                </Authorized>
+                <NotAuthorized>
+                    @if (context.User.Identity?.IsAuthenticated == true)
+                    {
+                        <MudAlert Severity="Severity.Warning">Bilet satın almak için yolcu hesabıyla giriş yapmalısınız.</MudAlert>
+                    }
+                    else
+                    {
+                        <MudPaper Class="pa-4" Outlined="true">
+                            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Bilet almak için giriş yapın</MudText>
+                            <MudText Typo="Typo.body2" Class="mb-4">Koltuk seçmek ve bilet almak için yolcu hesabınızla giriş yapın.</MudText>
+                            <MudButton Href="@LoginHref" Variant="Variant.Filled" Color="Color.Primary" Class="mr-2">Giriş yap</MudButton>
+                            <MudButton Href="@RegisterHref" Variant="Variant.Outlined" Color="Color.Primary">Üye ol</MudButton>
+                        </MudPaper>
+                    }
+                </NotAuthorized>
+            </AuthorizeView>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public Guid TripId { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private readonly PurchaseAttempt _attempt = new();
+    private SeatSelection? _selection;
+    private bool _loading = true;
+    private bool _buying;
+    private bool _submitted;
+    private string? _loadError;
+    private string? _seatMessage;
+    private string? _purchaseError;
+    private string _paymentToken = TestCards.All[0].Token;
+
+    private string ReturnUrl => Uri.EscapeDataString($"/sefer/{TripId}");
+
+    private string LoginHref => $"giris?returnUrl={ReturnUrl}";
+
+    private string RegisterHref => $"kayit?returnUrl={ReturnUrl}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _loadError = null;
+        try
+        {
+            _selection = new SeatSelection(await Api.GetSeatMapAsync(TripId));
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadError = exception is ApiException { Status: HttpStatusCode.NotFound }
+                ? "Bu sefer bulunamadı ya da artık satışta değil."
+                : ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static bool IsNameValid(PassengerEntry passenger) =>
+        passenger.FullName.Trim().Length is >= ContractLimits.PersonNameMinLength and <= ContractLimits.PersonNameMaxLength;
+
+    private async Task ToggleSeatAsync(int seatNumber)
+    {
+        if (_selection is null || _buying)
+        {
+            return;
+        }
+
+        var user = (await AuthenticationState).User;
+        if (!user.IsInRole(JwtClaims.PassengerRole))
+        {
+            _seatMessage = "Koltuk seçmek için yolcu hesabınızla giriş yapın.";
+            return;
+        }
+
+        _seatMessage = _selection.Toggle(seatNumber) switch
+        {
+            ToggleResult.LimitReached => $"Tek seferde en fazla {ContractLimits.MaxPassengersPerBooking} koltuk alabilirsiniz.",
+            ToggleResult.Unavailable => $"Koltuk {seatNumber} müsait değil.",
+            _ => null,
+        };
+        _purchaseError = null;
+    }
+
+    private async Task RefreshSeatsAsync()
+    {
+        if (_selection is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var dropped = _selection.Reload(await Api.GetSeatMapAsync(TripId));
+            _seatMessage = dropped.Count > 0
+                ? $"Şu koltuklar artık müsait değil ve seçiminizden çıkarıldı: {string.Join(", ", dropped)}."
+                : null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _seatMessage = ErrorMessages.ForException(exception);
+        }
+    }
+
+    private async Task BuyAsync()
+    {
+        if (_selection is null || _buying)
+        {
+            return;
+        }
+
+        _submitted = true;
+        _purchaseError = null;
+        var problems = _selection.Problems();
+        if (problems.Count > 0)
+        {
+            _purchaseError = string.Join(" ", problems);
+            return;
+        }
+
+        var request = _selection.ToRequest(_paymentToken);
+        var idempotencyKey = _attempt.KeyFor(request);
+        _buying = true;
+        try
+        {
+            var booking = await Api.PurchaseAsync(request, idempotencyKey);
+            _attempt.Complete();
+            Navigation.NavigateTo($"biletlerim/{Uri.EscapeDataString(booking.Pnr ?? string.Empty)}?yeni=1");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _attempt.Complete(exception);
+            _purchaseError = ErrorMessages.ForException(exception);
+            if (exception is not ApiException { Status: HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest })
+            {
+                // Seats may have been taken, or released after a failed payment: show the current state.
+                await RefreshSeatsAsync();
+            }
+        }
+        finally
+        {
+            _buying = false;
+        }
+    }
+}

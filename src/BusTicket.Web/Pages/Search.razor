@@ -1,0 +1,132 @@
+@page "/seferler"
+@inject BusTicketApi Api
+@inject CityCache Cities
+@inject NavigationManager Navigation
+
+<PageTitle>Seferler - BusTicket</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@Heading</MudText>
+
+<SearchForm OriginCityId="OriginCityId" DestinationCityId="DestinationCityId" Date="Date" />
+
+<div class="mt-6">
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+    }
+    else if (_result is null)
+    {
+        <MudText Typo="Typo.body1">Sefer aramak için kalkış, varış ve tarih seçin.</MudText>
+    }
+    else if (_result.TotalCount == 0)
+    {
+        <MudAlert Severity="Severity.Info">Seçtiğiniz tarihte bu güzergâhta satışta sefer yok. Başka bir tarih deneyin.</MudAlert>
+    }
+    else
+    {
+        <MudText Typo="Typo.subtitle1" Class="mb-3">@_result.TotalCount sefer bulundu</MudText>
+        <MudStack Spacing="3">
+            @foreach (var trip in _result.Items)
+            {
+                <MudPaper Class="pa-4" Elevation="1" Outlined="true">
+                    <MudGrid Spacing="2" Class="align-center">
+                        <MudItem xs="12" sm="3">
+                            <MudText Typo="Typo.subtitle1"><b>@trip.CompanyName</b></MudText>
+                            <MudText Typo="Typo.caption">@trip.OriginCityName → @trip.DestinationCityName</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="3">
+                            <MudText Typo="Typo.h6">@Display.Time(trip.DepartureUtc) - @Display.Time(trip.ArrivalUtc)</MudText>
+                            <MudText Typo="Typo.caption">@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)@ArrivalDayNote(trip)</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="2">
+                            <MudText Typo="Typo.body2">@trip.AvailableSeatCount / @trip.TotalSeatCount boş koltuk</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="2">
+                            <MudText Typo="Typo.h6" Color="Color.Primary">@Display.Money(trip.Price)</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="2" Class="d-flex justify-end">
+                            <MudButton Href="@($"sefer/{trip.TripId}")" Variant="Variant.Filled" Color="Color.Primary"
+                                       Disabled="@(trip.AvailableSeatCount == 0)">
+                                @(trip.AvailableSeatCount == 0 ? "Dolu" : "Koltuk seç")
+                            </MudButton>
+                        </MudItem>
+                    </MudGrid>
+                </MudPaper>
+            }
+        </MudStack>
+        @if (PageCount > 1)
+        {
+            <div class="d-flex justify-center mt-4">
+                <MudPagination Count="PageCount" Selected="_result.Page" SelectedChanged="GoToPage" />
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private const int PageSize = 20;
+
+    [SupplyParameterFromQuery(Name = "kalkis")] public int? OriginCityId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "varis")] public int? DestinationCityId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tarih")] public DateOnly? Date { get; set; }
+
+    [SupplyParameterFromQuery(Name = "sayfa")] public int? PageNumber { get; set; }
+
+    private PagedResult<TripSummaryDto>? _result;
+    private bool _loading;
+    private string? _error;
+    private string _route = string.Empty;
+
+    private string Heading => _route.Length > 0 ? $"{_route} seferleri" : "Seferler";
+
+    private int PageCount => _result is null ? 0 : (_result.TotalCount + PageSize - 1) / PageSize;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _result = null;
+        _error = null;
+        _route = string.Empty;
+        if (OriginCityId is not { } origin || DestinationCityId is not { } destination || Date is not { } date)
+        {
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var cities = await Cities.GetAsync();
+            var originName = cities.FirstOrDefault(c => c.Id == origin)?.Name;
+            var destinationName = cities.FirstOrDefault(c => c.Id == destination)?.Name;
+            if (originName is not null && destinationName is not null)
+            {
+                _route = $"{originName} - {destinationName}, {Display.Day(date)}";
+            }
+
+            _result = await Api.SearchTripsAsync(origin, destination, date, Math.Max(PageNumber ?? 1, 1), PageSize);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string ArrivalDayNote(TripSummaryDto trip)
+    {
+        var days = DateOnly.FromDateTime(Display.ToTurkeyTime(trip.ArrivalUtc)).DayNumber
+                   - DateOnly.FromDateTime(Display.ToTurkeyTime(trip.DepartureUtc)).DayNumber;
+        return days > 0 ? $" (+{days} gün)" : string.Empty;
+    }
+
+    private void GoToPage(int page) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("sayfa", page));
+}

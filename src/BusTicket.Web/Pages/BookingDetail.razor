@@ -1,0 +1,102 @@
+@page "/biletlerim/{Pnr}"
+@attribute [Authorize(Roles = JwtClaims.PassengerRole)]
+@inject BusTicketApi Api
+
+<PageTitle>Bilet @Pnr - BusTicket</PageTitle>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_error is not null)
+{
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Bilet</MudText>
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+    <MudButton Href="biletlerim" Variant="Variant.Outlined">Biletlerime dön</MudButton>
+}
+else if (_booking is { } booking)
+{
+    @if (IsNew)
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">Ödemeniz alındı, biletiniz oluşturuldu. İyi yolculuklar!</MudAlert>
+    }
+
+    <MudText Typo="Typo.h4" HtmlTag="h1">PNR <span class="pnr">@booking.Pnr</span></MudText>
+    <MudText Typo="Typo.subtitle1" Class="mb-4">@Display.BookingStatus(booking.Status)</MudText>
+
+    <MudPaper Class="pa-4 mb-4" Outlined="true">
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption">Güzergâh</MudText>
+                <MudText Typo="Typo.h6">@booking.Trip.OriginCityName → @booking.Trip.DestinationCityName</MudText>
+                <MudText Typo="Typo.body2">@booking.Trip.CompanyName</MudText>
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudText Typo="Typo.caption">Kalkış</MudText>
+                <MudText Typo="Typo.body1">@Display.DateAndTime(booking.Trip.DepartureUtc)</MudText>
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudText Typo="Typo.caption">Varış (tahmini)</MudText>
+                <MudText Typo="Typo.body1">@Display.DateAndTime(booking.Trip.ArrivalUtc)</MudText>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudSimpleTable Outlined="true" Class="mb-4">
+        <thead>
+            <tr><th>Koltuk</th><th>Yolcu</th><th>Cinsiyet</th><th>Fiyat</th><th>Durum</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var ticket in booking.Tickets.OrderBy(t => t.SeatNumber))
+            {
+                <tr>
+                    <td>@ticket.SeatNumber</td>
+                    <td>@ticket.PassengerName</td>
+                    <td>@Display.Gender(ticket.PassengerGender)</td>
+                    <td>@Display.Money(ticket.Price)</td>
+                    <td>@Display.TicketStatus(ticket.Status)</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+
+    <div class="d-flex justify-space-between align-center">
+        <MudText Typo="Typo.body2">Satın alma: @(booking.ConfirmedAtUtc is { } confirmed ? Display.DateAndTime(confirmed) : "-")</MudText>
+        <MudText Typo="Typo.h6">Toplam @Display.Money(booking.TotalAmount)</MudText>
+    </div>
+
+    <MudButton Href="biletlerim" Variant="Variant.Outlined" Class="mt-6" StartIcon="@Icons.Material.Filled.ArrowBack">Biletlerim</MudButton>
+}
+
+@code {
+    [Parameter] public string Pnr { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "yeni")] public int? New { get; set; }
+
+    private BookingDto? _booking;
+    private bool _loading = true;
+    private string? _error;
+
+    private bool IsNew => New == 1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _booking = await Api.GetBookingAsync(Pnr);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // Someone else's booking is a 404 as well (PLAN.md: never reveal that it exists).
+            _error = exception is ApiException { Status: HttpStatusCode.NotFound }
+                ? "Bu PNR ile size ait bir bilet bulunamadı."
+                : ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -1,0 +1,44 @@
+@* The bus seen from above, front at the top. Rows and columns come from the bus type; empty columns are the aisle. *@
+
+<div class="bus" role="group" aria-label="Koltuk haritası">
+    <div class="bus__front">
+        <MudIcon Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" />
+        <span>Ön</span>
+    </div>
+    <div class="seat-grid" style="@GridStyle">
+        @foreach (var seat in Selection.Map.Seats)
+        {
+            var view = Selection.Describe(seat);
+            <button type="button" class="seat @view.CssClass" style="@($"grid-row:{seat.Row};grid-column:{seat.Column}")"
+                    disabled="@(!view.IsClickable)" title="@view.Label" aria-label="@view.Label"
+                    aria-pressed="@(view.IsSelected ? "true" : "false")"
+                    @onclick="() => OnSeatClick.InvokeAsync(seat.SeatNumber)">
+                @seat.SeatNumber
+            </button>
+        }
+    </div>
+</div>
+
+<div class="seat-legend" aria-hidden="true">
+    <span><i class="seat seat--free"></i>Boş</span>
+    <span><i class="seat seat--selected"></i>Seçili</span>
+    <span><i class="seat seat--taken-female"></i>Dolu (kadın)</span>
+    <span><i class="seat seat--taken-male"></i>Dolu (erkek)</span>
+    <span><i class="seat seat--only-female"></i>Yalnızca kadın</span>
+    <span><i class="seat seat--only-male"></i>Yalnızca erkek</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SeatSelection Selection { get; set; } = default!;
+
+    [Parameter] public EventCallback<int> OnSeatClick { get; set; }
+
+    private string GridStyle
+    {
+        get
+        {
+            var columns = Selection.Map.Seats.Count == 0 ? 1 : Selection.Map.Seats.Max(s => s.Column);
+            return $"grid-template-columns:repeat({columns}, var(--seat-size))";
+        }
+    }
+}

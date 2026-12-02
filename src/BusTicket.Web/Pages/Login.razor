@@ -1,0 +1,72 @@
+@page "/giris"
+@inject SessionManager Session
+@inject NavigationManager Navigation
+
+<PageTitle>Giriş yap - BusTicket</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="px-0">
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Giriş yap</MudText>
+    <MudPaper Class="pa-6" Elevation="2">
+        <EditForm Model="_form" OnValidSubmit="LoginAsync">
+            <DataAnnotationsValidator />
+            <MudStack Spacing="3">
+                <MudTextField T="string" Label="E-posta" @bind-Value="_form.Email" For="@(() => _form.Email)"
+                              InputType="InputType.Email" Variant="Variant.Outlined" Disabled="_busy" />
+                <MudTextField T="string" Label="Parola" @bind-Value="_form.Password" For="@(() => _form.Password)"
+                              InputType="InputType.Password" Variant="Variant.Outlined" Disabled="_busy" />
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                }
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                           Size="Size.Large" Disabled="_busy">
+                    Giriş yap
+                </MudButton>
+            </MudStack>
+        </EditForm>
+    </MudPaper>
+    <MudText Typo="Typo.body2" Class="mt-4">
+        Hesabınız yok mu? <MudLink Href="@($"kayit?returnUrl={Uri.EscapeDataString(Target)}")">Üye olun</MudLink>
+    </MudText>
+</MudContainer>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrlParameter { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private LoginForm _form = new();
+    private bool _busy;
+    private string? _error;
+
+    private string Target => ReturnUrl.Sanitize(ReturnUrlParameter);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await AuthenticationState).User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo(Target, replace: true);
+        }
+    }
+
+    private async Task LoginAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Session.LoginAsync(_form.ToRequest());
+            Navigation.NavigateTo(Target, replace: true);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+            // A new model (new EditContext) clears the password without flagging the emptied field as invalid.
+            _form = new LoginForm { Email = _form.Email };
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
