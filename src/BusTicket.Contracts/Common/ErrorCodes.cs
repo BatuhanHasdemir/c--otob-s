@@ -47,6 +47,10 @@ public static class ErrorCodes
     public const string PaymentInsufficientFunds = "payment_insufficient_funds";
     public const string PaymentGatewayError = "payment_gateway_error";
 
+    // Cancellation and refunds (phase 6)
+    public const string TicketNotActive = "ticket_not_active";
+    public const string TripAlreadyCancelled = "trip_already_cancelled";
+
     // Domain rules (HTTP 422). The domain defines them next to each rule; they are repeated here so clients
     // know them (a unit test keeps the ones the domain exposes as constants in sync).
     public const string InvalidSeatLayout = "invalid_seat_layout";

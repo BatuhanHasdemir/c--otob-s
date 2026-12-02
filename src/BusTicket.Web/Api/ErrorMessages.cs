@@ -51,6 +51,10 @@ public static class ErrorMessages
         [ErrorCodes.PaymentInsufficientFunds] = "Kartınızın bakiyesi yetersiz.",
         [ErrorCodes.PaymentGatewayError] = "Ödeme servisine şu anda ulaşılamıyor. Lütfen daha sonra tekrar deneyin.",
 
+        // Cancellation and refunds
+        [ErrorCodes.TicketNotActive] = "Bu bilet artık geçerli değil; daha önce iptal edilmiş olabilir.",
+        [ErrorCodes.TripAlreadyCancelled] = "Bu sefer zaten iptal edilmiş.",
+
         // Domain rules
         [ErrorCodes.InvalidSeatLayout] = "Koltuk düzeni geçersiz.",
         [ErrorCodes.InvalidPlateNumber] = "Plaka geçersiz (örnek: 34 ABC 123).",

@@ -10,6 +10,8 @@ namespace BusTicket.Domain.Trips;
 public sealed class Trip : ICompanyOwned
 {
     public const decimal MaxPrice = 100_000m;
+    public const string AlreadyCancelledCode = "trip_already_cancelled";
+    public const string DepartedCode = "trip_departed";
 
     private readonly List<TripSeat> _seats = [];
 
@@ -75,6 +77,25 @@ public sealed class Trip : ICompanyOwned
         }
 
         Apply(bus, busType, originCityId, destinationCityId, slot, price);
+    }
+
+    /// <summary>
+    /// Scheduled → Cancelled by the company (PLAN.md §5.4). A departed trip cannot be cancelled. The caller
+    /// cancels the active tickets and refunds them in full; seats keep their last state as history.
+    /// </summary>
+    public void Cancel(DateTime nowUtc)
+    {
+        if (Status == TripStatus.Cancelled)
+        {
+            throw new DomainException(AlreadyCancelledCode, "The trip is already cancelled.");
+        }
+
+        if (DepartureUtc <= nowUtc)
+        {
+            throw new DomainException(DepartedCode, "A departed trip cannot be cancelled.");
+        }
+
+        Status = TripStatus.Cancelled;
     }
 
     /// <summary>True when any seat is pending payment or sold.</summary>

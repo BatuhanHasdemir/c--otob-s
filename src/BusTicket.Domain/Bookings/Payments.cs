@@ -54,8 +54,10 @@ public sealed class Payment
 }
 
 /// <summary>
-/// Money returned for a payment. Phase 4 only creates compensation refunds (100 %, no ticket) when a
-/// successful payment arrives for a booking that can no longer be confirmed; phase 6 adds ticket refunds.
+/// Money returned for a payment. A compensation refund (100 %, no ticket) returns a successful payment
+/// for a booking that could not be confirmed (phase 4). A ticket refund returns part or all of one
+/// ticket's price when the passenger cancels it or the company cancels the trip (phase 6).
+/// Lifecycle: Pending (written with the cancellation) → Succeeded | Failed (after the gateway call).
 /// </summary>
 public sealed class Refund
 {
@@ -96,6 +98,45 @@ public sealed class Refund
             Amount = payment.Amount,
             RatePercent = 100,
             Reason = RefundReason.Compensation,
+            Status = RefundStatus.Pending,
+            CreatedAtUtc = nowUtc,
+        };
+    }
+
+    /// <summary>
+    /// The refund of a cancelled ticket: <paramref name="ratePercent"/> of the price the passenger paid,
+    /// rounded to kuruş. A 0 % cancellation has no refund at all, so the rate must be positive here.
+    /// </summary>
+    public static Refund ForTicket(Payment payment, Ticket ticket, int ratePercent, RefundReason reason, DateTime nowUtc)
+    {
+        if (payment.Status != PaymentStatus.Succeeded || payment.BookingId != ticket.BookingId)
+        {
+            throw new InvalidOperationException("A ticket is refunded from its booking's successful payment.");
+        }
+
+        if (reason == RefundReason.Compensation)
+        {
+            throw new ArgumentException("Compensation refunds are not tied to a ticket.", nameof(reason));
+        }
+
+        if (ticket.IsActive)
+        {
+            throw new InvalidOperationException("Only a cancelled ticket is refunded.");
+        }
+
+        if (ratePercent is < 1 or > 100)
+        {
+            throw new ArgumentOutOfRangeException(nameof(ratePercent), "A ticket refund needs a rate between 1 and 100.");
+        }
+
+        return new Refund
+        {
+            Id = Guid.CreateVersion7(),
+            PaymentId = payment.Id,
+            TicketId = ticket.Id,
+            Amount = RefundPolicy.Amount(ticket.Price, ratePercent),
+            RatePercent = ratePercent,
+            Reason = reason,
             Status = RefundStatus.Pending,
             CreatedAtUtc = nowUtc,
         };

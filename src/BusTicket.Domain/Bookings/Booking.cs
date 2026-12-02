@@ -121,9 +121,14 @@ public sealed class Booking
     }
 }
 
-/// <summary>One seat of a confirmed booking. Cancellation arrives in phase 6.</summary>
+/// <summary>
+/// One seat of a confirmed booking. Lifecycle: Active → CancelledByPassenger (PLAN.md §5.3) or
+/// CancelledByCompany (the trip was cancelled, §5.4). A cancelled ticket never becomes active again.
+/// </summary>
 public sealed class Ticket
 {
+    public const string NotActiveCode = "ticket_not_active";
+
     private Ticket()
     {
         // Used by EF Core.
@@ -148,6 +153,14 @@ public sealed class Ticket
 
     public DateTime? CancelledAtUtc { get; private set; }
 
+    public bool IsActive => Status == TicketStatus.Active;
+
+    /// <summary>Active → CancelledByPassenger. The caller frees the seat and records the refund.</summary>
+    public void CancelByPassenger(DateTime nowUtc) => Cancel(TicketStatus.CancelledByPassenger, nowUtc);
+
+    /// <summary>Active → CancelledByCompany, when the company cancels the whole trip.</summary>
+    public void CancelByCompany(DateTime nowUtc) => Cancel(TicketStatus.CancelledByCompany, nowUtc);
+
     internal static Ticket Issue(Guid bookingId, TicketDraft draft, decimal price)
     {
         var name = TextNormalizer.RequireName(
@@ -164,5 +177,16 @@ public sealed class Ticket
             Price = price,
             Status = TicketStatus.Active,
         };
+    }
+
+    private void Cancel(TicketStatus status, DateTime nowUtc)
+    {
+        if (!IsActive)
+        {
+            throw new DomainException(NotActiveCode, $"Ticket {Id} is {Status}, not active.");
+        }
+
+        Status = status;
+        CancelledAtUtc = nowUtc;
     }
 }

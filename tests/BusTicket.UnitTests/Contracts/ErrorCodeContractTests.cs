@@ -15,6 +15,9 @@ public sealed class ErrorCodeContractTests
         Assert.Equal(ErrorCodes.InvalidPlateNumber, PlateNumbers.ErrorCode);
         Assert.Equal(ErrorCodes.SeatUnavailable, TripSeat.UnavailableCode);
         Assert.Equal(ErrorCodes.GenderRuleViolation, SeatSelectionPolicy.GenderRuleCode);
+        Assert.Equal(ErrorCodes.TicketNotActive, Ticket.NotActiveCode);
+        Assert.Equal(ErrorCodes.TripAlreadyCancelled, Trip.AlreadyCancelledCode);
+        Assert.Equal(ErrorCodes.TripDeparted, Trip.DepartedCode);
     }
 
     [Fact]

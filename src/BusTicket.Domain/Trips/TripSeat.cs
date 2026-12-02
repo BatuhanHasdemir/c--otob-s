@@ -86,6 +86,23 @@ public sealed class TripSeat
     }
 
     /// <summary>
+    /// Sold → Available when the passenger cancels the ticket (PLAN.md §5.3): the seat can be sold again.
+    /// The adjacent-seat rule is not re-evaluated for the neighbours (it applies only at purchase, §5.1).
+    /// </summary>
+    public void Vacate(Guid bookingId)
+    {
+        if (Status != TripSeatStatus.Sold || BookingId != bookingId)
+        {
+            throw new DomainException("invalid_seat_transition", $"Seat {SeatNumber} is not sold to this booking.");
+        }
+
+        Status = TripSeatStatus.Available;
+        OccupantGender = null;
+        BookingId = null;
+        Version++;
+    }
+
+    /// <summary>
     /// Bumps the version without changing anything else. Claiming a seat touches its neighbour so that
     /// two concurrent claims of adjacent seats (each passing the gender rule on its own) conflict.
     /// </summary>
