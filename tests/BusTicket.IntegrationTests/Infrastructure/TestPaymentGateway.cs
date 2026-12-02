@@ -38,10 +38,15 @@ public sealed class TestPaymentGateway : IPaymentGateway
         return await _inner.ChargeAsync(request, cancellationToken);
     }
 
+    /// <summary>While true, every refund is rejected by the "provider".</summary>
+    public bool RejectRefunds { get; set; }
+
     public Task<RefundResult> RefundAsync(RefundRequest request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _refunds);
-        return _inner.RefundAsync(request, cancellationToken);
+        return RejectRefunds
+            ? Task.FromResult(new RefundResult(false, null))
+            : _inner.RefundAsync(request, cancellationToken);
     }
 }
 
