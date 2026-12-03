@@ -48,7 +48,7 @@ else
                 @if (_company.IsActive)
                 {
                     <MudText Typo="Typo.body2" Class="mb-2">
-                        Pasif firmanın seferleri aramada görünmez ve satılmaz; yöneticileri oturum açamaz, açık oturumları yenilenemez ve kısa süre içinde kapanır.
+                        Pasif firmanın seferleri aramada görünmez ve satılmaz; yöneticileri oturum açamaz ve açık oturumları hemen geçersiz olur.
                         Satılmış biletler geçerli kalır.
                     </MudText>
                     <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Block"
@@ -189,7 +189,7 @@ else
         {
             var confirmed = await Dialogs.ShowMessageBoxAsync(
                 "Firmayı pasifleştir",
-                $"{_company!.Name} pasifleştirilecek. Seferleri satıştan kalkar; yöneticileri oturum açamaz ve açık oturumları kısa süre içinde kapanır.",
+                $"{_company!.Name} pasifleştirilecek. Seferleri satıştan kalkar; yöneticileri oturum açamaz ve açık oturumları hemen geçersiz olur.",
                 yesText: "Pasifleştir",
                 cancelText: "Vazgeç");
             if (confirmed != true)
@@ -248,7 +248,7 @@ else
         {
             var confirmed = await Dialogs.ShowMessageBoxAsync(
                 "Yöneticiyi pasifleştir",
-                $"{admin.Email} artık oturum açamayacak; açık oturumları yenilenemez ve kısa süre içinde kapanır.",
+                $"{admin.Email} artık oturum açamayacak; açık oturumları hemen geçersiz olur.",
                 yesText: "Pasifleştir",
                 cancelText: "Vazgeç");
             if (confirmed != true)
