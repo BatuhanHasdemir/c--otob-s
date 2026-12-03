@@ -14,7 +14,7 @@ Belgeler:
 - [`docs/demo.md`](docs/demo.md): arayüzün manuel demo senaryosu
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**.
+> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**.
 
 ## Gereksinimler
 
@@ -108,9 +108,16 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 | `/biletlerim`, `/biletlerim/{pnr}` | Yolcunun biletleri ve tamamlanmayan işlemleri. Bilet ayrıntısında her bilet için PDF indirme ve iptal (iade tutarı onaydan önce gösterilir) | Yolcu |
 | `/giris`, `/kayit` | Giriş, yolcu kaydı | Herkes |
 | `/hesap/parola` | Parola değiştirme | Giriş yapmış kullanıcı |
+| `/firma/seferler` | Firmanın seferleri: ekleme, düzenleme ve silme (satışı başlamamış seferde), iptal (kalkışa kadar), kayıt geçmişi | Firma yöneticisi |
+| `/firma/seferler/yeni`, `/firma/seferler/{id}`, `/firma/seferler/toplu` | Tek sefer ve toplu sefer (tarih aralığı + haftanın günleri) | Firma yöneticisi |
+| `/firma/otobusler` | Otobüsler: ekleme, düzenleme, pasifleştirme, silme | Firma yöneticisi |
+| `/firma/otobus-tipleri`, `/firma/otobus-tipleri/yeni`, `/firma/otobus-tipleri/{id}` | Otobüs tipleri ve koltuk düzeni editörü (2+1 / 2+2 hazır düzen, koltuk ekleme/kaldırma, yan koltuk eşleme, numaralama) | Firma yöneticisi |
+| `/firma/kayitlar` | Firmanın işlem kayıtları (audit) | Firma yöneticisi |
+| `/yonetim/firmalar`, `/yonetim/firmalar/{id}` | Firmalar ve firma yöneticileri: ekleme, ad değiştirme, aktifleştirme/pasifleştirme | Platform yöneticisi |
+| `/yonetim/kayitlar` | Bütün firmaların işlem kayıtları, firma filtresiyle | Platform yöneticisi |
 
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
-- Firma ve platform yönetimi ekranları Faz 7'de eklenecek. Şimdilik bu işlemler (firmanın sefer iptali dahil) Swagger ya da demo betiğiyle yapılır.
+- Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
 
 ## Veritabanı
 
@@ -136,7 +143,7 @@ dotnet test
 
 - **Birim testleri** (`tests/BusTicket.UnitTests`): Domain ve Application katmanını test eder.
 - **Entegrasyon testleri** (`tests/BusTicket.IntegrationTests`): API'yi gerçek HTTP hattıyla ve geçici klasördeki gerçek bir SQLite dosyasıyla çalıştırır. In-memory veritabanı kullanılmaz.
-- **Web testleri** (`tests/BusTicket.Web.Tests`): Blazor istemcisinin bileşen dışındaki mantığını test eder: oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF düğmelerinin kuralları ve metinleri, hata mesajları, biçimlendirme. Blazor arayüzü için otomatik test yoktur, arayüz [`docs/demo.md`](docs/demo.md) ile elle denenir.
+- **Web testleri** (`tests/BusTicket.Web.Tests`): Blazor istemcisinin bileşen dışındaki mantığını test eder: oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF düğmelerinin kuralları ve metinleri, koltuk düzeni editörü (ürettiği her düzen sunucunun doğrulamasından geçer), sefer formları, işlem kayıtlarının Türkçe metni, hata mesajları, biçimlendirme. Blazor arayüzü için otomatik test yoktur, arayüz [`docs/demo.md`](docs/demo.md) ile elle denenir.
 
 Tek bir projeyi çalıştırmak için:
 
@@ -299,6 +306,19 @@ Bilet kimliği, `GET /api/bookings/{pnr}` cevabındaki `tickets[].ticketId` değ
 
 Koltuk şablonu bir satır/sütun ızgarasıdır. Koridor boş bırakılan bir sütundur. Örneğin 2+1 düzende tekli koltuk 1. sütunda, koridor 2. sütunda, ikili koltuklar 3. ve 4. sütunlardadır. Yan yana koltuklar birbirini `adjacentSeatNumber` ile karşılıklı göstermelidir.
 
+**İşlem kayıtları (audit)**
+
+| Uç | Kim | Açıklama |
+|---|---|---|
+| `GET /api/company/audit-logs` | CompanyAdmin | Yalnızca kendi firmasının verisiyle ilgili kayıtlar. Firma token'dan alınır |
+| `GET /api/admin/audit-logs` | PlatformAdmin | Bütün kayıtlar. `companyId` ile tek firmaya süzülebilir |
+
+- Filtreler: `dateFrom`, `dateTo` (İstanbul günü, iki uç dahil), `entity` (`Company`, `BusType`, `Bus`, `Trip`, `Booking`, `Ticket`, `Refund`, `User`), `entityId` (tek kaydın geçmişi), `page`, `size`. En yeni kayıt önce gelir.
+- Firma, otobüs tipi, otobüs, sefer, rezervasyon, bilet, iade ve kullanıcı (rol, firma, aktiflik) değişiklikleri, değişikliği yapan `SaveChanges` içinde otomatik yazılır. Değişiklik geri alınırsa kayıt da yazılmaz. Hesap kilitlenmesi ve refresh token'ın yeniden kullanılması da kayda geçer.
+- Kayıtlarda kişisel veri ve gizli bilgi yoktur: yolcu adı, e-posta, parola hash'i ve token'lar yazılmaz. İşlemi yapan kimlikle tutulur. Liste okunurken yalnızca bilmeye yetkili olana yöneticinin e-postası gösterilir. IP adresini yalnızca platform yöneticisi görür.
+- Kayıt, verinin ait olduğu firmaya yazılır. Yolcunun satın alması seferin firmasının kayıtlarında görünür.
+- Kayıtlar değiştirilemez ve silinemez. Bunun için bir uç yoktur, veritabanı tetikleyicileri ham SQL ile değiştirmeyi de engeller.
+
 ## Proje yapısı
 
 ```
@@ -306,9 +326,9 @@ src/
   BusTicket.Domain          entity'ler, enum'lar, saf iş kuralları (paket bağımlılığı yok)
   BusTicket.Contracts       HTTP sözleşmesi: istek/cevap DTO'ları, hata kodları, sınırlar (API ve Web ortak kullanır)
   BusTicket.Application     use-case servisleri, arayüzler, hata modeli
-  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), PDF bilet, (ileride) audit
+  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), PDF bilet, audit interceptor
   BusTicket.Api             controller'lar, yetki policy'leri, hata yönetimi, rate limit, CORS, Swagger, health
-  BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor): oturum, API istemcisi, yolcu sayfaları
+  BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor): oturum, API istemcisi, yolcu sayfaları, firma ve platform panelleri
 tests/
   BusTicket.UnitTests
   BusTicket.IntegrationTests

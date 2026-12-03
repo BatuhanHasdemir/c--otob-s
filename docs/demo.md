@@ -1,8 +1,13 @@
-# Manuel demo senaryosu (yolcu akışı)
+# Manuel demo senaryosu
 
-Bu senaryo Blazor arayüzünün yolcu akışını uçtan uca gösterir: arama, koltuk haritası, yan koltuk kuralı, test kartlarıyla satın alma, biletlerim, PDF bilet, bilet iptali ve iade, firmanın sefer iptali ve oturum yönetimi. Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
+Bu senaryo Blazor arayüzünü uçtan uca gösterir:
+- **Yolcu akışı:** arama, koltuk haritası, yan koltuk kuralı, test kartlarıyla satın alma, biletlerim, PDF bilet, bilet iptali ve iade, oturum yönetimi.
+- **Firma paneli:** sefer iptali, otobüs tipi editörü, otobüsler, tek ve toplu sefer, işlem kayıtları.
+- **Platform paneli:** firmalar, firma yöneticileri, bütün kayıtlar.
 
-Senaryo yaklaşık 20 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü sonraki adımlar önceki adımların verisini kullanır.
+Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
+
+Senaryo yaklaşık 35 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü sonraki adımlar önceki adımların verisini kullanır.
 
 ## Hazırlık
 
@@ -133,7 +138,6 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
    - Beklenen: Rezervasyonun yanında "1 bilet iptal edildi" etiketi görünür.
 7. Ana sayfadan yarınki Ankara → İstanbul 08:30 seferini açın.
    - Beklenen: 3 numaralı koltuk yeniden boştur ve satılabilir. Yanındaki 2'de kadın yolcu olduğu için hâlâ "yalnızca kadın yolcu" uyarısı taşır.
-   - Bu sayfanın adres çubuğundaki `/sefer/` sonrasındaki kimliği bir kenara not edin. 11. adımda gerekecek.
 
 ## 9. Oturum
 
@@ -156,24 +160,116 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
    - Beklenen: Menüde **Biletlerim** yoktur. `/biletlerim` adresinde "Bu sayfa yolcu hesapları içindir." yazar. Sefer sayfasında "Bilet satın almak için yolcu hesabıyla giriş yapmalısınız." görünür.
    - Bunlar yalnızca arayüz kolaylığıdır. API aynı istekleri `403` ile reddeder.
 
-## 11. Firma seferi iptal ediyor (Swagger)
+## 11. Firma seferi iptal ediyor (firma paneli)
 
-Firma yönetim ekranları Faz 7'de eklenecek. Bu adım şimdilik Swagger ile yapılır.
+10. adımdaki `firma.yonetici@example.com` oturumuyla devam edin.
 
-1. https://localhost:7080/swagger adresini açın. `POST /api/auth/login` ile `firma.yonetici@example.com` hesabına giriş yapın ve cevaptaki `accessToken` değerini kopyalayın.
-2. Sağ üstteki **Authorize**'a tıklayıp token'ı yapıştırın.
-3. `POST /api/company/trips/{tripId}/cancel` ucunda `tripId` olarak 8. adımda not ettiğiniz kimliği verip çalıştırın.
-   - Beklenen: `200`. Cevapta `trip.status` "Cancelled", `failedRefundCount` 0 olur. Senaryoyu sırayla izlediyseniz `cancelledTicketCount` 6, `refundedAmount` 3900 olur: demo betiğinin 3 bileti, sizin koltuk 5'iniz ve gizli penceredeki yolcunun 8 ve 10 numaralı biletleri. Daha önce iptal ettiğiniz koltuk 3 bu sayıya girmez.
-4. Aynı isteği tekrar gönderin.
-   - Beklenen: `409 trip_already_cancelled`. Sefer ikinci kez iptal edilmez, iadeler tekrarlanmaz.
-5. Web'de çıkış yapın ve ilk yolcu hesabıyla (9. adımda değiştirdiğiniz parolayla) giriş yapın. **Biletlerim**'e gidin.
+1. Ana sayfadaki "Firma paneline gidin" bağlantısına ya da menüdeki **Firma paneli**'ne tıklayın.
+   - Beklenen: **Seferler** sayfası açılır. Üstte panel sekmeleri vardır: Seferler, Otobüsler, Otobüs tipleri, İşlem kayıtları. Liste bugünden başlar, saatler İstanbul saatidir.
+2. Yarınki 08:30 Ankara → İstanbul seferini bulun.
+   - Beklenen: **Satılan** sütununda 6 / 30 yazar, durum "Planlandı"dır. Satışı başladığı için düzenleme ve silme düğmeleri yoktur, yalnızca **İptal et** ve kayıt geçmişi düğmesi vardır. Henüz satışı olmayan seferlerde düzenleme ve silme düğmeleri de görünür.
+3. **İptal et**'e tıklayın.
+   - Beklenen: "Ankara → İstanbul, <yarın> 08:30 seferi iptal edilecek. Satılmış 6 biletin tamamı iptal edilir ve ücretleri tam olarak iade edilir. Bu işlem geri alınamaz."
+4. **Seferi iptal et**'e basın.
+   - Beklenen: "Sefer iptal edildi. 6 bilet iptal edildi, ₺3.900,00 iade edildi." 6 bilet şunlardır: demo betiğinin 3 bileti, sizin koltuk 5'iniz ve gizli penceredeki yolcunun 8 ve 10 numaralı biletleri. Daha önce iptal ettiğiniz koltuk 3 bu sayıya girmez.
+   - Seferin durumu "İptal edildi" olur, **İptal et** düğmesi kaybolur. Sunucu ikinci bir iptali zaten `409 trip_already_cancelled` ile reddeder, iadeler tekrarlanmaz.
+5. Çıkış yapın ve ilk yolcu hesabıyla (9. adımda değiştirdiğiniz parolayla) giriş yapın. **Biletlerim**'e gidin.
    - Beklenen: Rezervasyonun yanında "Sefer iptal edildi" etiketi görünür.
 6. Rezervasyonu açın.
    - Beklenen: Üstte "Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir…" uyarısı vardır. Koltuk 5 "Firma iptal etti", İade sütunu "₺650,00 (%100) · İade edildi". Koltuk 3 kendi iadesini korur, ikinci kez iade edilmez. Hiçbir satırda düğme yoktur.
 7. Ana sayfada yarın için Ankara → İstanbul araması yapın.
    - Beklenen: Yalnızca 23:00 seferi listelenir. İptal edilen sefer artık satılmaz.
 
-## 12. API'ye ulaşılamadığında
+## 12. Otobüs tipi editörü
+
+Çıkış yapın ve yeniden `firma.yonetici@example.com` ile giriş yapın. **Firma paneli → Otobüs tipleri**.
+
+1. Listeye bakın.
+   - Beklenen: "2+1 Suit", 30 koltuk, 2 otobüs. Otobüslerde kullanıldığı için **Sil** devre dışıdır. Üzerine gelince "Otobüslerde kullanılan tip silinemez." yazar.
+2. **Yeni otobüs tipi**'ne tıklayın.
+   - Beklenen: 13 sıralı bir 2+1 düzen hazır gelir. Ön taraf üsttedir. Tekli koltuk 1. sütunda, koridor 2. sütunda, ikili koltuklar 3. ve 4. sütunlardadır.
+3. **Düzen**'de 2+2'yi seçin, **Sıra**'yı 10 yapıp **Uygula**'ya basın.
+   - Beklenen: 40 koltuk. Koridor 3. sütundur. Her sırada 1-2 ve 3-4 yan yana eşlidir.
+4. 10. sıranın koridor hücresine (3. sütun) tıklayın.
+   - Beklenen: Buraya 41 numaralı koltuk eklenir. Son sıra artık beş kişilik arka sıradır.
+5. **Yan yana koltukları eşle** modunu seçin. Önce yeni eklediğiniz 41 numaralı koltuğa, sonra 9. sıradaki bir koltuğa tıklayın.
+   - Beklenen: "Yan yana koltuklar aynı sırada ve bitişik sütunlarda olmalı." 41 seçili kalır. Ona tekrar tıklayınca seçim kalkar.
+   - Bu modda eşli bir koltuğa ilk tıklama, o koltuğun eşini kaldırır.
+6. **Otomatik eşle**'ye, sonra **Numaraları sırala**'ya basın.
+   - Beklenen: Son sıra soldan 37-38 ve 39-40 olarak eşlenir, 41 tekli kalır. Numaralar önden arkaya, soldan sağa sıralanır.
+7. **Ad** alanına `2+2 Arka Beşli` yazıp **Kaydet**'e basın.
+   - Beklenen: "Otobüs tipi oluşturuldu." Listede 41 koltuk, 0 otobüs görünür.
+
+## 13. Otobüsler
+
+1. **Otobüsler**'e gidin. **Plaka**'ya `34 dmo 41` yazın, **Otobüs tipi** olarak "2+2 Arka Beşli"yi seçip **Ekle**'ye basın.
+   - Beklenen: Listede "34 DMO 41" görünür. Plaka büyük harfe çevrilir ve boşluklar düzenlenir.
+2. Aynı plakayı tekrar ekleyin.
+   - Beklenen: "Bu plakayla kayıtlı bir otobüs zaten var."
+3. "06 ABC 101" satırında **Sil**'e basın ve onaylayın.
+   - Beklenen: "Seferi olan otobüs silinemez; bunun yerine pasifleştirebilirsiniz." Otobüs silinmez.
+
+## 14. Tek ve toplu sefer
+
+1. **Seferler → Yeni sefer**:
+   - **Kalkış tarihi:** bir hafta sonrası.
+   - **Nereden:** İzmir. **Nereye:** İzmir.
+   - **Otobüs:** 34 DMO 41.
+   - **Kalkış saati:** 10:00. **Süre:** 8 saat 0 dakika. **Fiyat:** 700.
+
+   **Seferi oluştur**'a basın.
+   - Beklenen: İstek gönderilmez, "Kalkış ve varış şehri aynı olamaz." yazar.
+2. **Nereye**'yi Ankara yapıp tekrar **Seferi oluştur**'a basın.
+   - Beklenen: "Sefer oluşturuldu ve satışa açıldı." Liste açılır. Liste bugünden başlar ve sayfada 20 sefer gösterir. Yeni seferi görmek için **Başlangıç**'ı o güne ayarlayıp **Göster**'e basın. Sefer "0 / 41" ile görünür.
+3. Bu seferde düzenleme düğmesine tıklayın. Fiyatı 750 yapıp **Kaydet**'e basın.
+   - Beklenen: "Sefer kaydedildi." Form, kalkışı İstanbul saatiyle (10:00) gösterir. Satışı başlamış bir seferin düzenleme sayfasında ise form kilitlidir ve nedeni yazar.
+4. **Toplu sefer**:
+   - İzmir → Ankara, 34 DMO 41, 10:00, 8 saat, 700 TL.
+   - **İlk gün:** iki hafta sonrası. **Son gün:** dört hafta sonrası.
+   - **Günler:** yalnızca Çarşamba ve Cuma.
+   - Beklenen: Altta "N sefer oluşturulacak." yazar. Günleri değiştirdikçe sayı güncellenir.
+5. **Seferleri oluştur**'a basın.
+   - Beklenen: "N sefer oluşturuldu ve satışa açıldı." Seferler listede görünür.
+6. Aynı toplu seferi bir kez daha oluşturmayı deneyin.
+   - Beklenen: "Otobüsün bu saatlerde başka bir seferi var." Hiçbir sefer oluşmaz: toplu sefer ya hep ya hiç çalışır.
+
+## 15. İşlem kayıtları (firma)
+
+1. **İşlem kayıtları**'na gidin.
+   - Beklenen: En yeni kayıt üsttedir. Bu adımlardaki işlemler Türkçe görünür:
+     - "Sefer · Oluşturuldu": Kalkış İzmir, Varış Ankara, Otobüs 34 DMO 41, İstanbul saatiyle kalkış ve varış, ₺700,00.
+     - "Sefer · Güncellendi": Fiyat ₺700,00 → ₺750,00.
+     - "Otobüs · Oluşturuldu": Plaka 34 DMO 41.
+     - "Otobüs tipi · Oluşturuldu": Koltuk sayısı 41. Koltuk düzeni "10 sıra, 5 sütun, 20 çift" olarak özetlenir, tıklayınca tamamı açılır.
+   - **Yapan** sütununda "Firma yöneticisi" ve e-postası vardır. IP sütunu yoktur, IP'yi yalnızca platform yöneticisi görür.
+2. **Kayıt türü**'nden "Sefer"i seçip **Göster**'e basın. 11. adımda iptal ettiğiniz seferin satırını bulun.
+   - Beklenen: "Sefer · Güncellendi", Durum: Planlandı → İptal edildi.
+   - Aynı zamanda "Bilet" ve "İade" kayıtları da yazılmıştır: biletler "Firma iptal etti", iadeler %100 "Sefer iptali". Yolcuların bu kayıtları da firmanın kayıtlarındadır, çünkü veri seferin firmasına aittir. Yolcu adı ve e-postası hiçbir kayıtta görünmez, yolcunun yaptığı işlemlerde **Yapan** yalnızca "Yolcu" der.
+3. Satırdaki geçmiş düğmesine tıklayın.
+   - Beklenen: Yalnızca o kaydın geçmişi listelenir. Üstte "Yalnızca bu kayıt: …" etiketi çıkar, kapatınca filtre kalkar. **Seferler** sayfasındaki geçmiş düğmesi de aynı listeyi açar.
+
+## 16. Platform paneli
+
+Çıkış yapın ve `Seed:PlatformAdmin:Email` hesabıyla giriş yapın. Menüde **Yönetim** görünür.
+
+1. **Yönetim → Firmalar**. **Firma adı**'na `anadolu ekspres` yazıp eklemeyi deneyin.
+   - Beklenen: "Bu adla kayıtlı bir firma zaten var." Firma adı büyük/küçük harf farkı gözetilmeden tekildir.
+2. `Demo Turizm` adıyla firma ekleyin ve firmaya tıklayın.
+   - Beklenen: "Firma bilgileri", "Yeni firma yöneticisi" ve "Firma yöneticileri" bölümleri. Henüz yönetici yoktur.
+3. Bir yönetici ekleyin (ad soyad, e-posta, en az 10 karakterlik ilk parola).
+   - Beklenen: "<e-posta> yönetici olarak eklendi." Yönetici "Aktif" olarak listelenir.
+4. Yöneticinin satırında **Pasifleştir**'e basın ve onaylayın.
+   - Beklenen: Onay penceresi yöneticinin artık oturum açamayacağını ve açık oturumlarının hemen geçersiz olacağını söyler. Sonra durum "Pasif" olur, düğme **Aktifleştir**'e döner.
+5. Firma adını `Demo Turizm AŞ` yapıp **Adı kaydet**'e basın.
+   - Beklenen: "Firma adı kaydedildi." Başlık yeni adı gösterir.
+6. **Yönetim → İşlem kayıtları**.
+   - Beklenen: Bütün firmaların kayıtları. **Firma** ve **IP** sütunları vardır.
+     - "Firma · Oluşturuldu" ve "Firma · Güncellendi": Ad: Demo Turizm → Demo Turizm AŞ.
+     - Yönetici için üç kullanıcı kaydı: "Oluşturuldu", "Rol: — → Firma yöneticisi", "Durum: Aktif → Pasif".
+   - **Firma** filtresinden "Anadolu Ekspres"i seçip **Göster**'e basın: yalnızca o firmanın kayıtları kalır.
+   - Kayıtlar değiştirilemez ve silinemez. Arayüzde de API'de de bunun için bir yol yoktur.
+
+## 17. API'ye ulaşılamadığında
 
 1. API penceresinde `Ctrl+C` ile API'yi durdurun ve Web'de ana sayfayı yenileyin.
    - Beklenen: "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin." Oturum bilgisi silinmez. API tekrar açılıp sayfa yenilenince oturum geri gelir.

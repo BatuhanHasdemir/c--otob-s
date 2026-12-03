@@ -23,12 +23,12 @@ Düz oklar "proje referansı" anlamına gelir ve hepsi içe, Domain'e ya da Cont
 | `BusTicket.Domain` | Entity'ler, enum'lar, saf iş kuralları (`SeatSelectionPolicy`, durum geçişleri), `DomainException` | Yok (hiçbir paket yok) |
 | `BusTicket.Contracts` | HTTP sözleşmesi: istek/cevap kayıtları (DataAnnotations ile), sözleşme enum'ları, `ErrorCodes`, `ContractLimits`, `PagedResult` | Yok (hiçbir paket yok) |
 | `BusTicket.Application` | Use-case servisleri (`AuthService`, `BookingService` ...), dış dünyaya açılan arayüzler (`IApplicationDbContext`, `IClock`, `ICurrentUser`, `IIdentityService`, `IAccessTokenIssuer`, `IPaymentGateway` ...), hata modeli (`AppException`, `ErrorKind`), domain ↔ DTO eşlemesi | Domain, Contracts |
-| `BusTicket.Infrastructure` | EF Core + SQLite (`AppDbContext`, migration'lar, convention'lar, firma izolasyonu filtresi), ASP.NET Core Identity adaptörü, JWT üretimi ve doğrulama ayarı, ileride sahte ödeme, audit interceptor, arka plan işleri | Application, Domain |
+| `BusTicket.Infrastructure` | EF Core + SQLite (`AppDbContext`, migration'lar, convention'lar, firma izolasyonu filtresi), ASP.NET Core Identity adaptörü, JWT üretimi ve doğrulama ayarı, sahte ödeme, PDF bilet, audit interceptor, arka plan işleri | Application, Domain |
 | `BusTicket.Api` | Controller'lar, middleware (güvenlik başlıkları, hata yönetimi, rate limit), yetki policy'leri, `ICurrentUser`'ın HTTP gerçeklemesi, CORS, Swagger, health | Application, Infrastructure (yalnızca DI) |
-| `BusTicket.Web` | Blazor WebAssembly arayüzü (MudBlazor): oturum yönetimi, API istemcisi, yolcu sayfaları | Contracts. API'ye yalnızca HTTP ile konuşur |
+| `BusTicket.Web` | Blazor WebAssembly arayüzü (MudBlazor): oturum yönetimi, API istemcisi, yolcu sayfaları, firma ve platform panelleri | Contracts. API'ye yalnızca HTTP ile konuşur |
 | `BusTicket.UnitTests` | Domain ve Application birim testleri | Domain, Application |
 | `BusTicket.IntegrationTests` | Gerçek HTTP hattı ve gerçek SQLite dosyasıyla uçtan uca testler | Api, Infrastructure |
-| `BusTicket.Web.Tests` | Web istemcisinin bileşen dışındaki mantığının birim testleri | Web |
+| `BusTicket.Web.Tests` | Web istemcisinin bileşen dışındaki mantığının birim testleri | Web, Domain (yalnızca koltuk düzeni editörünün çıktısını sunucunun `SeatLayout` kurallarıyla denetlemek için) |
 
 ### Neden bu yapı?
 
@@ -255,6 +255,37 @@ sequenceDiagram
 - **Sefer iptali:** `TripCancellationService` sefer ve seferin bütün geçerli biletlerini tek transaction'da iptal eder ve her bilet için %100 `Refund(TripCancellation)` yazar. Sefer `Cancelled` olduğu için aramadan ve satıştan çıkar. Ödemesi o sırada süren bir satın alma TX-2'de seferi satışta bulamaz ve ödemesi tazminatla iade edilir (yukarıdaki satın alma akışı).
 - **PDF ve QR:** `ITicketPdfGenerator` Application'da, QuestPDF uygulaması (`QuestPdfTicketGenerator`) Infrastructure'dadır. QR içeriği `BUSTICKET;PNR=…;TICKET=…;SEAT=…` biçimindedir, kişisel veri taşımaz. PDF yalnızca geçerli bilet için üretilir ve önbelleğe alınmaz (`Cache-Control: no-store`).
 
+## Audit log (§9)
+
+```mermaid
+sequenceDiagram
+    participant S as Servis (Application)
+    participant I as AuditSaveChangesInterceptor
+    participant P as AuditPolicy
+    participant R as AuditCompanyResolver
+    participant DB as SQLite
+    S->>I: SaveChangesAsync
+    I->>I: DetectChanges, AuditLog değişiyor/siliniyor mu? → istisna
+    I->>P: Collect(entries): izin listesindeki özellikler, koltuk düzeni ve rol tek kayda katlanır
+    I->>R: ResolveAsync: kaydın firması (sefer → rezervasyon → ödeme zinciri dahil)
+    I->>DB: AuditLog satırları, değişiklikle aynı SaveChanges ve transaction
+```
+
+- **Yazma:** Servisler audit çağırmaz. `AuditSaveChangesInterceptor` her `SaveChanges`'te değişen entity'lere bakar, `AuditPolicy` neyin yazılacağını, `AuditCompanyResolver` kaydın hangi firmaya ait olduğunu belirler. Kayıt değişiklikle aynı transaction'dadır: biri geri alınırsa ikisi de alınır.
+- **Kapsam ve gizlilik:**
+  - Company, BusType, Bus, Trip, Booking, Ticket, Refund ve kullanıcı (rol, firma, aktiflik) yazılır.
+  - Her entity için yazılacak özellikler bir izin listesidir. Listede olmayan alan, örneğin ileride eklenen bir alan, kayda girmez.
+  - Kişisel veri (yolcu adı, e-posta, ad soyad) ve gizli bilgi (parola hash'i, security stamp, token hash'leri) listede yoktur.
+- **Firma:** Kayıt, verinin ait olduğu firmaya yazılır. Yolcunun satın alması, iptali ve iadesi seferin firmasında görünür. Yolcu hesabının kayıtları hiçbir firmaya ait değildir.
+- **İşlemi yapan:** `ICurrentUser.UserId` ve IP adresi. İstek dışında (arka plan işi, açılış) `UserId` ve IP boştur, kayıt "sistem" olarak görünür.
+- **Güvenlik olayları:** Hesap kilitlenmesi (`IdentityService`) ve refresh token'ın yeniden kullanılması (`AuthService`) entity değişikliği değildir. Bunları `ISecurityAuditLog` ile, olayı tespit eden servis yazar.
+- **Ekleme-only:** Güncelleme ya da silme ucu yok. Interceptor bir `AuditLog`'un değiştirilmesini reddeder. SQLite tetikleyicileri (`TR_AuditLogs_NoUpdate`, `TR_AuditLogs_NoDelete`) ham SQL'i de durdurur.
+- **Okuma:** `AuditLogService`.
+  - Firma yöneticisi yalnızca token'daki firmanın kayıtlarını görür. Platform yöneticisi hepsini görür.
+  - Okunur adlar (firma/tip adı, plaka, güzergâh, PNR, yönetici e-postası) kayıtta değil, okurken o anki veriden bulunur.
+  - Kimin adının ve kimliğinin gösterileceğine `AuditViewer` karar verir. IP yalnızca platform yöneticisine gider.
+  - Türkçe metin istemcide üretilir (`Management/AuditText`).
+
 ## Zaman
 
 Sistem saati `IClock` arayüzüyle alınır (`SystemClock`, her zaman UTC). İade eşikleri, süpürücünün yaş hesabı ve "kalkış geçti mi?" kontrolleri testte sahte saatle doğrulanabilir. Arayüzde gösterim Europe/Istanbul saatiyle yapılır.
@@ -272,7 +303,10 @@ flowchart LR
     SM -- "Changed" --> SP["JwtAuthenticationStateProvider<br/>AuthorizeView, [Authorize]"]
 ```
 
-- **Yapı:** Standalone Blazor WebAssembly ve MudBlazor. Bileşenler ince tutulur, test edilecek mantık düz sınıflardadır: `Auth/` (oturum), `Api/` (HTTP istemcisi, hata eşleme), `Purchase/` (koltuk seçimi, idempotency anahtarı), `Tickets/` (iptal ve PDF düğmelerinin kuralları, iptal metinleri), `Ui/` (biçimlendirme, dosya kaydetme).
+- **Yapı:** Standalone Blazor WebAssembly ve MudBlazor. Bileşenler ince tutulur, test edilecek mantık düz sınıflardadır: `Auth/` (oturum), `Api/` (HTTP istemcisi, hata eşleme), `Purchase/` (koltuk seçimi, idempotency anahtarı), `Tickets/` (iptal ve PDF düğmelerinin kuralları, iptal metinleri), `Management/` (koltuk düzeni editörü, sefer ve yönetim formları, işlem kayıtlarının Türkçe metni), `Ui/` (biçimlendirme, şehir arama, dosya kaydetme).
+- **Paneller:** Firma paneli (`Pages/CompanyPanel`, `/firma/...`) ve platform paneli (`Pages/PlatformPanel`, `/yonetim/...`) `[Authorize(Roles = …)]` ile korunur, menü `AuthorizeView` ile rolüne göre görünür. Bunlar yalnızca arayüz içindir: firmayı token'dan sunucu alır, başka firmanın kaydı `404`, yanlış rol `403` döner.
+  - Koltuk düzeni editörü (`SeatLayoutEditor`) ızgaranın durumunu tutar. Yan koltuk kuralı, 80 koltuk sınırı gibi kurallar sunucuyla aynıdır. Kaydedilen düzeni sunucu yine de `SeatLayout` ile yeniden doğrular.
+  - Düğmelerin görünürlüğü sunucu kurallarını izler: satılmamış sefer düzenlenir ya da silinir, satılmış sefer yalnızca iptal edilir. Sunucunun kararı yine de esastır, reddedilirse Türkçe hata gösterilir ve liste tazelenir.
 - **Oturum (§7):**
   - Access token yalnızca bellekte tutulur. Refresh token, sayfa yenilendiğinde oturum sürsün diye localStorage'da (`busticket.refreshToken`) saklanır.
   - Uygulama açılınca kayıtlı refresh token'la sessizce oturum açılır. Access token'ın bitmesine 30 sn kala, istek gönderilmeden önce yenilenir.
@@ -293,5 +327,5 @@ flowchart LR
   - `WebApplicationFactory<Program>` ile gerçek HTTP hattı kullanılır.
   - Her test sınıfı geçici klasörde kendi SQLite **dosyasını** kullanır (`TempSqliteDatabase`).
   - In-memory SQLite kullanılmaz: in-memory veritabanı tek bağlantı üzerinde yaşadığı için kilitlenme ve yarış durumlarını gizler.
-- **Web testleri** (`BusTicket.Web.Tests`): Oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF kuralları, hata eşleme ve biçimlendirme tarayıcı olmadan test edilir. Tarayıcıya ve sunucuya bağlı parçalar (`ISessionStorage`, `IAuthApi`, `TimeProvider`) test sahteleriyle değiştirilir. Blazor bileşenleri için otomatik test yoktur, arayüz `docs/demo.md` senaryosuyla elle denenir.
+- **Web testleri** (`BusTicket.Web.Tests`): Oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF kuralları, koltuk düzeni editörü, sefer formları, işlem kayıtlarının metni, hata eşleme ve biçimlendirme tarayıcı olmadan test edilir. Editörün ürettiği düzenler, sunucunun kullandığı `SeatLayout` doğrulamasından geçirilir. Tarayıcıya ve sunucuya bağlı parçalar (`ISessionStorage`, `IAuthApi`, `TimeProvider`) test sahteleriyle değiştirilir. Blazor bileşenleri için otomatik test yoktur, arayüz `docs/demo.md` senaryosuyla elle denenir.
 - **Test çalıştırıcı:** xUnit v3 ve Microsoft.Testing.Platform (`global.json` içindeki `test.runner` ayarı).
