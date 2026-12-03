@@ -1,0 +1,151 @@
+@page "/firma/seferler/yeni"
+@page "/firma/seferler/{TripId:guid}"
+@attribute [Authorize(Roles = JwtClaims.CompanyAdminRole)]
+@inject BusTicketApi Api
+@inject CityCache CityCache
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject TimeProvider Time
+
+<PageTitle>@Title - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Company" Label="Firma paneli" />
+<MudContainer MaxWidth="MaxWidth.Medium" Class="px-0">
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@Title</MudText>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+    }
+    else
+    {
+        @if (_locked is not null)
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-4">@_locked</MudAlert>
+        }
+        else if (_buses.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-4">
+                Sefer için aktif bir otobüs gerekli. <MudLink Href="firma/otobusler">Otobüs ekleyin</MudLink>.
+            </MudAlert>
+        }
+        <MudPaper Class="pa-6" Elevation="2">
+            <EditForm Model="_form" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <MudStack Spacing="3">
+                    <MudDatePicker Label="Kalkış tarihi" @bind-Date="_form.DepartureDate" For="@(() => _form.DepartureDate)"
+                                   MinDate="_today" DateFormat="dd.MM.yyyy" Culture="Display.Turkish"
+                                   FirstDayOfWeek="DayOfWeek.Monday" Variant="Variant.Outlined" Disabled="Disabled" />
+                    <TripFields Form="_form" Cities="_cities" Buses="_buses" Disabled="Disabled" />
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                    }
+                    <MudText Typo="Typo.caption">
+                        Koltuklar otobüsün tipinden kopyalanır; tip sonradan değişse de bu sefer etkilenmez.
+                    </MudText>
+                    <MudStack Row="true" Spacing="2">
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="Disabled">
+                            @(TripId is null ? "Seferi oluştur" : "Kaydet")
+                        </MudButton>
+                        <MudButton Href="firma/seferler" Variant="Variant.Text" Disabled="_busy">Vazgeç</MudButton>
+                    </MudStack>
+                </MudStack>
+            </EditForm>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public Guid? TripId { get; set; }
+
+    private TripForm _form = new();
+    private IReadOnlyList<CityDto> _cities = [];
+    private List<BusDto> _buses = [];
+    private DateTime _today;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _loadError;
+    private string? _error;
+
+    /// <summary>Why this trip can no longer be edited (sold, cancelled or departed); null when it can.</summary>
+    private string? _locked;
+
+    private string Title => TripId is null ? "Yeni sefer" : "Seferi düzenle";
+
+    private bool Disabled => _busy || _locked is not null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = Display.TodayInTurkey(Time).ToDateTime(TimeOnly.MinValue);
+        _loading = true;
+        try
+        {
+            var cities = CityCache.GetAsync();
+            var buses = Api.GetBusesAsync();
+            var trip = TripId is { } id ? await Api.GetCompanyTripAsync(id) : null;
+            _cities = await cities;
+
+            // A trip can only get an active bus; the trip's own bus stays listed so the form shows it.
+            _buses = (await buses)
+                .Where(b => b.IsActive || b.Id == trip?.BusId)
+                .OrderBy(b => b.PlateNumber, StringComparer.Ordinal)
+                .ToList();
+
+            if (trip is null)
+            {
+                _form = new TripForm { DepartureDate = _today.AddDays(1), DepartureTime = new TimeSpan(9, 0, 0) };
+            }
+            else
+            {
+                _form = TripForm.FromTrip(trip, _cities);
+                _locked = CompanyTripRules.CanEditOrDelete(trip, Time.GetUtcNow().UtcDateTime)
+                    ? null
+                    : "Bu sefer değiştirilemez: satışı başlamış, iptal edilmiş ya da kalkmış. Gerekirse sefer listesinden iptal edebilirsiniz.";
+            }
+
+            _loadError = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadError = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            if (TripId is { } id)
+            {
+                await Api.UpdateTripAsync(id, _form.ToRequest());
+                Snackbar.Add("Sefer kaydedildi.", Severity.Success);
+            }
+            else
+            {
+                await Api.CreateTripAsync(_form.ToRequest());
+                Snackbar.Add("Sefer oluşturuldu ve satışa açıldı.", Severity.Success);
+            }
+
+            Navigation.NavigateTo("firma/seferler");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

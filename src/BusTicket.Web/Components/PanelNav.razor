@@ -1,0 +1,37 @@
+@inject NavigationManager Navigation
+@implements IDisposable
+
+@* Section tabs of a panel; the current section is marked for screen readers too. *@
+<nav aria-label="@Label" class="panel-nav mb-4">
+    @foreach (var link in Links)
+    {
+        var current = ReferenceEquals(link, _current);
+        <MudButton Href="@link.Href" StartIcon="@link.Icon" Size="Size.Small"
+                   Variant="@(current ? Variant.Filled : Variant.Text)" Color="Color.Primary"
+                   aria-current="@(current ? "page" : null)">
+            @link.Text
+        </MudButton>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PanelLink> Links { get; set; } = [];
+
+    [Parameter] public string Label { get; set; } = "Panel";
+
+    private PanelLink? _current;
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    protected override void OnParametersSet() => Update();
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        Update();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Update() => _current = PanelLinks.Current(Links, Navigation.ToBaseRelativePath(Navigation.Uri));
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

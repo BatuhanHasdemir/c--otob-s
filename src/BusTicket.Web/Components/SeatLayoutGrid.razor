@@ -1,0 +1,89 @@
+@* The bus type editor's grid, front at the top. In seat mode a cell click adds or removes a seat; in pair mode two
+   clicks pair neighbouring seats. The state and its rules live in SeatLayoutEditor (unit tested). *@
+
+<div class="bus" role="group" aria-label="Koltuk düzeni">
+    <div class="bus__front">
+        <MudIcon Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" />
+        <span>Ön</span>
+    </div>
+    <div class="seat-grid" style="@($"grid-template-columns:repeat({Editor.Columns}, var(--seat-size))")">
+        @for (var r = 1; r <= Editor.Rows; r++)
+        {
+            for (var c = 1; c <= Editor.Columns; c++)
+            {
+                var row = r;
+                var column = c;
+                var seat = Editor.At(row, column);
+                if (seat is null)
+                {
+                    <button type="button" class="seat seat-edit--empty" style="@Position(row, column)"
+                            disabled="@(PairMode)" title="@EmptyLabel(row, column)" aria-label="@EmptyLabel(row, column)"
+                            @onclick="() => ClickAsync(row, column)">
+                        <span aria-hidden="true">+</span>
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="@SeatClass(seat)" style="@Position(row, column)"
+                            title="@SeatLabel(seat)" aria-label="@SeatLabel(seat)"
+                            aria-pressed="@(Editor.PendingSeat == seat.Number ? "true" : "false")"
+                            @onclick="() => ClickAsync(row, column)">
+                        @seat.Number
+                    </button>
+                }
+            }
+        }
+    </div>
+</div>
+
+<div class="seat-legend" aria-hidden="true">
+    <span><i class="seat"></i>Tekli koltuk</span>
+    <span><i class="seat seat-edit--paired"></i>Yan yana (eşli)</span>
+    <span><i class="seat seat--selected"></i>Eşlenecek koltuk</span>
+    <span><i class="seat seat-edit--empty"></i>Boş (koridor)</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SeatLayoutEditor Editor { get; set; } = default!;
+
+    [Parameter] public bool PairMode { get; set; }
+
+    /// <summary>Raised after every click with the editor's message (null when the click did what it should).</summary>
+    [Parameter] public EventCallback<string?> OnChanged { get; set; }
+
+    private static string Position(int row, int column) => $"grid-row:{row};grid-column:{column}";
+
+    private static string EmptyLabel(int row, int column) => $"Boş: {row}. sıra, {column}. sütun. Koltuk ekle";
+
+    private string SeatClass(EditorSeat seat)
+    {
+        var classes = "seat";
+        if (Editor.PendingSeat == seat.Number)
+        {
+            classes += " seat--selected";
+        }
+        else if (seat.Adjacent is not null)
+        {
+            classes += " seat-edit--paired";
+        }
+
+        // A short bar towards the neighbour on the right shows which two seats are paired.
+        if (seat.Adjacent is { } adjacent && Editor.At(seat.Row, seat.Column + 1)?.Number == adjacent)
+        {
+            classes += " seat-edit--link-right";
+        }
+
+        return classes;
+    }
+
+    private string SeatLabel(EditorSeat seat) =>
+        $"Koltuk {seat.Number}: {seat.Row}. sıra, {seat.Column}. sütun"
+        + (seat.Adjacent is { } adjacent ? $", yanındaki koltuk {adjacent}" : ", tekli")
+        + (PairMode ? string.Empty : ". Kaldırmak için tıklayın");
+
+    private async Task ClickAsync(int row, int column)
+    {
+        var message = PairMode ? Editor.ClickInPairMode(row, column) : Editor.ToggleSeat(row, column);
+        await OnChanged.InvokeAsync(message);
+    }
+}

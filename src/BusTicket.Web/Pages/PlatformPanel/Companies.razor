@@ -1,0 +1,123 @@
+@page "/yonetim/firmalar"
+@attribute [Authorize(Roles = JwtClaims.PlatformAdminRole)]
+@inject BusTicketApi Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Firmalar - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Platform" Label="Yönetim paneli" />
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Firmalar</MudText>
+
+<MudGrid Spacing="4">
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-3">Yeni firma</MudText>
+            <EditForm Model="_form" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator />
+                <MudStack Spacing="3">
+                    <MudTextField T="string" Label="Firma adı" @bind-Value="_form.Name" For="@(() => _form.Name)"
+                                  Variant="Variant.Outlined" Disabled="_busy" />
+                    @if (_formError is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true">@_formError</MudAlert>
+                    }
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy">
+                        Firma ekle
+                    </MudButton>
+                    <MudText Typo="Typo.caption">Firmayı ekledikten sonra ona bir yönetici tanımlayın.</MudText>
+                </MudStack>
+            </EditForm>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="8">
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        else if (_companies.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info">Henüz firma yok.</MudAlert>
+        }
+        else
+        {
+            <MudSimpleTable Outlined="true" Hover="true" Dense="true">
+                <thead>
+                    <tr><th>Firma</th><th>Durum</th><th><span class="visually-hidden">İşlemler</span></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var company in _companies)
+                    {
+                        <tr>
+                            <td><b>@company.Name</b></td>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@(company.IsActive ? Color.Success : Color.Default)">
+                                    @(company.IsActive ? "Aktif" : "Pasif")
+                                </MudChip>
+                            </td>
+                            <td class="ticket-actions">
+                                <MudButton Href="@($"yonetim/firmalar/{company.Id}")" Size="Size.Small" Variant="Variant.Outlined"
+                                           Color="Color.Primary" StartIcon="@Icons.Material.Filled.ManageAccounts">
+                                    Yönet
+                                </MudButton>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudItem>
+</MudGrid>
+
+@code {
+    private List<CompanyDto> _companies = [];
+    private CompanyForm _form = new();
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private string? _formError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _companies = (await Api.GetCompaniesAsync()).OrderBy(c => c.Name, StringComparer.Create(Display.Turkish, true)).ToList();
+            _error = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        _formError = null;
+        try
+        {
+            var company = await Api.CreateCompanyAsync(_form.ToCreateRequest());
+            Snackbar.Add($"{company.Name} eklendi.", Severity.Success);
+            _form = new CompanyForm();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _formError = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

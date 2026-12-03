@@ -1,0 +1,210 @@
+@page "/firma/otobus-tipleri/yeni"
+@page "/firma/otobus-tipleri/{BusTypeId:guid}"
+@attribute [Authorize(Roles = JwtClaims.CompanyAdminRole)]
+@inject BusTicketApi Api
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>@Title - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Company" Label="Firma paneli" />
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@Title</MudText>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_loadError is not null)
+{
+    <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+}
+else
+{
+    <EditForm Model="_form" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <MudGrid Spacing="4">
+            <MudItem xs="12" md="5">
+                <MudStack Spacing="3">
+                    <MudTextField T="string" Label="Ad" @bind-Value="_form.Name" For="@(() => _form.Name)"
+                                  Variant="Variant.Outlined" HelperText="Örnek: Travego 2+1" Disabled="_busy" />
+
+                    <MudPaper Class="pa-4" Outlined="true">
+                        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="mb-2"><b>Hazır düzen</b></MudText>
+                        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                            <MudSelect T="SeatLayoutPreset" Label="Düzen" @bind-Value="_preset" Variant="Variant.Outlined"
+                                       Dense="true" Style="min-width:8rem" Disabled="_busy">
+                                <MudSelectItem Value="SeatLayoutPreset.TwoPlusOne">2+1</MudSelectItem>
+                                <MudSelectItem Value="SeatLayoutPreset.TwoPlusTwo">2+2</MudSelectItem>
+                            </MudSelect>
+                            <MudNumericField T="int" Label="Sıra" @bind-Value="_presetRows" Min="1" Max="SeatLayoutEditor.MaxRows"
+                                             Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:7rem" Disabled="_busy" />
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ApplyPreset" Disabled="_busy">Uygula</MudButton>
+                        </MudStack>
+                        <MudText Typo="Typo.caption">Uygulamak mevcut düzenin yerine geçer.</MudText>
+                    </MudPaper>
+
+                    <MudPaper Class="pa-4" Outlined="true">
+                        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="mb-2"><b>Düzenleme</b></MudText>
+                        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                            <MudNumericField T="int" Label="Sıra sayısı" Value="_editor.Rows" ValueChanged="ResizeRows"
+                                             Min="1" Max="SeatLayoutEditor.MaxRows" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                             Style="max-width:9rem" Disabled="_busy" />
+                            <MudNumericField T="int" Label="Sütun sayısı" Value="_editor.Columns" ValueChanged="ResizeColumns"
+                                             Min="1" Max="SeatLayoutEditor.MaxColumns" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                             Style="max-width:9rem" Disabled="_busy" />
+                        </MudStack>
+                        <MudRadioGroup T="bool" Value="_pairMode" ValueChanged="SetPairMode" Class="mt-2">
+                            <MudRadio T="bool" Value="false" Color="Color.Primary" Disabled="_busy">Koltuk ekle / kaldır</MudRadio>
+                            <MudRadio T="bool" Value="true" Color="Color.Primary" Disabled="_busy">Yan yana koltukları eşle</MudRadio>
+                        </MudRadioGroup>
+                        <MudText Typo="Typo.caption" Class="d-block mb-2">
+                            @(_pairMode
+                                ? "Bir koltuğa, sonra aynı sırada bitişiğindeki koltuğa tıklayın. Eşli bir koltuğa tıklamak eşi kaldırır."
+                                : "Boş hücreye tıklayınca koltuk eklenir, koltuğa tıklayınca kaldırılır. Boş sütun koridordur.")
+                        </MudText>
+                        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Link"
+                                       OnClick="PairNeighbours" Disabled="_busy">Otomatik eşle</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.FormatListNumbered" OnClick="Renumber" Disabled="_busy">
+                                Numaraları sırala
+                            </MudButton>
+                        </MudStack>
+                    </MudPaper>
+
+                    <MudText Typo="Typo.body2">
+                        <b>@_editor.SeatCount koltuk</b>, @(_editor.Seats.Count(s => s.Adjacent is not null) / 2) yan yana çift.
+                    </MudText>
+                    @foreach (var problem in _editor.Problems())
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true">@problem</MudAlert>
+                    }
+                    @if (_message is not null)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" ShowCloseIcon="true" CloseIconClicked="() => _message = null">
+                            @_message
+                        </MudAlert>
+                    }
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                    }
+                    <MudStack Row="true" Spacing="2">
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                                   Disabled="@(_busy || _editor.Problems().Count > 0)">
+                            Kaydet
+                        </MudButton>
+                        <MudButton Href="firma/otobus-tipleri" Variant="Variant.Text" Disabled="_busy">Vazgeç</MudButton>
+                    </MudStack>
+                </MudStack>
+            </MudItem>
+            <MudItem xs="12" md="7">
+                <SeatLayoutGrid Editor="_editor" PairMode="_pairMode" OnChanged="OnGridChanged" />
+            </MudItem>
+        </MudGrid>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public Guid? BusTypeId { get; set; }
+
+    private BusTypeNameForm _form = new();
+    private SeatLayoutEditor _editor = SeatLayoutEditor.FromPreset(SeatLayoutPreset.TwoPlusOne, 13);
+    private SeatLayoutPreset _preset = SeatLayoutPreset.TwoPlusOne;
+    private int _presetRows = 13;
+    private bool _pairMode;
+    private bool _loading;
+    private bool _busy;
+    private string? _loadError;
+    private string? _error;
+    private string? _message;
+
+    private string Title => BusTypeId is null ? "Yeni otobüs tipi" : "Otobüs tipini düzenle";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (BusTypeId is not { } id)
+        {
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var busType = await Api.GetBusTypeAsync(id);
+            _form = new BusTypeNameForm { Name = busType.Name };
+            _editor = SeatLayoutEditor.FromSeats(busType.Seats);
+            _loadError = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadError = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ApplyPreset()
+    {
+        _editor = SeatLayoutEditor.FromPreset(_preset, _presetRows);
+        _message = _editor.Rows < _presetRows
+            ? $"En fazla {SeatLayoutEditor.MaxSeats} koltuk olabildiği için {_editor.Rows} sıra oluşturuldu."
+            : null;
+    }
+
+    private void ResizeRows(int rows) => _editor.Resize(rows, _editor.Columns);
+
+    private void ResizeColumns(int columns) => _editor.Resize(_editor.Rows, columns);
+
+    private void SetPairMode(bool pairMode)
+    {
+        _pairMode = pairMode;
+        _editor.CancelPending();
+    }
+
+    private void PairNeighbours()
+    {
+        _editor.PairNeighbours();
+        _message = "Her sıradaki bitişik koltuklar soldan başlayarak ikişer eşlendi.";
+    }
+
+    private void Renumber()
+    {
+        _editor.Renumber();
+        _message = "Koltuklar önden arkaya, soldan sağa yeniden numaralandı.";
+    }
+
+    private void OnGridChanged(string? message) => _message = message;
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var request = new SaveBusTypeRequest(_form.Name.Trim(), _editor.ToRequestSeats());
+            if (BusTypeId is { } id)
+            {
+                await Api.UpdateBusTypeAsync(id, request);
+                Snackbar.Add("Otobüs tipi kaydedildi. Değişiklik yeni seferlerde geçerli olur.", Severity.Success);
+            }
+            else
+            {
+                await Api.CreateBusTypeAsync(request);
+                Snackbar.Add("Otobüs tipi oluşturuldu.", Severity.Success);
+            }
+
+            Navigation.NavigateTo("firma/otobus-tipleri");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -1,0 +1,60 @@
+@page "/firma/kayitlar"
+@attribute [Authorize(Roles = JwtClaims.CompanyAdminRole)]
+@inject BusTicketApi Api
+@inject CityCache CityCache
+
+<PageTitle>İşlem kayıtları - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Company" Label="Firma paneli" />
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-2">İşlem kayıtları</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Firmanızın verisine dokunan her değişiklik: filo ve sefer işlemleri, yolcuların satın alma ve iptalleri, iadeler,
+    platform yöneticisinin firmanızla ilgili işlemleri. Kayıtlar değiştirilemez ve silinemez. Yolcuların kişisel
+    bilgileri kayıtlarda tutulmaz.
+</MudText>
+
+@if (_lookup is not null)
+{
+    <AuditLogList Lookup="_lookup" InitialEntity="@Record" InitialEntityId="@RecordId" />
+}
+
+@code {
+    /// <summary>Opens one record's history, e.g. <c>?kayit=Trip&amp;id=…</c> from the trip list.</summary>
+    [SupplyParameterFromQuery(Name = "kayit")] public string? Record { get; set; }
+
+    [SupplyParameterFromQuery(Name = "id")] public string? RecordId { get; set; }
+
+    private AuditLookup? _lookup;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Names for ids in the changes (cities, buses, bus types). The list still works without them.
+        var cities = new Dictionary<int, string>();
+        var names = new Dictionary<Guid, string>();
+        try
+        {
+            var buses = Api.GetBusesAsync();
+            var busTypes = Api.GetBusTypesAsync();
+            foreach (var city in await CityCache.GetAsync())
+            {
+                cities[city.Id] = city.Name;
+            }
+
+            foreach (var bus in await buses)
+            {
+                names[bus.Id] = bus.PlateNumber;
+            }
+
+            foreach (var busType in await busTypes)
+            {
+                names[busType.Id] = busType.Name;
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // Ids are shown short instead; the list itself reports a failing API.
+        }
+
+        _lookup = new AuditLookup(cities, names);
+    }
+}

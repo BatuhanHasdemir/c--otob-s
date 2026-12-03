@@ -1,0 +1,260 @@
+@inject BusTicketApi Api
+
+@* The audit log with filters. The company panel reads api/company/audit-logs (its own company, decided by the
+   server); the platform panel reads api/admin/audit-logs and may filter by company. What a viewer may see about the
+   actor (email, id, IP) is decided by the server too; this only shows what came back. *@
+
+<MudPaper Class="pa-3 mb-4" Outlined="true">
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+        <MudDatePicker Label="Başlangıç" @bind-Date="_from" DateFormat="dd.MM.yyyy" Culture="Display.Turkish"
+                       FirstDayOfWeek="DayOfWeek.Monday" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
+                       Style="max-width:12rem" />
+        <MudDatePicker Label="Bitiş" @bind-Date="_to" DateFormat="dd.MM.yyyy" Culture="Display.Turkish"
+                       FirstDayOfWeek="DayOfWeek.Monday" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
+                       Style="max-width:12rem" />
+        <MudSelect T="string" Label="Kayıt türü" Value="_entity" ValueChanged="SetEntity" Variant="Variant.Outlined"
+                   Margin="Margin.Dense" Clearable="true" Style="min-width:11rem" ToStringFunc="@(e => e is null ? "Tümü" : AuditText.Entity(e))">
+            @foreach (var entity in AuditText.FilterEntities)
+            {
+                <MudSelectItem T="string" Value="entity">@AuditText.Entity(entity)</MudSelectItem>
+            }
+        </MudSelect>
+        @if (Platform)
+        {
+            <MudSelect T="Guid?" Label="Firma" @bind-Value="_companyId" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Clearable="true" Style="min-width:12rem"
+                       ToStringFunc="@(id => Companies.FirstOrDefault(c => c.Id == id)?.Name ?? "Tümü")">
+                @foreach (var company in Companies)
+                {
+                    <MudSelectItem T="Guid?" Value="company.Id">@company.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => LoadAsync(1)" Disabled="_loading">Göster</MudButton>
+    </MudStack>
+    @if (_entityId is not null)
+    {
+        <MudChip T="string" Class="mt-2 ml-0" Color="Color.Primary" Variant="Variant.Outlined" OnClose="ClearRecord">
+            Yalnızca bu kayıt: @AuditText.Entity(_entity ?? string.Empty) @AuditText.ShortId(_entityId)
+        </MudChip>
+    }
+</MudPaper>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else if (_page is null || _page.Items.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Bu ölçütlere uyan kayıt yok.</MudAlert>
+}
+else
+{
+    <MudSimpleTable Outlined="true" Dense="true" Hover="true">
+        <thead>
+            <tr>
+                <th>Zaman</th><th>İşlem</th><th>Kayıt</th>
+                @if (Platform)
+                {
+                    <th>Firma</th>
+                }
+                <th>Yapan</th>
+                @if (Platform)
+                {
+                    <th>IP</th>
+                }
+                <th>Değişiklikler</th>
+                <th><span class="visually-hidden">Kaydın geçmişi</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in _page.Items)
+            {
+                var actor = AuditText.Actor(log.Actor);
+                <tr>
+                    <td class="nowrap">@Display.DateAndTime(log.OccurredAtUtc)</td>
+                    <td>
+                        <MudText Typo="Typo.body2"><b>@AuditText.Entity(log.Entity)</b></MudText>
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-0" Color="@ToneColor(log.Action)">
+                            @AuditText.Action(log.Action)
+                        </MudChip>
+                    </td>
+                    <td>@AuditText.Subject(log)</td>
+                    @if (Platform)
+                    {
+                        <td>@(log.CompanyName ?? "—")</td>
+                    }
+                    <td>
+                        @actor.Kind
+                        @if (actor.Detail is not null)
+                        {
+                            <br /><MudText Typo="Typo.caption">@actor.Detail</MudText>
+                        }
+                    </td>
+                    @if (Platform)
+                    {
+                        <td class="nowrap"><MudText Typo="Typo.caption">@(log.IpAddress ?? "—")</MudText></td>
+                    }
+                    <td>
+                        @if (log.Changes.Count == 0)
+                        {
+                            <span>—</span>
+                        }
+                        else
+                        {
+                            <ul class="audit-changes">
+                                @foreach (var change in log.Changes)
+                                {
+                                    <li>
+                                        <b>@AuditText.Property(change.Property)</b>:
+                                        @if (log.Action != AuditNames.Created)
+                                        {
+                                            @ChangeValue(log.Entity, change.Property, change.OldValue, "audit-old")
+                                        }
+                                        @if (log.Action == AuditNames.Updated)
+                                        {
+                                            <span aria-hidden="true"> → </span><span class="visually-hidden">yeni değer:</span>
+                                        }
+                                        @if (log.Action != AuditNames.Deleted)
+                                        {
+                                            @ChangeValue(log.Entity, change.Property, change.NewValue, "audit-new")
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </td>
+                    <td>
+                        <MudIconButton Icon="@Icons.Material.Filled.History" Size="Size.Small" title="Bu kaydın geçmişi"
+                                       aria-label="Bu kaydın geçmişi" OnClick="() => ShowRecordAsync(log)" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+    <div class="d-flex align-center justify-space-between flex-wrap gap-2 mt-3">
+        <MudText Typo="Typo.body2">Toplam @_page.TotalCount kayıt</MudText>
+        @if (PageCount > 1)
+        {
+            <MudPagination Count="PageCount" Selected="_page.Page" SelectedChanged="LoadAsync" Color="Color.Primary" />
+        }
+    </div>
+}
+
+@code {
+    private const int PageSize = 50;
+
+    [Parameter] public bool Platform { get; set; }
+
+    /// <summary>Platform only: the companies the filter offers.</summary>
+    [Parameter] public IReadOnlyList<CompanyDto> Companies { get; set; } = [];
+
+    [Parameter] public AuditLookup Lookup { get; set; } = AuditLookup.None;
+
+    /// <summary>Opens the history of one record (e.g. a trip from the trip list).</summary>
+    [Parameter] public string? InitialEntity { get; set; }
+
+    [Parameter] public string? InitialEntityId { get; set; }
+
+    private PagedResult<AuditLogDto>? _page;
+    private DateTime? _from;
+    private DateTime? _to;
+    private string? _entity;
+    private string? _entityId;
+    private Guid? _companyId;
+    private bool _loading = true;
+    private string? _error;
+
+    private int PageCount => _page is null ? 0 : (int)Math.Ceiling(_page.TotalCount / (double)PageSize);
+
+    protected override Task OnInitializedAsync()
+    {
+        if (InitialEntity is not null && AuditText.FilterEntities.Contains(InitialEntity))
+        {
+            _entity = InitialEntity;
+            _entityId = string.IsNullOrWhiteSpace(InitialEntityId) ? null : InitialEntityId;
+        }
+
+        return LoadAsync(1);
+    }
+
+    /// <summary>A value as text; a seat layout as a short summary that opens to the full recorded layout.</summary>
+    private RenderFragment ChangeValue(string entity, string property, string? raw, string css)
+    {
+        var text = AuditText.Value(entity, property, raw, Lookup);
+        if (property == AuditNames.SeatLayoutProperty && raw is not null && text != raw)
+        {
+            return @<details class="audit-layout"><summary class="@css">@text</summary><code>@raw</code></details>;
+        }
+
+        return @<span class="@css">@text</span>;
+    }
+
+    private static Color ToneColor(string action) => AuditText.Tone(action) switch
+    {
+        AuditTone.Created => Color.Success,
+        AuditTone.Deleted => Color.Error,
+        AuditTone.Security => Color.Warning,
+        _ => Color.Info,
+    };
+
+    private void SetEntity(string? entity)
+    {
+        _entity = entity;
+        _entityId = null;
+    }
+
+    private Task ClearRecord()
+    {
+        _entityId = null;
+        return LoadAsync(1);
+    }
+
+    private Task ShowRecordAsync(AuditLogDto log)
+    {
+        _entity = log.Entity;
+        _entityId = log.EntityId;
+        _from = null;
+        _to = null;
+        return LoadAsync(1);
+    }
+
+    private async Task LoadAsync(int page)
+    {
+        _loading = true;
+        try
+        {
+            var from = _from is { } f ? DateOnly.FromDateTime(f) : (DateOnly?)null;
+            var to = _to is { } t ? DateOnly.FromDateTime(t) : (DateOnly?)null;
+            if (from is not null && to is not null && from > to)
+            {
+                _error = "Bitiş tarihi başlangıç tarihinden önce olamaz.";
+                return;
+            }
+
+            _page = Platform
+                ? await Api.GetAdminAuditLogsAsync(new AdminAuditLogQuery
+                {
+                    DateFrom = from, DateTo = to, Entity = _entity, EntityId = _entityId, CompanyId = _companyId,
+                    Page = page, Size = PageSize,
+                })
+                : await Api.GetCompanyAuditLogsAsync(new AuditLogQuery
+                {
+                    DateFrom = from, DateTo = to, Entity = _entity, EntityId = _entityId, Page = page, Size = PageSize,
+                });
+            _error = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -2,6 +2,17 @@
 
 <PageTitle>BusTicket - Otobüs bileti</PageTitle>
 
+<AuthorizeView Roles="@JwtClaims.CompanyAdminRole">
+    <MudAlert Severity="Severity.Info" Class="mb-4">
+        Firma yöneticisi olarak oturum açtınız. <MudLink Href="firma/seferler">Firma paneline gidin</MudLink>.
+    </MudAlert>
+</AuthorizeView>
+<AuthorizeView Roles="@JwtClaims.PlatformAdminRole">
+    <MudAlert Severity="Severity.Info" Class="mb-4">
+        Platform yöneticisi olarak oturum açtınız. <MudLink Href="yonetim/firmalar">Yönetim paneline gidin</MudLink>.
+    </MudAlert>
+</AuthorizeView>
+
 <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-2">Otobüs bileti ara</MudText>
 <MudText Typo="Typo.body1" Class="mb-6">
     Kalkış ve varış şehrini, yolculuk tarihini seçin; uygun seferleri ve boş koltukları görün.

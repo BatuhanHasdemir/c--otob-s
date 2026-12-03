@@ -1,0 +1,112 @@
+@page "/firma/otobus-tipleri"
+@attribute [Authorize(Roles = JwtClaims.CompanyAdminRole)]
+@inject BusTicketApi Api
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>Otobüs tipleri - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Company" Label="Firma paneli" />
+<div class="d-flex flex-wrap align-center justify-space-between gap-2 mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Otobüs tipleri</MudText>
+    <MudButton Href="firma/otobus-tipleri/yeni" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+        Yeni otobüs tipi
+    </MudButton>
+</div>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Otobüs tipi, koltuk düzeni şablonudur. Şablonu değiştirmek yalnızca bundan sonra oluşturulan seferleri etkiler.
+</MudText>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else if (_busTypes.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Henüz otobüs tipiniz yok. Otobüs eklemeden önce bir koltuk düzeni oluşturun.</MudAlert>
+}
+else
+{
+    <MudSimpleTable Outlined="true" Hover="true">
+        <thead>
+            <tr><th>Ad</th><th>Koltuk</th><th>Otobüs</th><th><span class="visually-hidden">İşlemler</span></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var busType in _busTypes)
+            {
+                <tr>
+                    <td>@busType.Name</td>
+                    <td>@busType.SeatCount</td>
+                    <td>@busType.BusCount</td>
+                    <td class="ticket-actions">
+                        <MudButton Href="@($"firma/otobus-tipleri/{busType.Id}")" Size="Size.Small" Variant="Variant.Outlined"
+                                   Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit">Düzenle</MudButton>
+                        <MudTooltip Text="@(busType.BusCount > 0 ? "Otobüslerde kullanılan tip silinemez." : string.Empty)">
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete"
+                                       Disabled="@(busType.BusCount > 0 || _busyId is not null)" OnClick="() => DeleteAsync(busType)">
+                                Sil
+                            </MudButton>
+                        </MudTooltip>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    private List<BusTypeSummaryDto> _busTypes = [];
+    private bool _loading = true;
+    private string? _error;
+    private Guid? _busyId;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _busTypes = (await Api.GetBusTypesAsync()).OrderBy(b => b.Name, StringComparer.Create(Display.Turkish, true)).ToList();
+            _error = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task DeleteAsync(BusTypeSummaryDto busType)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Otobüs tipini sil", $"\"{busType.Name}\" silinecek. Bu işlem geri alınamaz.", yesText: "Sil", cancelText: "Vazgeç");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        _busyId = busType.Id;
+        try
+        {
+            await Api.DeleteBusTypeAsync(busType.Id);
+            Snackbar.Add("Otobüs tipi silindi.", Severity.Success);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Snackbar.Add(ErrorMessages.ForException(exception), Severity.Error);
+        }
+        finally
+        {
+            _busyId = null;
+        }
+
+        await LoadAsync();
+    }
+}

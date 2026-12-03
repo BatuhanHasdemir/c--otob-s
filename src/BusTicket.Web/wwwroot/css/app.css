@@ -198,3 +198,78 @@ h1:focus {
     white-space: nowrap;
     border: 0;
 }
+
+/* ------------------------------------------------------------------ Panels */
+
+.panel-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+/* Bus type editor: empty cells are dashed, paired seats green with a bar towards the neighbour. */
+.seat-edit--empty {
+    border-style: dashed;
+    border-color: #cfd8dc;
+    background: transparent;
+    color: #90a4ae;
+}
+
+.seat-edit--empty:disabled {
+    opacity: 0.4;
+}
+
+.seat-edit--paired {
+    border-color: #2e7d32;
+    background: #e8f5e9;
+    color: #1b5e20;
+}
+
+.seat-edit--link-right {
+    position: relative;
+}
+
+.seat-edit--link-right::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(-0.4rem - 2px);
+    width: 0.4rem;
+    height: 4px;
+    background: #2e7d32;
+    transform: translateY(-50%);
+}
+
+/* Audit list: changes as compact "field: old → new" lines; long seat layouts wrap. */
+.audit-changes {
+    margin: 0;
+    padding-left: 1rem;
+    font-size: 0.85rem;
+}
+
+.audit-changes li {
+    overflow-wrap: anywhere;
+}
+
+.audit-old {
+    color: #b71c1c;
+    text-decoration: line-through;
+}
+
+.audit-new {
+    color: #1b5e20;
+}
+
+.audit-layout summary {
+    cursor: pointer;
+}
+
+.audit-layout code {
+    display: block;
+    font-size: 0.75rem;
+    white-space: normal;
+}
+
+.nowrap {
+    white-space: nowrap;
+}

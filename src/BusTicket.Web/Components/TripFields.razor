@@ -1,0 +1,60 @@
+@* Fields a single trip and a bulk schedule share; used inside the page's EditForm (validation comes from the form). *@
+
+<MudGrid Spacing="2">
+    <MudItem xs="12" sm="6">
+        <MudAutocomplete T="CityDto" Label="Nereden" @bind-Value="Form.Origin" For="@(() => Form.Origin)"
+                         SearchFunc="SearchAsync" ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined"
+                         ResetValueOnEmptyText="true" MaxItems="null" Dense="true" Disabled="Disabled" />
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudAutocomplete T="CityDto" Label="Nereye" @bind-Value="Form.Destination" For="@(() => Form.Destination)"
+                         SearchFunc="SearchAsync" ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined"
+                         ResetValueOnEmptyText="true" MaxItems="null" Dense="true" Disabled="Disabled" />
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudSelect T="Guid?" Label="Otobüs" @bind-Value="Form.BusId" For="@(() => Form.BusId)" Variant="Variant.Outlined"
+                   Disabled="Disabled" ToStringFunc="BusName">
+            @foreach (var bus in Buses)
+            {
+                <MudSelectItem T="Guid?" Value="bus.Id">@BusName(bus.Id)</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudTimePicker Label="Kalkış saati" @bind-Time="Form.DepartureTime" For="@(() => Form.DepartureTime)" AmPm="false"
+                       TimeFormat="HH:mm" Editable="true" Variant="Variant.Outlined" Disabled="Disabled"
+                       HelperText="Türkiye saati" />
+    </MudItem>
+    <MudItem xs="6" sm="3">
+        <MudNumericField T="int" Label="Süre (saat)" @bind-Value="Form.DurationHours" For="@(() => Form.DurationHours)"
+                         Min="0" Max="48" Variant="Variant.Outlined" Disabled="Disabled" />
+    </MudItem>
+    <MudItem xs="6" sm="3">
+        <MudNumericField T="int" Label="Süre (dakika)" @bind-Value="Form.DurationMinutes" For="@(() => Form.DurationMinutes)"
+                         Min="0" Max="59" Step="5" Variant="Variant.Outlined" Disabled="Disabled" />
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudNumericField T="decimal?" Label="Fiyat (TL)" @bind-Value="Form.Price" For="@(() => Form.Price)" Min="0.01m"
+                         Max="100000m" Format="N2" Culture="Display.Turkish" Variant="Variant.Outlined" Disabled="Disabled"
+                         HideSpinButtons="true" />
+    </MudItem>
+</MudGrid>
+
+@code {
+    [Parameter, EditorRequired] public TripFormBase Form { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<CityDto> Cities { get; set; } = [];
+
+    /// <summary>The buses a trip may use: active ones (and the trip's current bus when editing).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<BusDto> Buses { get; set; } = [];
+
+    [Parameter] public bool Disabled { get; set; }
+
+    private Task<IEnumerable<CityDto>> SearchAsync(string? text, CancellationToken cancellationToken) =>
+        Task.FromResult<IEnumerable<CityDto>>(CitySearch.Filter(Cities, text));
+
+    private string? BusName(Guid? id) =>
+        Buses.FirstOrDefault(b => b.Id == id) is { } bus
+            ? $"{bus.PlateNumber} · {bus.BusTypeName} ({bus.SeatCount} koltuk){(bus.IsActive ? string.Empty : " · pasif")}"
+            : null;
+}

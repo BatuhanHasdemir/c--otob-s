@@ -1,0 +1,150 @@
+@page "/firma/seferler/toplu"
+@attribute [Authorize(Roles = JwtClaims.CompanyAdminRole)]
+@inject BusTicketApi Api
+@inject CityCache CityCache
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject TimeProvider Time
+
+<PageTitle>Toplu sefer - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Company" Label="Firma paneli" />
+<MudContainer MaxWidth="MaxWidth.Medium" Class="px-0">
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-2">Toplu sefer</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">
+        Aynı seferi seçtiğiniz günlerde, iki tarih arasında her hafta oluşturur. Seferlerden biri bile otobüsün başka bir
+        seferiyle çakışırsa hiçbiri oluşturulmaz.
+    </MudText>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+    }
+    else
+    {
+        @if (_buses.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-4">
+                Sefer için aktif bir otobüs gerekli. <MudLink Href="firma/otobusler">Otobüs ekleyin</MudLink>.
+            </MudAlert>
+        }
+        <MudPaper Class="pa-6" Elevation="2">
+            <EditForm Model="_form" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <MudStack Spacing="3">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="6">
+                            <MudDatePicker Label="İlk gün" @bind-Date="_form.DateFrom" For="@(() => _form.DateFrom)" MinDate="_today"
+                                           DateFormat="dd.MM.yyyy" Culture="Display.Turkish" FirstDayOfWeek="DayOfWeek.Monday"
+                                           Variant="Variant.Outlined" Disabled="_busy" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudDatePicker Label="Son gün" @bind-Date="_form.DateTo" For="@(() => _form.DateTo)" MinDate="_today"
+                                           DateFormat="dd.MM.yyyy" Culture="Display.Turkish" FirstDayOfWeek="DayOfWeek.Monday"
+                                           Variant="Variant.Outlined" Disabled="_busy"
+                                           HelperText="En fazla 90 günlük aralık" />
+                        </MudItem>
+                    </MudGrid>
+                    <fieldset class="mud-input-control" style="border:0;padding:0;margin:0">
+                        <legend class="mud-typography mud-typography-body2 mb-1">Günler</legend>
+                        <MudStack Row="true" Spacing="0" Wrap="Wrap.Wrap">
+                            @foreach (var day in BulkTripForm.WeekDays)
+                            {
+                                <MudCheckBox T="bool" Value="_form.Days.Contains(day)" ValueChanged="@(on => ToggleDay(day, on))"
+                                             Label="@BulkTripForm.DayName(day)" Color="Color.Primary" Disabled="_busy" Dense="true" />
+                            }
+                        </MudStack>
+                        <ValidationMessage For="@(() => _form.Days)" class="mud-input-helper-text mud-input-error" />
+                    </fieldset>
+                    <TripFields Form="_form" Cities="_cities" Buses="_buses" Disabled="_busy" />
+                    <MudAlert Severity="Severity.Normal" Dense="true" Icon="@Icons.Material.Filled.Info">
+                        @(_form.MatchingDayCount() switch
+                        {
+                            0 => "Seçilen günler tarih aralığına denk gelmiyor.",
+                            var count => $"{count} sefer oluşturulacak.",
+                        })
+                    </MudAlert>
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                    }
+                    <MudStack Row="true" Spacing="2">
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy">
+                            Seferleri oluştur
+                        </MudButton>
+                        <MudButton Href="firma/seferler" Variant="Variant.Text" Disabled="_busy">Vazgeç</MudButton>
+                    </MudStack>
+                </MudStack>
+            </EditForm>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    private readonly BulkTripForm _form = new();
+    private IReadOnlyList<CityDto> _cities = [];
+    private List<BusDto> _buses = [];
+    private DateTime _today;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _loadError;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = Display.TodayInTurkey(Time).ToDateTime(TimeOnly.MinValue);
+        _form.DateFrom = _today.AddDays(1);
+        _form.DateTo = _today.AddDays(30);
+        _form.DepartureTime = new TimeSpan(9, 0, 0);
+        try
+        {
+            var buses = Api.GetBusesAsync();
+            _cities = await CityCache.GetAsync();
+            _buses = (await buses).Where(b => b.IsActive).OrderBy(b => b.PlateNumber, StringComparer.Ordinal).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadError = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ToggleDay(DayOfWeek day, bool on)
+    {
+        if (on)
+        {
+            _form.Days.Add(day);
+        }
+        else
+        {
+            _form.Days.Remove(day);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await Api.CreateTripsBulkAsync(_form.ToRequest());
+            Snackbar.Add($"{result.CreatedCount} sefer oluşturuldu ve satışa açıldı.", Severity.Success);
+            Navigation.NavigateTo("firma/seferler");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

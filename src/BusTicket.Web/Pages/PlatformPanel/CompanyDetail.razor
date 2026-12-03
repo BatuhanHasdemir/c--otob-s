@@ -1,0 +1,276 @@
+@page "/yonetim/firmalar/{CompanyId:guid}"
+@attribute [Authorize(Roles = JwtClaims.PlatformAdminRole)]
+@inject BusTicketApi Api
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>@(_company?.Name ?? "Firma") - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Platform" Label="Yönetim paneli" />
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_error is not null || _company is null)
+{
+    <MudAlert Severity="Severity.Error">@(_error ?? "Firma bulunamadı.")</MudAlert>
+}
+else
+{
+    <div class="d-flex flex-wrap align-center gap-2 mb-4">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@_company.Name</MudText>
+        <MudChip T="string" Variant="Variant.Outlined" Color="@(_company.IsActive ? Color.Success : Color.Default)">
+            @(_company.IsActive ? "Aktif" : "Pasif")
+        </MudChip>
+        <MudSpacer />
+        <MudButton Href="@($"yonetim/kayitlar?kayit=Company&id={_company.Id}")" Variant="Variant.Text" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.History">
+            Firmanın kayıt geçmişi
+        </MudButton>
+    </div>
+
+    <MudGrid Spacing="4">
+        <MudItem xs="12" md="5">
+            <MudPaper Class="pa-4 mb-4" Outlined="true">
+                <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-3">Firma bilgileri</MudText>
+                <EditForm Model="_companyForm" OnValidSubmit="RenameAsync">
+                    <DataAnnotationsValidator />
+                    <MudStack Spacing="3">
+                        <MudTextField T="string" Label="Firma adı" @bind-Value="_companyForm.Name" For="@(() => _companyForm.Name)"
+                                      Variant="Variant.Outlined" Disabled="_busy" />
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Primary" Disabled="_busy">
+                            Adı kaydet
+                        </MudButton>
+                    </MudStack>
+                </EditForm>
+                <MudDivider Class="my-4" />
+                @if (_company.IsActive)
+                {
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        Pasif firmanın seferleri aramada görünmez ve satılmaz; yöneticileri oturum açamaz, açık oturumları yenilenemez ve kısa süre içinde kapanır.
+                        Satılmış biletler geçerli kalır.
+                    </MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Block"
+                               OnClick="() => SetActiveAsync(false)" Disabled="_busy">
+                        Firmayı pasifleştir
+                    </MudButton>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.CheckCircle"
+                               OnClick="() => SetActiveAsync(true)" Disabled="_busy">
+                        Firmayı aktifleştir
+                    </MudButton>
+                }
+            </MudPaper>
+
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-3">Yeni firma yöneticisi</MudText>
+                @if (!_company.IsActive)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">Pasif firmaya yönetici eklenemez.</MudAlert>
+                }
+                else
+                {
+                    <EditForm Model="_adminForm" OnValidSubmit="CreateAdminAsync">
+                        <DataAnnotationsValidator />
+                        <MudStack Spacing="3">
+                            <MudTextField T="string" Label="Ad soyad" @bind-Value="_adminForm.FullName" For="@(() => _adminForm.FullName)"
+                                          Variant="Variant.Outlined" Disabled="_busy" />
+                            <MudTextField T="string" Label="E-posta" @bind-Value="_adminForm.Email" For="@(() => _adminForm.Email)"
+                                          InputType="InputType.Email" Variant="Variant.Outlined" Disabled="_busy" />
+                            <MudTextField T="string" Label="İlk parola" @bind-Value="_adminForm.Password" For="@(() => _adminForm.Password)"
+                                          InputType="InputType.Password" Variant="Variant.Outlined" Disabled="_busy"
+                                          HelperText="@($"En az {ContractLimits.PasswordMinLength} karakter. Yönetici ilk girişten sonra değiştirebilir.")" />
+                            @if (_adminError is not null)
+                            {
+                                <MudAlert Severity="Severity.Error" Dense="true">@_adminError</MudAlert>
+                            }
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy">
+                                Yönetici ekle
+                            </MudButton>
+                        </MudStack>
+                    </EditForm>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="7">
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Firma yöneticileri</MudText>
+            @if (_admins.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info">Bu firmanın yöneticisi yok.</MudAlert>
+            }
+            else
+            {
+                <MudSimpleTable Outlined="true" Dense="true">
+                    <thead>
+                        <tr><th>Ad soyad</th><th>E-posta</th><th>Eklenme</th><th>Durum</th><th><span class="visually-hidden">İşlemler</span></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var admin in _admins)
+                        {
+                            <tr>
+                                <td>@admin.FullName</td>
+                                <td>@admin.Email</td>
+                                <td class="nowrap">@Display.DateAndTime(admin.CreatedAtUtc)</td>
+                                <td>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Color="@(admin.IsActive ? Color.Success : Color.Default)">
+                                        @(admin.IsActive ? "Aktif" : "Pasif")
+                                    </MudChip>
+                                </td>
+                                <td class="ticket-actions">
+                                    @if (admin.IsActive)
+                                    {
+                                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                                                   OnClick="() => SetAdminActiveAsync(admin, false)" Disabled="_busy">
+                                            Pasifleştir
+                                        </MudButton>
+                                    }
+                                    else
+                                    {
+                                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Success"
+                                                   OnClick="() => SetAdminActiveAsync(admin, true)" Disabled="_busy">
+                                            Aktifleştir
+                                        </MudButton>
+                                    }
+                                    <MudIconButton Href="@($"yonetim/kayitlar?kayit=User&id={admin.Id}")" Icon="@Icons.Material.Filled.History"
+                                                   Size="Size.Small" aria-label="Yöneticinin kayıt geçmişi" title="Kayıt geçmişi" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public Guid CompanyId { get; set; }
+
+    private CompanyDto? _company;
+    private List<CompanyAdminDto> _admins = [];
+    private CompanyForm _companyForm = new();
+    private CompanyAdminForm _adminForm = new();
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private string? _adminError;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var admins = Api.GetCompanyAdminsAsync(CompanyId);
+            _company = await Api.GetCompanyAsync(CompanyId);
+            _admins = (await admins).OrderBy(a => a.FullName, StringComparer.Create(Display.Turkish, true)).ToList();
+            _companyForm = new CompanyForm { Name = _company.Name };
+            _error = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task RenameAsync() => UpdateAsync(_companyForm.Name.Trim(), _company!.IsActive, "Firma adı kaydedildi.");
+
+    private async Task SetActiveAsync(bool active)
+    {
+        if (!active)
+        {
+            var confirmed = await Dialogs.ShowMessageBoxAsync(
+                "Firmayı pasifleştir",
+                $"{_company!.Name} pasifleştirilecek. Seferleri satıştan kalkar; yöneticileri oturum açamaz ve açık oturumları kısa süre içinde kapanır.",
+                yesText: "Pasifleştir",
+                cancelText: "Vazgeç");
+            if (confirmed != true)
+            {
+                return;
+            }
+        }
+
+        // The current name is sent as it is stored, so toggling never renames the company by accident.
+        await UpdateAsync(_company!.Name, active, active ? "Firma aktifleştirildi." : "Firma pasifleştirildi.");
+    }
+
+    private async Task UpdateAsync(string name, bool active, string message)
+    {
+        _busy = true;
+        try
+        {
+            _company = await Api.UpdateCompanyAsync(CompanyId, new UpdateCompanyRequest(name, active));
+            _companyForm = new CompanyForm { Name = _company.Name };
+            Snackbar.Add(message, Severity.Success);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Snackbar.Add(ErrorMessages.ForException(exception), Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CreateAdminAsync()
+    {
+        _busy = true;
+        _adminError = null;
+        try
+        {
+            var admin = await Api.CreateCompanyAdminAsync(CompanyId, _adminForm.ToRequest());
+            Snackbar.Add($"{admin.Email} yönetici olarak eklendi.", Severity.Success);
+            _adminForm = new CompanyAdminForm();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _adminError = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SetAdminActiveAsync(CompanyAdminDto admin, bool active)
+    {
+        if (!active)
+        {
+            var confirmed = await Dialogs.ShowMessageBoxAsync(
+                "Yöneticiyi pasifleştir",
+                $"{admin.Email} artık oturum açamayacak; açık oturumları yenilenemez ve kısa süre içinde kapanır.",
+                yesText: "Pasifleştir",
+                cancelText: "Vazgeç");
+            if (confirmed != true)
+            {
+                return;
+            }
+        }
+
+        _busy = true;
+        try
+        {
+            await Api.SetCompanyAdminActiveAsync(CompanyId, admin.Id, active);
+            Snackbar.Add(active ? $"{admin.Email} aktifleştirildi." : $"{admin.Email} pasifleştirildi.", Severity.Success);
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Snackbar.Add(ErrorMessages.ForException(exception), Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

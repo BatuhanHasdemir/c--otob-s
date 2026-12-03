@@ -1,0 +1,223 @@
+@page "/firma/otobusler"
+@attribute [Authorize(Roles = JwtClaims.CompanyAdminRole)]
+@inject BusTicketApi Api
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>Otobüsler - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Company" Label="Firma paneli" />
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Otobüsler</MudText>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else
+{
+    <MudGrid Spacing="4">
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-3">@(_editing is null ? "Yeni otobüs" : $"{_editing.PlateNumber} düzenleniyor")</MudText>
+                @if (_busTypes.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">
+                        Önce bir <MudLink Href="firma/otobus-tipleri/yeni">otobüs tipi</MudLink> oluşturun.
+                    </MudAlert>
+                }
+                else
+                {
+                    <EditForm Model="_form" OnValidSubmit="SaveAsync">
+                        <DataAnnotationsValidator />
+                        <MudStack Spacing="3">
+                            <MudTextField T="string" Label="Plaka" @bind-Value="_form.PlateNumber" For="@(() => _form.PlateNumber)"
+                                          Variant="Variant.Outlined" HelperText="Örnek: 34 ABC 123" Disabled="_busy" />
+                            <MudSelect T="Guid?" Label="Otobüs tipi" @bind-Value="_form.BusTypeId" For="@(() => _form.BusTypeId)"
+                                       Variant="Variant.Outlined" Disabled="_busy"
+                                       ToStringFunc="@(id => _busTypes.FirstOrDefault(b => b.Id == id) is { } b ? $"{b.Name} ({b.SeatCount} koltuk)" : null)">
+                                @foreach (var busType in _busTypes)
+                                {
+                                    <MudSelectItem T="Guid?" Value="busType.Id">@busType.Name (@busType.SeatCount koltuk)</MudSelectItem>
+                                }
+                            </MudSelect>
+                            @if (_editing is not null)
+                            {
+                                <MudSwitch T="bool" @bind-Value="_form.IsActive" Color="Color.Primary" Disabled="_busy"
+                                           Label="@(_form.IsActive ? "Aktif" : "Pasif (yeni sefere atanamaz)")" />
+                                <MudText Typo="Typo.caption">Tip değişikliği yalnızca yeni seferleri etkiler.</MudText>
+                            }
+                            @if (_formError is not null)
+                            {
+                                <MudAlert Severity="Severity.Error" Dense="true">@_formError</MudAlert>
+                            }
+                            <MudStack Row="true" Spacing="2">
+                                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy">
+                                    @(_editing is null ? "Ekle" : "Kaydet")
+                                </MudButton>
+                                @if (_editing is not null)
+                                {
+                                    <MudButton Variant="Variant.Text" OnClick="StartNew" Disabled="_busy">Vazgeç</MudButton>
+                                }
+                            </MudStack>
+                        </MudStack>
+                    </EditForm>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="8">
+            @if (_buses.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info">Henüz otobüsünüz yok.</MudAlert>
+            }
+            else
+            {
+                <MudSimpleTable Outlined="true" Hover="true" Dense="true">
+                    <thead>
+                        <tr><th>Plaka</th><th>Tip</th><th>Koltuk</th><th>Durum</th><th><span class="visually-hidden">İşlemler</span></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var bus in _buses)
+                        {
+                            <tr>
+                                <td class="nowrap"><b>@bus.PlateNumber</b></td>
+                                <td>@bus.BusTypeName</td>
+                                <td>@bus.SeatCount</td>
+                                <td>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Color="@(bus.IsActive ? Color.Success : Color.Default)">
+                                        @(bus.IsActive ? "Aktif" : "Pasif")
+                                    </MudChip>
+                                </td>
+                                <td class="ticket-actions">
+                                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.Edit" OnClick="() => StartEdit(bus)" Disabled="_busy">
+                                        Düzenle
+                                    </MudButton>
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                                               StartIcon="@Icons.Material.Filled.Delete" OnClick="() => DeleteAsync(bus)" Disabled="_busy">
+                                        Sil
+                                    </MudButton>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private List<BusDto> _buses = [];
+    private List<BusTypeSummaryDto> _busTypes = [];
+    private BusForm _form = new();
+    private BusDto? _editing;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private string? _formError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var buses = Api.GetBusesAsync();
+            var busTypes = Api.GetBusTypesAsync();
+            _buses = (await buses).OrderBy(b => b.PlateNumber, StringComparer.Ordinal).ToList();
+            _busTypes = (await busTypes).OrderBy(b => b.Name, StringComparer.Create(Display.Turkish, true)).ToList();
+            _error = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void StartNew()
+    {
+        _editing = null;
+        _form = new BusForm();
+        _formError = null;
+    }
+
+    private void StartEdit(BusDto bus)
+    {
+        _editing = bus;
+        _form = BusForm.FromBus(bus);
+        _formError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _formError = null;
+        try
+        {
+            if (_editing is null)
+            {
+                var created = await Api.CreateBusAsync(_form.ToCreateRequest());
+                Snackbar.Add($"{created.PlateNumber} eklendi.", Severity.Success);
+            }
+            else
+            {
+                var updated = await Api.UpdateBusAsync(_editing.Id, _form.ToUpdateRequest());
+                Snackbar.Add($"{updated.PlateNumber} kaydedildi.", Severity.Success);
+            }
+
+            StartNew();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _formError = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync(BusDto bus)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Otobüsü sil",
+            $"{bus.PlateNumber} silinecek. Seferi olan otobüs silinemez; onu pasifleştirebilirsiniz.",
+            yesText: "Sil",
+            cancelText: "Vazgeç");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await Api.DeleteBusAsync(bus.Id);
+            Snackbar.Add($"{bus.PlateNumber} silindi.", Severity.Success);
+            if (_editing?.Id == bus.Id)
+            {
+                StartNew();
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Snackbar.Add(ErrorMessages.ForException(exception), Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadAsync();
+    }
+}

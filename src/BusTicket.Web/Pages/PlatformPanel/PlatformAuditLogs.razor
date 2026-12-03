@@ -1,0 +1,53 @@
+@page "/yonetim/kayitlar"
+@attribute [Authorize(Roles = JwtClaims.PlatformAdminRole)]
+@inject BusTicketApi Api
+@inject CityCache CityCache
+
+<PageTitle>İşlem kayıtları - BusTicket</PageTitle>
+
+<PanelNav Links="PanelLinks.Platform" Label="Yönetim paneli" />
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-2">İşlem kayıtları</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Tüm firmaların kayıtları ve güvenlik olayları (kilitlenen hesaplar, yeniden kullanılan oturum anahtarları).
+    Kayıtlar değiştirilemez ve silinemez; kişisel bilgi içermez.
+</MudText>
+
+@if (_lookup is not null)
+{
+    <AuditLogList Platform="true" Companies="_companies" Lookup="_lookup" InitialEntity="@Record" InitialEntityId="@RecordId" />
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "kayit")] public string? Record { get; set; }
+
+    [SupplyParameterFromQuery(Name = "id")] public string? RecordId { get; set; }
+
+    private List<CompanyDto> _companies = [];
+    private AuditLookup? _lookup;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cities = new Dictionary<int, string>();
+        var names = new Dictionary<Guid, string>();
+        try
+        {
+            var companies = Api.GetCompaniesAsync();
+            foreach (var city in await CityCache.GetAsync())
+            {
+                cities[city.Id] = city.Name;
+            }
+
+            _companies = (await companies).OrderBy(c => c.Name, StringComparer.Create(Display.Turkish, true)).ToList();
+            foreach (var company in _companies)
+            {
+                names[company.Id] = company.Name;
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // Ids are shown short instead; the list itself reports a failing API.
+        }
+
+        _lookup = new AuditLookup(cities, names);
+    }
+}
