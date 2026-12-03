@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BusTicket.Application.Auth;
 using BusTicket.Contracts.Audit;
+using BusTicket.Domain.Fleet;
 
 namespace BusTicket.Application.Audit;
 
@@ -72,6 +73,20 @@ public static class AuditLogMapping
                 Text(property.Value, "new")))
             .ToList();
     }
+
+    /// <summary>
+    /// Plates are stored compact ("34ABC123"); they are shown as everywhere else in the API ("34 ABC 123").
+    /// </summary>
+    public static IReadOnlyList<AuditChangeDto> ForDisplay(string entityName, IReadOnlyList<AuditChangeDto> changes) =>
+        entityName != AuditNames.Bus
+            ? changes
+            : changes
+                .Select(c => c.Property == nameof(Bus.PlateNumber)
+                    ? c with { OldValue = FormatPlate(c.OldValue), NewValue = FormatPlate(c.NewValue) }
+                    : c)
+                .ToList();
+
+    private static string? FormatPlate(string? plate) => plate is null ? null : PlateNumbers.Format(plate);
 
     private static string? Text(JsonElement change, string name)
     {

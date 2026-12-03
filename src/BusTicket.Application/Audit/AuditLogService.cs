@@ -4,6 +4,7 @@ using BusTicket.Contracts.Audit;
 using BusTicket.Contracts.Common;
 using BusTicket.Domain.Audit;
 using BusTicket.Domain.Common;
+using BusTicket.Domain.Fleet;
 using Microsoft.EntityFrameworkCore;
 
 namespace BusTicket.Application.Audit;
@@ -102,7 +103,7 @@ public sealed class AuditLogService(IApplicationDbContext db, IIdentityService i
                     a.CompanyId is { } id ? companyNames.GetValueOrDefault(id) : null,
                     AuditLogMapping.Actor(a.UserId, a.IpAddress, a.UserId is { } u ? users.GetValueOrDefault(u) : null, viewer),
                     viewer.IsPlatform ? a.IpAddress : null,
-                    AuditLogMapping.ParseChanges(a.ChangesJson));
+                    AuditLogMapping.ForDisplay(a.EntityName, AuditLogMapping.ParseChanges(a.ChangesJson)));
             })
             .ToList();
 
@@ -151,7 +152,7 @@ public sealed class AuditLogService(IApplicationDbContext db, IIdentityService i
                      .Where(b => busIds.Contains(b.Id)).Select(b => new { b.Id, b.PlateNumber })
                      .ToListAsync(cancellationToken))
         {
-            Add(AuditNames.Bus, b.Id, b.PlateNumber);
+            Add(AuditNames.Bus, b.Id, PlateNumbers.Format(b.PlateNumber));
         }
 
         var tripIds = IdsOf(page, AuditNames.Trip);

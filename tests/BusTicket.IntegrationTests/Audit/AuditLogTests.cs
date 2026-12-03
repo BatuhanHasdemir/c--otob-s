@@ -59,6 +59,10 @@ public sealed class AuditLogTests(BusTicketApiFactory factory) : IClassFixture<B
         var busRecords = page.Items.Where(a => a.Entity == AuditNames.Bus).OrderBy(a => a.Id).ToList();
         Assert.Equal([AuditNames.Created, AuditNames.Updated], busRecords.Select(a => a.Action));
         Assert.Equal(new AuditChangeDto("IsActive", "true", "false"), Assert.Single(busRecords[1].Changes));
+
+        // Plates read as everywhere else in the API ("34 ABC 123"), although they are stored compact.
+        Assert.All(busRecords, a => Assert.Equal(fleet.Bus.PlateNumber, a.EntityLabel));
+        Assert.Equal(fleet.Bus.PlateNumber, busRecords[0].Change("PlateNumber").NewValue);
     }
 
     [Fact]

@@ -136,6 +136,17 @@ public sealed class AuditLogMappingTests
     }
 
     [Fact]
+    public void Bus_plates_are_shown_formatted_and_other_values_as_stored()
+    {
+        IReadOnlyList<AuditChangeDto> changes = [new("PlateNumber", "34ABC123", "06DGR241"), new("IsActive", "true", "false")];
+
+        Assert.Equal(
+            [new AuditChangeDto("PlateNumber", "34 ABC 123", "06 DGR 241"), new AuditChangeDto("IsActive", "true", "false")],
+            AuditLogMapping.ForDisplay("Bus", changes));
+        Assert.Same(changes, AuditLogMapping.ForDisplay("Company", changes));
+    }
+
+    [Fact]
     public void Entity_ids_are_matched_in_their_stored_form()
     {
         var id = Guid.NewGuid();
