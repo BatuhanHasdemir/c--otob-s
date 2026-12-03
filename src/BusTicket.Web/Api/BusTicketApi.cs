@@ -11,7 +11,7 @@ namespace BusTicket.Web.Api;
 /// Typed access to the API. The HttpClient runs through <see cref="Auth.AuthMessageHandler"/>, which adds the
 /// access token and transparently refreshes it once on a 401. Failures surface as <see cref="ApiException"/>.
 /// </summary>
-public sealed class BusTicketApi(HttpClient http)
+public sealed partial class BusTicketApi(HttpClient http)
 {
     public const string IdempotencyKeyHeader = "Idempotency-Key";
 
@@ -93,5 +93,37 @@ public sealed class BusTicketApi(HttpClient http)
         using var response = await http.GetAsync(url, cancellationToken);
         await EnsureSuccessAsync(response);
         return (await response.Content.ReadFromJsonAsync<T>(ApiJson.Options, cancellationToken))!;
+    }
+
+    /// <summary>A request with an optional JSON body whose answer is read as <typeparamref name="T"/>.</summary>
+    private async Task<T> SendAsync<T>(HttpMethod method, string url, object? body, CancellationToken cancellationToken)
+    {
+        using var response = await SendRawAsync(method, url, body, cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<T>(ApiJson.Options, cancellationToken))!;
+    }
+
+    /// <summary>A request whose success has no body (204).</summary>
+    private async Task SendAsync(HttpMethod method, string url, CancellationToken cancellationToken)
+    {
+        using var response = await SendRawAsync(method, url, body: null, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string url, object? body, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(method, url)
+        {
+            Content = body is null ? null : JsonContent.Create(body, body.GetType(), options: ApiJson.Options),
+        };
+        var response = await http.SendAsync(message, cancellationToken);
+        try
+        {
+            await EnsureSuccessAsync(response);
+            return response;
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
     }
 }
