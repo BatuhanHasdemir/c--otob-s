@@ -75,19 +75,8 @@
         _destination = _cities.FirstOrDefault(c => c.Id == DestinationCityId);
     }
 
-    private Task<IEnumerable<CityDto>> SearchAsync(string? text, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return Task.FromResult<IEnumerable<CityDto>>(_cities);
-        }
-
-        var key = Display.Fold(text);
-        return Task.FromResult<IEnumerable<CityDto>>(_cities
-            .Where(c => Display.Fold(c.Name).Contains(key, StringComparison.Ordinal))
-            .OrderBy(c => Display.Fold(c.Name).StartsWith(key, StringComparison.Ordinal) ? 0 : 1)
-            .ToList());
-    }
+    private Task<IEnumerable<CityDto>> SearchAsync(string? text, CancellationToken cancellationToken) =>
+        Task.FromResult<IEnumerable<CityDto>>(CitySearch.Filter(_cities, text));
 
     private void Swap() => (_origin, _destination) = (_destination, _origin);
 

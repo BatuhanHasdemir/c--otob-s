@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Unit tests for the Blazor client's logic (session, handler, purchase helpers, formatting). No browser. -->
+  <!-- Unit tests for the Blazor client's logic (session, handler, purchase, panels, formatting). No browser. -->
   <PropertyGroup>
     <RootNamespace>BusTicket.Web.Tests</RootNamespace>
     <OutputType>Exe</OutputType>
@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BusTicket.Web\BusTicket.Web.csproj" />
+    <!-- Only to check that the seat editor builds layouts the server's validator accepts (SeatLayout.Validate). -->
+    <ProjectReference Include="..\..\src\BusTicket.Domain\BusTicket.Domain.csproj" />
   </ItemGroup>
 
 </Project>
