@@ -12,9 +12,10 @@ Belgeler:
 - [`docs/architecture.md`](docs/architecture.md): katmanlar ve nedenleri
 - [`docs/domain-model.md`](docs/domain-model.md): ER diyagramı
 - [`docs/demo.md`](docs/demo.md): arayüzün manuel demo senaryosu
+- [`docs/known-issues.md`](docs/known-issues.md): bilinen eksikler ve sınırlamalar
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştiriliyor. Tamamlanan fazlar: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**.
+> Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**.
 
 ## Gereksinimler
 
@@ -41,7 +42,7 @@ Tüm komutlar depo kök klasöründe çalıştırılır.
    dotnet tool restore
    ```
 
-3. Sırları ayarlayın: JWT imza anahtarı ve ilk PlatformAdmin hesabı. Ayrıntılar aşağıdaki [Sırlar](#sırlar-user-secrets) bölümünde. **İmza anahtarı olmadan API açılmaz.**
+3. Sırları ayarlayın: JWT imza anahtarı, ilk PlatformAdmin hesabı ve demo hesaplarının parolası. Ayrıntılar aşağıdaki [Sırlar](#sırlar-user-secrets) bölümünde. **İmza anahtarı olmadan API açılmaz.**
 
 4. Derleyin. Derleme uyarısız olmalıdır, çünkü her uyarı derlemeyi kırar:
 
@@ -85,16 +86,24 @@ dotnet run --project src/BusTicket.Web --launch-profile http
 
 ### Demo verisi
 
-Boş bir veritabanına örnek firma, filo ve seferleri API üzerinden yükler (API çalışırken, üçüncü bir pencerede). Parolaları gizli olarak sorar, hiçbir yere yazmaz:
+API, Development ortamında açılırken boş veritabanına demo verisini kendisi yükler. Bunun için user-secrets'ta `Seed:Demo:Password` tanımlı olmalıdır (bkz. [Sırlar](#sırlar-user-secrets)). Bütün demo hesapları bu parolayı kullanır.
 
-```powershell
-.\scripts\demo-data.ps1 -AdminEmail admin@ornek.com
-```
+- **Ne zaman yüklenir:** Yalnızca Development ortamında, `Seed:Demo:Enabled` açıkken (`appsettings.Development.json` içinde açıktır) ve veritabanında hiç firma ve demo hesabı yokken, bir kez. Parola tanımlı değilse API logda bir uyarı yazar ve demo verisini atlar.
+- **Nasıl yüklenir:** Veri, API'nin kullandığı domain kurallarıyla üretilir ve tek bir transaction'da yazılır. Yarıda kalırsa hiçbir şey yazılmaz. Bir HTTP isteği olmadığı için işlem kayıtlarında yapan "Sistem" görünür.
+- **Demo verisini yeniden yüklemek için:** API'yi durdurun, [veritabanını silin](#veritabanı) ve API'yi yeniden başlatın. Tarihler yükleme anına göre hesaplanır.
 
-- `-AdminEmail`: user-secrets'taki `Seed:PlatformAdmin:Email` değeri.
-- Oluşturulanlar: "Anadolu Ekspres" firması, firma yöneticisi `firma.yonetici@example.com`, 2+1 düzende 30 koltuklu iki otobüs, yarından itibaren 14 gün boyunca Ankara ⇄ İstanbul seferleri, yarınki ilk seferde 3 dolu koltuk.
-- http profiliyle çalışıyorsanız `-ApiUrl http://localhost:5080` ekleyin.
-- Betik boş veritabanı içindir. İkinci kez çalıştırılırsa firma zaten var olduğu için durur.
+| Firma | Firma yöneticisi | Otobüs tipleri ve otobüsler | Her gün çalışan seferler (yarından itibaren 14 gün) |
+|---|---|---|---|
+| Anadolu Ekspres | `firma.yonetici@example.com` | 2+1 Suit (30 koltuk): 06 ABC 101, 06 ABC 102 | Ankara → İstanbul 08:30 (₺650) ve 23:00 (₺590), İstanbul → Ankara 16:00 (₺650) |
+| Ege Yıldızı Turizm | `ege.yonetici@example.com` | 2+2 Standart (40 koltuk): 35 EGE 201, 35 EGE 202 | İzmir → İstanbul 09:30 ve İstanbul → İzmir 22:00 (₺720), İzmir → Ankara 10:00 ve Ankara → İzmir 22:30 (₺680) |
+| Karadeniz Hatları | `karadeniz.yonetici@example.com` | 2+1 Konfor (39 koltuk): 61 KRD 301, 61 KRD 302. 2+2 Ekonomi (44 koltuk): 06 KRD 303 | Ankara → Trabzon 21:00 ve Trabzon → Ankara 20:00 (₺850), Ankara → İstanbul 12:00 (₺540) |
+
+| Yolcu hesabı | Biletleri |
+|---|---|
+| `yolcu@example.com` (Demo Yolcu) | 3 gün sonraki İzmir → İstanbul seferinde 5 ve 6 (kadın), 5 gün sonraki Ankara → Trabzon seferinde 1 (erkek) |
+| `doluluk.yolcusu@example.com` | Yarınki 08:30 Ankara → İstanbul seferinde 2 (kadın), 6 ve 7 (erkek). Koltuk haritasında yan koltuk kuralını göstermek içindir |
+
+PlatformAdmin hesabı demo verisinin parçası değildir, `Seed:PlatformAdmin:*` ayarlarından oluşturulur. Firma adları uydurmadır, e-posta adresleri örnekler için ayrılmış `example.com` alanındadır.
 
 Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
@@ -118,6 +127,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
 - Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
+- Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Üst çubuktaki düğmelerde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder.
 
 ## Veritabanı
 
@@ -160,6 +170,7 @@ JWT imza anahtarı ve ilk `PlatformAdmin` parolası gibi sırlar **repoya yazıl
 | `Jwt:SigningKey` | Evet | En az 32 baytlık rastgele değer. Yoksa API açılmaz. |
 | `Seed:PlatformAdmin:Email` | Önerilir | İlk PlatformAdmin hesabının e-postası |
 | `Seed:PlatformAdmin:Password` | Önerilir | İlk PlatformAdmin parolası, en az 10 karakter |
+| `Seed:Demo:Password` | Demo için | Development'ta yüklenen bütün demo hesaplarının parolası, en az 10 karakter. Yoksa demo verisi yüklenmez |
 
 **1. JWT imza anahtarı.** Rastgele bir anahtar üretip kaydeder, anahtarı ekrana yazmaz:
 
@@ -177,6 +188,12 @@ Parolayı komut geçmişine düşmemesi için ekrandan okutarak kaydedin:
 
 ```powershell
 $p = Read-Host "PlatformAdmin parolası"; dotnet user-secrets set "Seed:PlatformAdmin:Password" $p --project src/BusTicket.Api; Remove-Variable p
+```
+
+**3. Demo hesaplarının parolası.** Firma yöneticileri ve örnek yolcular bu parolayla giriş yapar. Bu ayar veritabanı boşken API ilk açıldığında kullanılır. Sonradan değiştirmek, var olan demo hesaplarının parolasını değiştirmez.
+
+```powershell
+$p = Read-Host "Demo hesaplarının parolası"; dotnet user-secrets set "Seed:Demo:Password" $p --project src/BusTicket.Api; Remove-Variable p
 ```
 
 Kayıtlı sırların anahtarlarını görmek için aşağıdaki komutu kullanın. Dikkat: değerleri de ekrana yazar.
@@ -326,14 +343,12 @@ src/
   BusTicket.Domain          entity'ler, enum'lar, saf iş kuralları (paket bağımlılığı yok)
   BusTicket.Contracts       HTTP sözleşmesi: istek/cevap DTO'ları, hata kodları, sınırlar (API ve Web ortak kullanır)
   BusTicket.Application     use-case servisleri, arayüzler, hata modeli
-  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), PDF bilet, audit interceptor
+  BusTicket.Infrastructure  EF Core + SQLite, Identity, JWT, sahte ödeme, süpürücü (arka plan işi), PDF bilet, audit interceptor, demo verisi
   BusTicket.Api             controller'lar, yetki policy'leri, hata yönetimi, rate limit, CORS, Swagger, health
   BusTicket.Web             Blazor WebAssembly (standalone, MudBlazor): oturum, API istemcisi, yolcu sayfaları, firma ve platform panelleri
 tests/
   BusTicket.UnitTests
   BusTicket.IntegrationTests
   BusTicket.Web.Tests
-scripts/
-  demo-data.ps1             demo verisini API üzerinden yükler
-docs/                       mimari, domain modeli, demo senaryosu, faz raporları
+docs/                       mimari, domain modeli, demo senaryosu, bilinen eksikler, faz raporları
 ```

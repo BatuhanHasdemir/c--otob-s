@@ -1,0 +1,45 @@
+# Bilinen eksikler ve sınırlamalar
+
+Bu liste, faz raporlarında not edilen ve proje sonunda hâlâ geçerli olan eksiklerin toplamıdır. Her madde neden böyle olduğunu ve gerekirse ne yapılabileceğini söyler. Faz raporlarında yazıp sonradan kapatılanlar bu listede yoktur. Örneğin sekmeler arası tek token yenileme (Faz 5), Swagger'da yetkilendirme (Faz 2), toplu seferde çakışan günlerin gösterilmesi ve dar ekran tabloları (Faz 8) artık var.
+
+## Oturum ve güvenlik
+
+- **Access token iptal edilemez.** Parola değişince ya da çıkış yapılınca refresh token'lar hemen iptal edilir. Elde kalan access token ise süresi dolana kadar, en fazla 15 dakika geçerlidir. JWT durumsuz olduğu için bu bilinçli bir ödündür (Faz 1). Firma yöneticisi için istisna var: `CompanyAdmin` politikası her istekte yöneticinin ve firmanın aktif olduğuna bakar, pasifleştirme hemen etkili olur.
+- **Eski refresh token kayıtları silinmez.** Süresi dolmuş ve iptal edilmiş kayıtlar tabloda birikir. Temizleyen bir iş yok. Süpürücüye günlük bir silme adımı eklenebilir.
+- **Sekmeler arası çıkış eşitlenmez.** Bir sekmede çıkış yapılınca öbür sekme, bellekteki access token'ın süresi dolana kadar açık görünür. Sonraki yenileme denemesinde oturum kapanır. Tarayıcının `storage` olayı dinlenerek eşitlenebilir (Faz 5).
+- **Proxy arkasında rate limit.** Giriş uçlarındaki sınır istemcinin IP adresine göredir. Ters proxy arkasında çalışılacaksa `ForwardedHeaders` ayarı gerekir. Dağıtım kapsam dışı (Faz 1).
+- **Demo hesaplarının parolası ortaktır.** Development'taki demo verisinin bütün hesapları `Seed:Demo:Password` ile açılır. Bu yalnızca yerel geliştirme içindir. Demo verisi Development dışında hiç yüklenmez (Faz 8).
+
+## Ödeme ve iade
+
+- **Ödeme alındıktan sonra süreç çökerse.** Sağlayıcı parayı çekip uygulama sonucu kaydetmeden çökerse `Payment` kaydı oluşmaz. Süpürücü rezervasyonu kapatır ama iade başlatmaz. Gerçek bir sağlayıcıda çözüm, rezervasyon kimliğiyle mutabakattır (`ChargeRequest.BookingId` bunun için hazır). Simülatörde gerçek para olmadığı için kapsam dışı bırakıldı (Faz 4).
+- **Bekleyen iade taranmaz.** İptal kaydedildikten sonra ve sağlayıcı çağrılmadan önce süreç çökerse iade `Pending` kalır. İşlem kayıtlarında "İşleniyor" görünür. Bu iadeleri yeniden deneyen bir iş yok (Faz 6).
+- **Başarısız iade yeniden denenmez.** PLAN §5.3 gereği elle yeniden deneme kapsam dışıdır. İade `Failed` olarak kalır, loga ve işlem kayıtlarına yazılır. Simülatörde iade her zaman başarılıdır.
+- **Yolcuya bildirim gitmez.** Firma seferi iptal ettiğinde yolcu bunu Biletlerim'de görür. E-posta ve SMS kapsam dışı (PLAN §14).
+
+## Veri ve veritabanı
+
+- **Migration'larda `PRAGMA foreign_keys = 0` uyarısı.** Yeni bir veritabanı kurulurken API logunda iki kez görünür. SQLite yabancı anahtar eklemek için bazı tabloları yeniden kurar ve bu adım transaction dışında çalışır. Veri korunur (`MigrationUpgradeTests`). Süreç tam bu sırada çökerse en kolay çözüm geliştirme veritabanını silmektir (Faz 2, Faz 4).
+- **İşlem kayıtlarının tetikleyicileri.** Kayıtları ham SQL'e karşı koruyan tetikleyiciler bir migration'da tanımlı. İleride `AuditLogs` tablosunu yeniden kuran bir migration yazılırsa tetikleyiciler o migration'a elle eklenmelidir (Faz 7).
+- **İşlem kayıtları için saklama süresi yok.** Kayıtlar silinemediği için tablo büyür. Arşivleme kapsam dışı (Faz 7).
+- **Tek sunucu varsayımı.** SQLite ve süpürücü tek bir uygulama örneği için tasarlandı. Birden çok örnekte süpürücü her örnekte çalışır, SQLite da tek yazıcıya izin verir (Faz 4).
+- **Saat dilimi verisi.** "Europe/Istanbul" işletim sisteminin saat dilimi verisinden okunur. Bu veri olmayan bir ortamda, örneğin ICU'suz küçük bir Linux imajında, uygulama açılmaz. Windows'ta ve standart .NET imajlarında sorun yoktur (Faz 3).
+- **Demo verisinin tarihleri sabittir.** Demo verisi yüklendiği güne göre yarından itibaren 14 günü kapsar. İki hafta sonra seferler biter. Yenilemek için veritabanı silinip API yeniden başlatılır (Faz 8).
+
+## Arayüz
+
+- **Girişe yönlendirmede koltuk seçimi kaybolur.** Oturum açmamış kullanıcı koltuk seçemez. Girişten sonra sefer sayfasına geri döner ve seçimi yeniden yapar (Faz 5).
+- **Platform kayıtlarında otobüslerin kısa kimliği.** Platform yöneticisinin firmaların otobüslerini listeleyen bir ucu yok. Bu yüzden onun kayıt ekranında sefer kaydındaki otobüs plaka yerine kısa kimlikle (`#1a2b3c4d`) görünür. Firma yöneticisi kendi kayıtlarında plakayı görür (Faz 7).
+- **Dar ekranda tablo başlıkları.** 600 pikselden dar ekranda tablolar kart görünümüne geçer. Tarayıcılar bu durumda tablo yapısını erişilebilirlik ağacından çıkarır. Ekran okuyucu her değerin başlığını hücrenin `data-label` metninden okur, sütun başlığı ilişkisinden değil (Faz 8).
+- **Framework dosyaları parmak izsiz yayınlanır.** CSP satır içi betiğe izin vermediği için Blazor dosyaları adında sürüm taşımaz. Tarayıcı yeni sürümü önbellek doğrulamasıyla anlar (Faz 5).
+- **Blazor bileşenleri için otomatik test yok.** PLAN §11 gereği. Bileşen dışındaki mantık `BusTicket.Web.Tests` ile test edilir, arayüz [`demo.md`](demo.md) ile elle denenir.
+
+## Geliştirme ortamı
+
+- **`http` profilinde HTTPS uyarısı.** API `http` profiliyle çalışınca logda "Failed to determine the https port for redirect" uyarısı görünür. Bu beklenen bir durumdur (Faz 0).
+- **Geliştirme sertifikası.** `https` profili için `dotnet dev-certs https --trust` bir kez çalıştırılmalıdır. Tarayıcı doğrulamaları bu projede `http` profiliyle yapıldı, sertifikaya kullanıcı adına güvenilmedi.
+- **Tek seferlik kırmızı test.** Faz 5'in sonunda bir koşuda bir entegrasyon testi bir kez başarısız oldu, adı kaydedilemedi. Sonraki fazların bütün tam koşuları yeşil kaldı. Tekrar görülürse adıyla birlikte incelenmelidir.
+
+## Kapsam dışı (PLAN §14)
+
+Ara duraklı güzergâh, koltuk geçici tutma (hold), doluluk ve ciro raporları, gerçek ödeme, e-posta ve SMS bildirimi, e-posta doğrulaması, bilet doğrulama ve QR tarama ucu, TC kimlik numarası, çoklu dil, mobil istemci.

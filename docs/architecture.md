@@ -94,6 +94,10 @@ Bütün hata cevapları RFC 9457 `ProblemDetails` biçimindedir ve sabit, İngil
   - WAL journal modu başlangıçta bir kez ayarlanır (`DatabaseInitializer`). Bu ayar dosyada kalıcıdır ve okuyucuların yazıcıyı engellemesini önler.
   - Her bağlantıda `busy_timeout = 5000 ms` uygulanır (`SqlitePragmaInterceptor`). SQLite aynı anda tek yazıcıya izin verir, bu ayar sayesinde yarışı kaybeden yazıcı hemen "database is locked" almak yerine kilidi bekler.
 - **Migration'lar** `Infrastructure/Persistence/Migrations` altındadır ve API açılışında otomatik uygulanır.
+- **Açılış sırası** (`InitializeDatabaseAsync`): `DatabaseInitializer` (WAL, migration'lar) → `IdentitySeeder` (roller, ilk PlatformAdmin) → `DemoDataSeeder`.
+  - Demo verisi yalnızca Development ortamında, `Seed:Demo:Enabled` açıkken, `Seed:Demo:Password` tanımlıyken ve veritabanında firma ya da demo hesabı yokken yüklenir.
+  - Veri `DemoCatalog` içinde domain fabrikalarıyla (`Company.Create`, `BusType.Create`, `Trip.Schedule`, `Booking.Start`/`Confirm` ...) üretilir. Böylece API'nin kurallarına uymayan demo verisi oluşamaz.
+  - Hepsi tek transaction'da yazılır. HTTP isteği olmadığı için audit kayıtlarında yapan "Sistem" görünür.
 
 ## Kimlik doğrulama ve yetki
 
@@ -314,6 +318,8 @@ flowchart LR
   - `401` alan istek için token bir kez yenilenir ve istek aynı gövde ve başlıklarla (`Idempotency-Key` dahil) bir kez tekrar gönderilir.
 - **Yetki:** `JwtAuthenticationStateProvider` JWT yükünü imza doğrulamadan okur (rol, ad, firma). Bu yalnızca menüyü ve yönlendirmeyi belirler, asıl kontrol sunucudadır.
 - **Satın alma:** `PurchaseAttempt` Idempotency-Key'i yönetir. Sonuç belirsizse (ağ hatası, zaman aşımı, `5xx`, `409 request_in_progress`) tekrar deneme aynı anahtarla gider ve sunucu ilk sonucu döner. Kesin cevaptan sonra ya da istek değişince yeni anahtar üretilir.
+- **Dar ekran:** 600 pikselin altında `stack-on-mobile` sınıflı tablolar her satırı bir kart olarak gösterir. Başlıklar hücrelerin `data-label` özelliğinden CSS ile yazılır. Üst çubuk düğmelerinde yalnızca simge görünür, metin erişilebilir ad olarak kalır. Bu yalnızca CSS'tir (`wwwroot/css/app.css`), bileşen mantığı değişmez.
+- **Hata metni:** `ErrorMessages` sabit hata kodunu Türkçe metne çevirir. Cevaptaki `seatNumbers` ("Koltuk: 3, 5") ve `conflictingDates`/`pastDates` ("Tarih: …", en çok 10 gün) metnin sonuna eklenir.
 - **Kültür ve zaman:** Varsayılan kültür `tr-TR`. API'den gelen UTC zamanlar Europe/Istanbul saatine çevrilerek gösterilir, para ₺ ile biçimlenir.
 - **Bilet indirme:** PDF, token gerektirdiği için doğrudan bağlantıyla açılamaz. `BusTicketApi` dosyayı `fetch` ile alır, `wwwroot/js/download.js` onu blob adresine koyup geçici bir `<a download>` ile kaydettirir. Bağlantıya tıklamak `connect-src` kuralına tabi olmadığı için CSP gevşetilmedi.
 - **CSP:** `index.html` içinde `script-src 'self' 'wasm-unsafe-eval'`, `connect-src` yalnızca API adresleri, `object-src 'none'`, `frame-src 'none'`. CSP satır içi betiği engellediği için şablondaki import map kaldırıldı ve framework dosyaları parmak izsiz yayınlanır (`WasmFingerprintAssets=false`).
@@ -327,5 +333,6 @@ flowchart LR
   - `WebApplicationFactory<Program>` ile gerçek HTTP hattı kullanılır.
   - Her test sınıfı geçici klasörde kendi SQLite **dosyasını** kullanır (`TempSqliteDatabase`).
   - In-memory SQLite kullanılmaz: in-memory veritabanı tek bağlantı üzerinde yaşadığı için kilitlenme ve yarış durumlarını gizler.
+  - Testler `Testing` ortamında çalışır, demo verisi yüklenmez. Demo verisinin testi (`DemoSeedApiFactory`) API'yi bilerek `Development` ortamında açar.
 - **Web testleri** (`BusTicket.Web.Tests`): Oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF kuralları, koltuk düzeni editörü, sefer formları, işlem kayıtlarının metni, hata eşleme ve biçimlendirme tarayıcı olmadan test edilir. Editörün ürettiği düzenler, sunucunun kullandığı `SeatLayout` doğrulamasından geçirilir. Tarayıcıya ve sunucuya bağlı parçalar (`ISessionStorage`, `IAuthApi`, `TimeProvider`) test sahteleriyle değiştirilir. Blazor bileşenleri için otomatik test yoktur, arayüz `docs/demo.md` senaryosuyla elle denenir.
 - **Test çalıştırıcı:** xUnit v3 ve Microsoft.Testing.Platform (`global.json` içindeki `test.runner` ayarı).

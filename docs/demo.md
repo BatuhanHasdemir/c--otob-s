@@ -7,11 +7,11 @@ Bu senaryo Blazor arayüzünü uçtan uca gösterir:
 
 Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
 
-Senaryo yaklaşık 35 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü sonraki adımlar önceki adımların verisini kullanır.
+Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü sonraki adımlar önceki adımların verisini kullanır.
 
 ## Hazırlık
 
-1. [README](../README.md#ilk-kurulum) içindeki ilk kurulumu yapın: geliştirme sertifikası, `Jwt:SigningKey` ve `Seed:PlatformAdmin:*` sırları.
+1. [README](../README.md#ilk-kurulum) içindeki ilk kurulumu yapın: geliştirme sertifikası, `Jwt:SigningKey`, `Seed:PlatformAdmin:*` ve `Seed:Demo:Password` sırları. Aşağıda "demo parolası" dediğimiz, `Seed:Demo:Password` değeridir.
 2. Boş bir veritabanıyla başlayın. API kapalıyken:
 
    ```powershell
@@ -28,25 +28,22 @@ Senaryo yaklaşık 35 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
    dotnet run --project src/BusTicket.Web
    ```
 
-4. Üçüncü bir pencerede demo verisini yükleyin. Betik PlatformAdmin parolasını ve oluşturacağı firma yöneticisinin parolasını gizli olarak sorar:
+   - Beklenen: API penceresinde `Demo data loaded: 3 companies, 140 trips, 5 accounts, 3 bookings` satırı görünür. API, Development ortamında boş veritabanına demo verisini kendisi yükler. `Seed:Demo:Password is not configured` uyarısı görürseniz parola tanımlı değildir. Parolayı tanımlayıp 2. adımdan tekrar başlayın.
 
-   ```powershell
-   .\scripts\demo-data.ps1 -AdminEmail admin@ornek.com
-   ```
-
-   `-AdminEmail` olarak user-secrets'a yazdığınız `Seed:PlatformAdmin:Email` değerini verin. Betik bittiğinde örnek aramanın tarihini yazar (yarının tarihi). Betik şunları API üzerinden oluşturur:
+   Senaryonun kullandığı veri (bütün demo verisi [README](../README.md#demo-verisi) içinde):
 
    | Veri | Değer |
    |---|---|
    | Firma | Anadolu Ekspres |
-   | Firma yöneticisi | `firma.yonetici@example.com` (parolayı siz verdiniz) |
+   | Firma yöneticisi | `firma.yonetici@example.com`, demo parolası |
    | Otobüs tipi | 2+1 Suit, 30 koltuk. Her sırada solda tekli koltuk, sağda ikili koltuk (2-3, 5-6, 8-9 ...) |
-   | Seferler | Yarından itibaren 14 gün: Ankara → İstanbul 08:30 (₺650) ve 23:00 (₺590), İstanbul → Ankara 16:00 (₺650) |
+   | Seferler | Yarından itibaren 14 gün: Ankara → İstanbul 08:30 (₺650) ve 23:00 (₺590), İstanbul → Ankara 16:00 (₺650). Aynı güzergâhta Karadeniz Hatları'nın 12:00 seferi (₺540, 2+2 düzen) |
    | Dolu koltuklar | Yarınki 08:30 Ankara → İstanbul seferinde 2 (kadın), 6 ve 7 (erkek) |
+   | Hazır yolcu | `yolcu@example.com`, demo parolası. İki onaylı rezervasyonu vardır. Senaryo kendi yolcu hesabınızı açarak ilerler, bu hesap hızlı bir göz atma içindir |
 
-5. Tarayıcıda https://localhost:7090 adresini açın. Aşağıda "yarın" dediğimiz gün, betiğin yazdığı tarihtir.
+4. Tarayıcıda https://localhost:7090 adresini açın. Aşağıda "yarın" dediğimiz gün, API'yi başlattığınız günün ertesi günüdür.
 
-> **Geliştirme sertifikasına güvenmeden denemek için:** API'yi `dotnet run --project src/BusTicket.Api --launch-profile http`, Web'i `dotnet run --project src/BusTicket.Web --launch-profile http` ile başlatın ve http://localhost:5090 adresini açın. Betiğe `-ApiUrl http://localhost:5080` verin. Web, düz http sayfasında API'nin http adresini (`Api:HttpBaseUrl`) kullanır.
+> **Geliştirme sertifikasına güvenmeden denemek için:** API'yi `dotnet run --project src/BusTicket.Api --launch-profile http`, Web'i `dotnet run --project src/BusTicket.Web --launch-profile http` ile başlatın ve http://localhost:5090 adresini açın. Web, düz http sayfasında API'nin http adresini (`Api:HttpBaseUrl`) kullanır.
 
 ## 1. Sefer arama
 
@@ -55,9 +52,10 @@ Senaryo yaklaşık 35 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 2. **Tarih** alanından yarını seçin.
    - Beklenen: Takvim Türkçedir, hafta pazartesi başlar, geçmiş günler seçilemez.
 3. **Sefer ara**'ya tıklayın.
-   - Beklenen: Başlık "Ankara - İstanbul, <tarih> seferleri". İki sefer listelenir:
-     - 08:30 - 14:00, "5 sa 30 dk", **27 / 30 boş koltuk**, ₺650,00
-     - 23:00 - 04:30, "5 sa 30 dk (+1 gün)", 30 / 30 boş koltuk, ₺590,00
+   - Beklenen: Başlık "Ankara - İstanbul, <tarih> seferleri". İki firmanın üç seferi kalkış saatine göre listelenir:
+     - Anadolu Ekspres, 08:30 - 14:00, "5 sa 30 dk", **27 / 30 boş koltuk**, ₺650,00
+     - Karadeniz Hatları, 12:00 - 17:30, "5 sa 30 dk", 44 / 44 boş koltuk, ₺540,00
+     - Anadolu Ekspres, 23:00 - 04:30, "5 sa 30 dk (+1 gün)", 30 / 30 boş koltuk, ₺590,00
    - Saatler İstanbul saatidir. API UTC döner, arayüz çevirir.
 4. Kalkış ve varışı aynı şehir yapıp aramayı deneyin.
    - Beklenen: "Kalkış ve varış şehri aynı olamaz."
@@ -156,7 +154,7 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 
 ## 10. Yolcu olmayan hesap
 
-1. Çıkış yapın ve `firma.yonetici@example.com` ile giriş yapın.
+1. Çıkış yapın ve `firma.yonetici@example.com` ile demo parolasıyla giriş yapın.
    - Beklenen: Menüde **Biletlerim** yoktur. `/biletlerim` adresinde "Bu sayfa yolcu hesapları içindir." yazar. Sefer sayfasında "Bilet satın almak için yolcu hesabıyla giriş yapmalısınız." görünür.
    - Bunlar yalnızca arayüz kolaylığıdır. API aynı istekleri `403` ile reddeder.
 
@@ -171,14 +169,14 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 3. **İptal et**'e tıklayın.
    - Beklenen: "Ankara → İstanbul, <yarın> 08:30 seferi iptal edilecek. Satılmış 6 biletin tamamı iptal edilir ve ücretleri tam olarak iade edilir. Bu işlem geri alınamaz."
 4. **Seferi iptal et**'e basın.
-   - Beklenen: "Sefer iptal edildi. 6 bilet iptal edildi, ₺3.900,00 iade edildi." 6 bilet şunlardır: demo betiğinin 3 bileti, sizin koltuk 5'iniz ve gizli penceredeki yolcunun 8 ve 10 numaralı biletleri. Daha önce iptal ettiğiniz koltuk 3 bu sayıya girmez.
+   - Beklenen: "Sefer iptal edildi. 6 bilet iptal edildi, ₺3.900,00 iade edildi." 6 bilet şunlardır: demo verisindeki doluluk yolcusunun 3 bileti, sizin koltuk 5'iniz ve gizli penceredeki yolcunun 8 ve 10 numaralı biletleri. Daha önce iptal ettiğiniz koltuk 3 bu sayıya girmez.
    - Seferin durumu "İptal edildi" olur, **İptal et** düğmesi kaybolur. Sunucu ikinci bir iptali zaten `409 trip_already_cancelled` ile reddeder, iadeler tekrarlanmaz.
 5. Çıkış yapın ve ilk yolcu hesabıyla (9. adımda değiştirdiğiniz parolayla) giriş yapın. **Biletlerim**'e gidin.
    - Beklenen: Rezervasyonun yanında "Sefer iptal edildi" etiketi görünür.
 6. Rezervasyonu açın.
    - Beklenen: Üstte "Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir…" uyarısı vardır. Koltuk 5 "Firma iptal etti", İade sütunu "₺650,00 (%100) · İade edildi". Koltuk 3 kendi iadesini korur, ikinci kez iade edilmez. Hiçbir satırda düğme yoktur.
 7. Ana sayfada yarın için Ankara → İstanbul araması yapın.
-   - Beklenen: Yalnızca 23:00 seferi listelenir. İptal edilen sefer artık satılmaz.
+   - Beklenen: Yalnızca 12:00 (Karadeniz Hatları) ve 23:00 seferleri listelenir. İptal edilen sefer artık satılmaz.
 
 ## 12. Otobüs tipi editörü
 
@@ -231,7 +229,7 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 5. **Seferleri oluştur**'a basın.
    - Beklenen: "N sefer oluşturuldu ve satışa açıldı." Seferler listede görünür.
 6. Aynı toplu seferi bir kez daha oluşturmayı deneyin.
-   - Beklenen: "Otobüsün bu saatlerde başka bir seferi var." Hiçbir sefer oluşmaz: toplu sefer ya hep ya hiç çalışır.
+   - Beklenen: "Otobüsün bu saatlerde başka bir seferi var. (Tarih: …)". Parantez içinde çakışan günler sırayla yazar, yani 5. adımda oluşan her Çarşamba ve Cuma. On günden fazlası varsa ilk on gün ve "ve N gün daha" yazar. Hiçbir sefer oluşmaz: toplu sefer ya hep ya hiç çalışır.
 
 ## 15. İşlem kayıtları (firma)
 
@@ -263,13 +261,22 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 5. Firma adını `Demo Turizm AŞ` yapıp **Adı kaydet**'e basın.
    - Beklenen: "Firma adı kaydedildi." Başlık yeni adı gösterir.
 6. **Yönetim → İşlem kayıtları**.
-   - Beklenen: Bütün firmaların kayıtları. **Firma** ve **IP** sütunları vardır.
+   - Beklenen: Bütün firmaların kayıtları. **Firma** ve **IP** sütunları vardır. Demo verisinin kayıtlarında **Yapan** "Sistem", IP "—" olur, çünkü veri bir HTTP isteğiyle değil API açılırken yazıldı.
      - "Firma · Oluşturuldu" ve "Firma · Güncellendi": Ad: Demo Turizm → Demo Turizm AŞ.
      - Yönetici için üç kullanıcı kaydı: "Oluşturuldu", "Rol: — → Firma yöneticisi", "Durum: Aktif → Pasif".
    - **Firma** filtresinden "Anadolu Ekspres"i seçip **Göster**'e basın: yalnızca o firmanın kayıtları kalır.
    - Kayıtlar değiştirilemez ve silinemez. Arayüzde de API'de de bunun için bir yol yoktur.
 
-## 17. API'ye ulaşılamadığında
+## 17. Dar ekran
+
+1. Tarayıcının geliştirici araçlarında (F12) cihaz görünümünü açın (`Ctrl+Shift+M`) ve 375 piksel genişliğinde bir telefon seçin. Platform yöneticisi oturumuyla **Yönetim → Firmalar**'a ve bir firmanın ayrıntısına bakın.
+   - Beklenen: Sayfa yana kaymaz. Tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir, düğmeler kartın sağ altındadır. Üst çubukta yalnızca simgeler görünür.
+2. Firma yöneticisi ile **Seferler** ve **İşlem kayıtları**'na, ilk yolcu hesabıyla bir rezervasyonun ayrıntısına bakın.
+   - Beklenen: Aynı kart görünümü. Bilet kartında **PDF** ve **İptal et** düğmeleri görünür, yana kaydırmak gerekmez.
+3. Cihaz görünümünü kapatın.
+   - Beklenen: Tablolar yeniden sütunlu görünür.
+
+## 18. API'ye ulaşılamadığında
 
 1. API penceresinde `Ctrl+C` ile API'yi durdurun ve Web'de ana sayfayı yenileyin.
    - Beklenen: "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin." Oturum bilgisi silinmez. API tekrar açılıp sayfa yenilenince oturum geri gelir.

@@ -40,6 +40,6 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 - [x] Faz 5 — Blazor yolcu akışı (`docs/phase-5.md`, etiket `phase-5`)
 - [x] Faz 6 — İptal/iade (`docs/phase-6.md`, etiket `phase-6`)
 - [x] Faz 7 — Yönetici arayüzü ve audit (`docs/phase-7.md`, etiket `phase-7`)
-- [ ] Faz 8 — Cila
+- [x] Faz 8 — Cila (`docs/phase-8.md`, etiket `phase-8`)
 
-Mevcut faz: Faz 7 tamamlandı; Faz 8 için onay bekleniyor
+Mevcut faz: Faz 8 tamamlandı; planlanan bütün fazlar bitti
