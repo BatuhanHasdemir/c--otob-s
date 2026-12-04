@@ -16,7 +16,10 @@ public sealed class ErrorMessagesTests
             .Select(f => (string)f.GetRawConstantValue()!);
 
     private static ApiException Api(HttpStatusCode status, string? code, params int[] seats) =>
-        new(status, code, null, seats, new Dictionary<string, string[]>());
+        new(status, code, null, seats, [], new Dictionary<string, string[]>());
+
+    private static ApiException WithDates(string code, IEnumerable<DateOnly> dates) =>
+        new(HttpStatusCode.Conflict, code, null, [], dates.ToList(), new Dictionary<string, string[]>());
 
     [Fact]
     public void Every_api_error_code_has_a_turkish_message()
@@ -40,6 +43,24 @@ public sealed class ErrorMessagesTests
         var message = ErrorMessages.For(Api(HttpStatusCode.Conflict, ErrorCodes.SeatUnavailable, 3, 5));
 
         Assert.Equal("Seçtiğiniz koltuk artık müsait değil. Lütfen başka bir koltuk seçin. (Koltuk: 3, 5)", message);
+    }
+
+    [Fact]
+    public void Conflicting_days_of_a_bulk_schedule_are_listed()
+    {
+        var message = ErrorMessages.For(WithDates(ErrorCodes.BusScheduleConflict, [new(2026, 12, 23), new(2026, 12, 25)]));
+
+        Assert.Equal("Otobüsün bu saatlerde başka bir seferi var. (Tarih: 23.12.2026, 25.12.2026)", message);
+    }
+
+    [Fact]
+    public void A_long_list_of_days_is_shortened()
+    {
+        var days = Enumerable.Range(0, ErrorMessages.MaxListedDates + 3).Select(i => new DateOnly(2027, 1, 1).AddDays(i));
+
+        var message = ErrorMessages.For(WithDates(ErrorCodes.BusScheduleConflict, days));
+
+        Assert.EndsWith("01.01.2027, 02.01.2027, 03.01.2027, 04.01.2027, 05.01.2027, 06.01.2027, 07.01.2027, 08.01.2027, 09.01.2027, 10.01.2027 ve 3 gün daha)", message);
     }
 
     [Theory]
@@ -79,6 +100,20 @@ public sealed class ApiExceptionTests
         Assert.Equal("Seat 9 breaks the rule.", exception.Message);
     }
 
+    [Theory]
+    [InlineData("bus_schedule_conflict", "conflictingDates")]
+    [InlineData("departure_in_past", "pastDates")]
+    public async Task Reads_the_days_named_by_schedule_errors_in_order(string code, string extension)
+    {
+        using var response = Response(
+            HttpStatusCode.Conflict,
+            $$"""{"status":409,"code":"{{code}}","{{extension}}":["2026-12-25","2026-12-23","not-a-date",7]}""");
+
+        var exception = await ApiException.FromResponseAsync(response);
+
+        Assert.Equal([new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 25)], exception.Dates);
+    }
+
     [Fact]
     public async Task Reads_validation_errors()
     {
@@ -101,6 +136,7 @@ public sealed class ApiExceptionTests
         Assert.Equal(HttpStatusCode.BadGateway, exception.Status);
         Assert.Null(exception.Code);
         Assert.Empty(exception.SeatNumbers);
+        Assert.Empty(exception.Dates);
     }
 }
 

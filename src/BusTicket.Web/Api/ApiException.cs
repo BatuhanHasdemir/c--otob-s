@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -22,15 +23,22 @@ public sealed class ApiException(
     string? code,
     string? detail,
     IReadOnlyList<int> seatNumbers,
+    IReadOnlyList<DateOnly> dates,
     IReadOnlyDictionary<string, string[]> fieldErrors)
     : Exception(detail ?? $"API request failed with {(int)status}.")
 {
+    /// <summary>Extensions that name calendar days: a bus schedule conflict and trips in the past.</summary>
+    private static readonly string[] DateExtensions = ["conflictingDates", "pastDates"];
+
     public HttpStatusCode Status { get; } = status;
 
     public string? Code { get; } = code;
 
     /// <summary>Seats named by seat-related errors (<c>seatNumbers</c> extension).</summary>
     public IReadOnlyList<int> SeatNumbers { get; } = seatNumbers;
+
+    /// <summary>Days named by trip schedule errors (<c>conflictingDates</c> or <c>pastDates</c> extension), in order.</summary>
+    public IReadOnlyList<DateOnly> Dates { get; } = dates;
 
     /// <summary>Validation errors per field (<c>errors</c> extension of a 400).</summary>
     public IReadOnlyDictionary<string, string[]> FieldErrors { get; } = fieldErrors;
@@ -40,6 +48,7 @@ public sealed class ApiException(
         string? code = null;
         string? detail = null;
         var seats = new List<int>();
+        var dates = new SortedSet<DateOnly>();
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
         try
@@ -58,6 +67,21 @@ public sealed class ApiException(
                         seats.AddRange(seatArray.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Number).Select(e => e.GetInt32()));
                     }
 
+                    foreach (var name in DateExtensions)
+                    {
+                        if (root.TryGetProperty(name, out var dateArray) && dateArray.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var item in dateArray.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String))
+                            {
+                                if (DateOnly.TryParseExact(
+                                        item.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                                {
+                                    dates.Add(date);
+                                }
+                            }
+                        }
+                    }
+
                     if (root.TryGetProperty("errors", out var errorObject) && errorObject.ValueKind == JsonValueKind.Object)
                     {
                         foreach (var field in errorObject.EnumerateObject().Where(f => f.Value.ValueKind == JsonValueKind.Array))
@@ -73,7 +97,7 @@ public sealed class ApiException(
             // Not ProblemDetails (e.g. a proxy error page): the HTTP status alone decides the message.
         }
 
-        return new ApiException(response.StatusCode, code, detail, seats, errors);
+        return new ApiException(response.StatusCode, code, detail, seats, dates.ToList(), errors);
     }
 
     private static string? TryString(JsonElement root, string name) =>

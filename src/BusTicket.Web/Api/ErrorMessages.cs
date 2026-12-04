@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using BusTicket.Contracts.Common;
 
@@ -78,15 +79,28 @@ public static class ErrorMessages
 
     internal static IReadOnlyCollection<string> MappedCodes => ByCode.Keys;
 
+    /// <summary>At most this many days are listed; a long bulk schedule could conflict on dozens of days.</summary>
+    public const int MaxListedDates = 10;
+
     public static string For(ApiException exception)
     {
         var message = exception.Code is not null && ByCode.TryGetValue(exception.Code, out var known)
             ? known
             : ForStatus(exception.Status);
 
-        return exception.SeatNumbers.Count > 0
-            ? $"{message} (Koltuk: {string.Join(", ", exception.SeatNumbers)})"
-            : message;
+        if (exception.SeatNumbers.Count > 0)
+        {
+            message += $" (Koltuk: {string.Join(", ", exception.SeatNumbers)})";
+        }
+
+        if (exception.Dates.Count > 0)
+        {
+            var listed = string.Join(", ", exception.Dates.Take(MaxListedDates).Select(d => d.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)));
+            var more = exception.Dates.Count - MaxListedDates;
+            message += more > 0 ? $" (Tarih: {listed} ve {more} gün daha)" : $" (Tarih: {listed})";
+        }
+
+        return message;
     }
 
     public static string ForException(Exception exception) => exception switch

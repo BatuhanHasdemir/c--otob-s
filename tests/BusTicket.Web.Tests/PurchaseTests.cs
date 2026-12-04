@@ -195,7 +195,7 @@ public sealed class PurchaseAttemptTests
     private static CreateBookingRequest Request(string name = "Zeynep Arslan", string token = "tok_success") =>
         new(Guid.Parse("01a236ff-e1ec-757d-a73f-306ae881322f"), [new PassengerRequest(3, name, GenderDto.Female)], token);
 
-    private static ApiException Api(HttpStatusCode status, string? code = null) => new(status, code, null, [], new Dictionary<string, string[]>());
+    private static ApiException Api(HttpStatusCode status, string? code = null) => new(status, code, null, [], [], new Dictionary<string, string[]>());
 
     [Fact]
     public void Retrying_the_same_request_reuses_the_key()
