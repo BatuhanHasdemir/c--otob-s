@@ -1,17 +1,21 @@
 @inject NavigationManager Navigation
 @implements IDisposable
 
-@* Section tabs of a panel; the current section is marked for screen readers too. *@
-<nav aria-label="@Label" class="panel-nav mb-4">
-    @foreach (var link in Links)
-    {
-        var current = ReferenceEquals(link, _current);
-        <MudButton Href="@link.Href" StartIcon="@link.Icon" Size="Size.Small"
-                   Variant="@(current ? Variant.Filled : Variant.Text)" Color="Color.Primary"
-                   aria-current="@(current ? "page" : null)">
-            @link.Text
-        </MudButton>
-    }
+@* Section tabs of a panel, in a bar that stays under the app bar while the page scrolls. The current section is a
+   lit pill and is marked for screen readers too. *@
+<nav aria-label="@Label" class="panel-nav">
+    <span class="panel-nav__label" aria-hidden="true">@Label</span>
+    <div class="panel-nav__links">
+        @foreach (var link in Links)
+        {
+            var current = ReferenceEquals(link, _current);
+            <a href="@link.Href" class="@(current ? "panel-nav__link is-current" : "panel-nav__link")"
+               aria-current="@(current ? "page" : null)">
+                <MudIcon Icon="@link.Icon" Style="font-size:1.1rem" />
+                <span>@link.Text</span>
+            </a>
+        }
+    </div>
 </nav>
 
 @code {

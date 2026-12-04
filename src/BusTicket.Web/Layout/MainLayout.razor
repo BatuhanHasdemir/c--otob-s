@@ -2,75 +2,138 @@
 @inject SessionManager Session
 @inject NavigationManager Navigation
 
-<MudThemeProvider Theme="Theme" />
+<MudThemeProvider Theme="Theme" IsDarkMode="true" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
+@* Decorative night sky behind every page: slowly drifting aurora light and stars (still when reduced motion is on). *@
+<div class="night-sky" aria-hidden="true">
+    <div class="night-sky__aurora night-sky__aurora--amber"></div>
+    <div class="night-sky__aurora night-sky__aurora--violet"></div>
+    <div class="night-sky__stars"></div>
+    <div class="night-sky__stars night-sky__stars--far"></div>
+</div>
+
 <MudLayout>
-    <MudAppBar Elevation="1">
-        <MudLink Href="" Color="Color.Inherit" Underline="Underline.None" Typo="Typo.h6" Class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Filled.DirectionsBus" />
-            BusTicket
+    <MudAppBar Elevation="0" Class="appbar-glass">
+        <MudLink Href="" Color="Color.Inherit" Underline="Underline.None" Class="brand">
+            <span class="brand__mark"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Small" /></span>
+            <span class="brand__name">Bus<span>Ticket</span></span>
         </MudLink>
         <MudSpacer />
-        <AuthorizeView>
-            <Authorized>
-                <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
-                    <MudButton Href="biletlerim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ConfirmationNumber"
-                               Class="appbar-action">
-                        Biletlerim
-                    </MudButton>
-                </AuthorizeView>
-                @* Menus are UX only: every panel endpoint checks the role (and the company) on the server. *@
-                <AuthorizeView Roles="@JwtClaims.CompanyAdminRole" Context="companyAdmin">
-                    <MudMenu Label="Firma paneli" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Business" Class="appbar-action"
-                             AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
-                        @foreach (var link in PanelLinks.Company)
-                        {
-                            <MudMenuItem Href="@link.Href" Icon="@link.Icon">@link.Text</MudMenuItem>
-                        }
+        <div class="appbar-actions">
+            <AuthorizeView>
+                <Authorized>
+                    <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
+                        <MudButton Href="biletlerim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ConfirmationNumber"
+                                   Class="appbar-action">
+                            Biletlerim
+                        </MudButton>
+                    </AuthorizeView>
+                    @* Menus are UX only: every panel endpoint checks the role (and the company) on the server. *@
+                    <AuthorizeView Roles="@JwtClaims.CompanyAdminRole" Context="companyAdmin">
+                        <MudMenu Label="Firma paneli" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Business" Class="appbar-action"
+                                 AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
+                            @foreach (var link in PanelLinks.Company)
+                            {
+                                <MudMenuItem Href="@link.Href" Icon="@link.Icon">@link.Text</MudMenuItem>
+                            }
+                        </MudMenu>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="@JwtClaims.PlatformAdminRole" Context="platformAdmin">
+                        <MudMenu Label="Yönetim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AdminPanelSettings" Class="appbar-action"
+                                 AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
+                            @foreach (var link in PanelLinks.Platform)
+                            {
+                                <MudMenuItem Href="@link.Href" Icon="@link.Icon">@link.Text</MudMenuItem>
+                            }
+                        </MudMenu>
+                    </AuthorizeView>
+                    <MudMenu Label="@(context.User.Identity?.Name ?? "Hesabım")" Color="Color.Inherit" Class="appbar-action appbar-account"
+                             StartIcon="@Icons.Material.Filled.AccountCircle" AnchorOrigin="Origin.BottomRight"
+                             TransformOrigin="Origin.TopRight">
+                        <MudMenuItem Href="hesap/parola" Icon="@Icons.Material.Filled.Password">Parola değiştir</MudMenuItem>
+                        <MudMenuItem OnClick="LogoutAsync" Icon="@Icons.Material.Filled.Logout">Çıkış yap</MudMenuItem>
                     </MudMenu>
-                </AuthorizeView>
-                <AuthorizeView Roles="@JwtClaims.PlatformAdminRole" Context="platformAdmin">
-                    <MudMenu Label="Yönetim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AdminPanelSettings" Class="appbar-action"
-                             AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
-                        @foreach (var link in PanelLinks.Platform)
-                        {
-                            <MudMenuItem Href="@link.Href" Icon="@link.Icon">@link.Text</MudMenuItem>
-                        }
-                    </MudMenu>
-                </AuthorizeView>
-                <MudMenu Label="@(context.User.Identity?.Name ?? "Hesabım")" Color="Color.Inherit" Class="appbar-action"
-                         StartIcon="@Icons.Material.Filled.AccountCircle" AnchorOrigin="Origin.BottomRight"
-                         TransformOrigin="Origin.TopRight">
-                    <MudMenuItem Href="hesap/parola" Icon="@Icons.Material.Filled.Password">Parola değiştir</MudMenuItem>
-                    <MudMenuItem OnClick="LogoutAsync" Icon="@Icons.Material.Filled.Logout">Çıkış yap</MudMenuItem>
-                </MudMenu>
-            </Authorized>
-            <NotAuthorized>
-                <MudButton Href="giris" Color="Color.Inherit">Giriş yap</MudButton>
-                <MudButton Href="kayit" Color="Color.Inherit" Variant="Variant.Outlined" Class="ml-2">Üye ol</MudButton>
-            </NotAuthorized>
-        </AuthorizeView>
+                </Authorized>
+                <NotAuthorized>
+                    <MudButton Href="giris" Color="Color.Inherit" Class="appbar-action">Giriş yap</MudButton>
+                    <MudButton Href="kayit" Color="Color.Primary" Variant="Variant.Filled" Class="ml-2">Üye ol</MudButton>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
     </MudAppBar>
     <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+        @* Each page's top-level blocks rise in one after another; panels use a shorter, calmer version. *@
+        <MudContainer MaxWidth="MaxWidth.Large" Class="@ShellClass">
             @Body
         </MudContainer>
     </MudMainContent>
 </MudLayout>
 
 @code {
+    private static readonly string[] TextFont =
+        ["Segoe UI Variable Text", "Segoe UI", "system-ui", "-apple-system", "Helvetica Neue", "Arial", "sans-serif"];
+
+    private static readonly string[] DisplayFont =
+        ["Segoe UI Variable Display", "Segoe UI", "system-ui", "-apple-system", "Helvetica Neue", "Arial", "sans-serif"];
+
     private static readonly MudTheme Theme = new()
     {
-        PaletteLight = new PaletteLight
+        PaletteDark = new PaletteDark
         {
-            Primary = "#0b5cad",
-            AppbarBackground = "#0b5cad",
-            Secondary = "#c2185b",
+            Primary = "#FFB547",
+            PrimaryContrastText = "#1B1203",
+            Secondary = "#5EEAD4",
+            SecondaryContrastText = "#04201C",
+            Tertiary = "#A78BFA",
+            Info = "#60A5FA",
+            Success = "#34D399",
+            Warning = "#FBBF24",
+            Error = "#F87171",
+            Background = "#060A18",
+            BackgroundGray = "#0B1124",
+            Surface = "#111A36",
+            DrawerBackground = "#0B1124",
+            AppbarBackground = "rgba(6,10,24,0.55)",
+            AppbarText = "#E8ECF8",
+            TextPrimary = "#E8ECF8",
+            TextSecondary = "#98A2C6",
+            TextDisabled = "rgba(232,236,248,0.38)",
+            ActionDefault = "#AEB7D9",
+            ActionDisabled = "rgba(232,236,248,0.3)",
+            ActionDisabledBackground = "rgba(232,236,248,0.08)",
+            LinesDefault = "rgba(255,255,255,0.08)",
+            LinesInputs = "rgba(255,255,255,0.22)",
+            TableLines = "rgba(255,255,255,0.06)",
+            TableHover = "rgba(255,181,71,0.06)",
+            TableStriped = "rgba(255,255,255,0.02)",
+            Divider = "rgba(255,255,255,0.08)",
+            DividerLight = "rgba(255,255,255,0.05)",
+            OverlayDark = "rgba(3,6,16,0.72)",
+            Skeleton = "rgba(255,255,255,0.08)",
         },
+        Typography = new Typography
+        {
+            Default = new DefaultTypography { FontFamily = TextFont },
+            H4 = new H4Typography { FontFamily = DisplayFont, FontWeight = "700", LetterSpacing = "-0.02em", LineHeight = "1.15" },
+            H5 = new H5Typography { FontFamily = DisplayFont, FontWeight = "650", LetterSpacing = "-0.015em" },
+            H6 = new H6Typography { FontFamily = DisplayFont, FontWeight = "650", LetterSpacing = "-0.01em" },
+            Button = new ButtonTypography { FontFamily = TextFont, FontWeight = "600", TextTransform = "none", LetterSpacing = "0.01em" },
+        },
+        LayoutProperties = new LayoutProperties { DefaultBorderRadius = "12px" },
     };
+
+    private string ShellClass
+    {
+        get
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri);
+            var panel = path.StartsWith("firma", StringComparison.Ordinal) || path.StartsWith("yonetim", StringComparison.Ordinal);
+            return panel ? "page-shell page-shell--panel" : "page-shell";
+        }
+    }
 
     private async Task LogoutAsync()
     {
