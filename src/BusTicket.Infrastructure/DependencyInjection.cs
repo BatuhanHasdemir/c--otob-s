@@ -8,6 +8,7 @@ using BusTicket.Infrastructure.BackgroundJobs;
 using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Payments;
 using BusTicket.Infrastructure.Persistence;
+using BusTicket.Infrastructure.Persistence.Seed;
 using BusTicket.Infrastructure.Tickets;
 using BusTicket.Infrastructure.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -74,12 +75,16 @@ public static class DependencyInjection
         services.AddSingleton<ITicketPdfGenerator, QuestPdfTicketGenerator>();
     }
 
-    /// <summary>Creates the data directory, enables WAL, applies migrations and seeds roles and the first PlatformAdmin.</summary>
+    /// <summary>
+    /// Creates the data directory, enables WAL, applies migrations, seeds roles and the first PlatformAdmin,
+    /// and in Development loads the demo data into an empty database.
+    /// </summary>
     public static async Task InitializeDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         await using var scope = services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(cancellationToken);
         await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().SeedAsync(cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync(cancellationToken);
     }
 
     private static void AddPersistence(IServiceCollection services)
@@ -106,6 +111,9 @@ public static class DependencyInjection
 
         services.AddScoped<IApplicationDbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
         services.AddScoped<DatabaseInitializer>();
+
+        services.AddOptions<DemoSeedOptions>().BindConfiguration(DemoSeedOptions.SectionName);
+        services.AddScoped<DemoDataSeeder>();
     }
 
     private static void AddIdentity(IServiceCollection services)
