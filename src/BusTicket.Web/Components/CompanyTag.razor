@@ -1,0 +1,18 @@
+@* A company's coloured two-letter mark with its name and an optional second line. *@
+
+<div class="company">
+    <span class="company__badge" style="@($"--hue:{CompanyMark.Hue(Name)}")" aria-hidden="true">@CompanyMark.Initials(Name)</span>
+    <span class="company__text">
+        <span class="company__name">@Name</span>
+        @if (Sub is not null)
+        {
+            <span class="company__sub">@Sub</span>
+        }
+    </span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter] public string? Sub { get; set; }
+}

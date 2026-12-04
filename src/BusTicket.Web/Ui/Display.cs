@@ -46,6 +46,10 @@ public static class Display
         return duration.Minutes == 0 ? $"{hours} sa" : hours == 0 ? $"{duration.Minutes} dk" : $"{hours} sa {duration.Minutes} dk";
     }
 
+    /// <summary>Calendar days between departure and arrival in Turkey time: an overnight trip arrives 1 day later.</summary>
+    public static int DaysLater(DateTime departureUtc, DateTime arrivalUtc) =>
+        DateOnly.FromDateTime(ToTurkeyTime(arrivalUtc)).DayNumber - DateOnly.FromDateTime(ToTurkeyTime(departureUtc)).DayNumber;
+
     /// <summary>
     /// Search key that ignores case and Turkish letters, so "istanbul", "ISTANBUL" and "İstanbul" match, and so
     /// do "canakkale" and "Çanakkale" (typed on a keyboard without Turkish letters).

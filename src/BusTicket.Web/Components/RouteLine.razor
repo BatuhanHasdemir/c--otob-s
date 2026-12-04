@@ -1,0 +1,39 @@
+@* Departure and arrival times with their cities, joined by a dashed road; a bus drives in along it. *@
+
+<div class="@(Large ? "route route--lg" : "route")">
+    <div class="route__end">
+        <span class="route__time">@Display.Time(DepartureUtc)</span>
+        <span class="route__city">@Origin</span>
+    </div>
+    <div class="route__track">
+        <span class="route__line" aria-hidden="true"></span>
+        <span class="route__mover" aria-hidden="true">
+            <span class="route__bus"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Style="font-size:1rem" /></span>
+        </span>
+        <span class="route__duration">@Display.Duration(DepartureUtc, ArrivalUtc)</span>
+    </div>
+    <div class="route__end route__end--to">
+        <span class="route__time">
+            @Display.Time(ArrivalUtc)@if (ExtraDays > 0)
+            {
+                <sup title="@($"{ExtraDays} gün sonra")">+@ExtraDays</sup>
+            }
+        </span>
+        <span class="route__city">@Destination</span>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DateTime DepartureUtc { get; set; }
+
+    [Parameter, EditorRequired] public DateTime ArrivalUtc { get; set; }
+
+    [Parameter, EditorRequired] public string Origin { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Destination { get; set; } = string.Empty;
+
+    [Parameter] public bool Large { get; set; }
+
+    /// <summary>An overnight trip's arrival time gets a "+1".</summary>
+    private int ExtraDays => Display.DaysLater(DepartureUtc, ArrivalUtc);
+}
