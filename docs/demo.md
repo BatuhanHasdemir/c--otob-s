@@ -4,6 +4,7 @@ Bu senaryo Blazor arayüzünü uçtan uca gösterir:
 - **Yolcu akışı:** arama, koltuk haritası, yan koltuk kuralı, test kartlarıyla satın alma, biletlerim, PDF bilet, bilet iptali ve iade, oturum yönetimi.
 - **Firma paneli:** sefer iptali, otobüs tipi editörü, otobüsler, tek ve toplu sefer, işlem kayıtları.
 - **Platform paneli:** firmalar, firma yöneticileri, bütün kayıtlar.
+- **Görünüm ve hareket:** gece teması, animasyonlar ve "hareketi azalt" ayarı (19. bölüm).
 
 Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
 
@@ -82,7 +83,7 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 ## 4. Yan koltuk kuralı (arayüz)
 
 1. **3** numaralı koltuğa tıklayın.
-   - Beklenen: Koltuk koyu maviye döner (seçili). "Koltuk 3" kartında **Kadın** seçili gelir, **Erkek** seçilemez. Altta "Yan koltukta kadın yolcu oturuyor; bu koltuğa yalnızca kadın yolcu oturabilir." yazar.
+   - Beklenen: Koltuk amber renge döner ve hafifçe parlar (seçili). "Koltuk 3" kartında **Kadın** seçili gelir, **Erkek** seçilemez. Altta "Yan koltukta kadın yolcu oturuyor; bu koltuğa yalnızca kadın yolcu oturabilir." yazar.
 2. **5** numaralı koltuğa tıklayın.
    - Beklenen: Bu kez **Erkek** seçili gelir, **Kadın** seçilemez.
 3. Ad alanlarını boş bırakıp **Satın al**'a basın.
@@ -100,10 +101,10 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 ## 6. Başarılı satın alma
 
 1. **Başarılı ödeme**'yi seçip **Satın al**'a basın.
-   - Beklenen: Bilet sayfasına geçilir: "Ödemeniz alındı, biletiniz oluşturuldu. İyi yolculuklar!" 6 karakterlik PNR, güzergâh, İstanbul saatiyle kalkış/varış, iki bilet (koltuk, yolcu, cinsiyet, ₺650,00, "Geçerli"), toplam **₺1.300,00**.
+   - Beklenen: Bilet sayfasına geçilir: "Ödemeniz alındı, biletiniz oluşturuldu. İyi yolculuklar!" Konfeti düşer, bilet yukarıdan basılır gibi açılır ve koçanına "ONAYLANDI" damgası vurulur. Bilette 6 karakterlik PNR, güzergâh, İstanbul saatiyle kalkış/varış ve toplam **₺1.300,00**; altında iki yolcu kartı (koltuk, yolcu, cinsiyet, ₺650,00, "Geçerli") vardır.
    - Reddedilen denemeden sonra arayüz yeni bir `Idempotency-Key` üretir. Aynı anahtarla tekrar denenseydi sunucu ilk sonucu (red) döndürürdü (PLAN.md §6.2).
 2. Sağ üstten **Biletlerim**'e gidin.
-   - Beklenen: Onaylanan bilet PNR ile listelenir. Altta "Tamamlanmayan işlemler" tablosunda reddedilen deneme "Başarısız" olarak görünür.
+   - Beklenen: Onaylanan rezervasyon küçük bir bilet olarak (firma, saatler, PNR, koltuklar) listelenir. Altta "Tamamlanmayan işlemler" tablosunda reddedilen deneme "Başarısız" olarak görünür.
 
 ## 7. Yan koltuk kuralı (sunucu) ve koltuk yarışı
 
@@ -122,18 +123,18 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 08:30 seferine kalan süreye bağlıdır: kalkışa 12 saat ve daha fazla varsa %90, 2 ile 12 saat arasıysa %50.
 
 1. **Biletlerim**'den 6. adımda aldığınız PNR'yi açın.
-   - Beklenen: Her bilet satırında **PDF** ve **İptal et** düğmeleri, tablonun altında "Biletinizi kalkıştan önce iptal edebilirsiniz. İade tutarı kalkışa kalan süreye göre belirlenir ve iptal onayından önce gösterilir." yazar.
-2. Koltuk 5'in satırında **PDF**'e tıklayın.
+   - Beklenen: Her yolcu kartında **PDF** ve **İptal et** düğmeleri, kartların altında "Biletinizi kalkıştan önce iptal edebilirsiniz. İade tutarı kalkışa kalan süreye göre belirlenir ve iptal onayından önce gösterilir." yazar.
+2. Koltuk 5'in kartında **PDF**'e tıklayın.
    - Beklenen: `bilet-<PNR>-koltuk-5.pdf` iner. Dosyada güzergâh, İstanbul saatiyle kalkış ve varış, yolcu adı, koltuk, "650,00 TL" ve bir QR kodu vardır. QR yalnızca PNR, bilet ve koltuk numarasını içerir.
-3. Koltuk 3'ün satırında **İptal et**'e tıklayın.
+3. Koltuk 3'ün kartında **İptal et**'e tıklayın.
    - Beklenen: Onay penceresinde "3 numaralı koltuktaki <ad> adına kesilen bilet iptal edilecek. Ödediğiniz ₺650,00 tutarın %90 kadarı, yani ₺585,00 kartınıza iade edilecek. Bu işlem geri alınamaz." yazar. Kalkışa 12 saatten az varsa oran %50, tutar ₺325,00 olur.
    - Tutarı arayüz hesaplamaz, sunucudan alır (`GET /api/tickets/{id}/refund-quote`).
 4. **Vazgeç**'e basın.
    - Beklenen: Hiçbir şey değişmez.
 5. Tekrar **İptal et**'e, sonra **Bileti iptal et**'e basın.
-   - Beklenen: "Bilet iptal edildi. ₺585,00 kartınıza iade edildi." (ya da ₺325,00). Koltuk 3'ün durumu "İptal edildi", İade sütunu "₺585,00 (%90) · İade edildi" olur. Bu satırın düğmeleri kaybolur. Koltuk 5 etkilenmez.
+   - Beklenen: "Bilet iptal edildi. ₺585,00 kartınıza iade edildi." (ya da ₺325,00). Koltuk 3'ün kartı soluklaşır, durumu "İptal edildi" olur ve altında "İade: ₺585,00 (%90) · İade edildi" yazar. Bu kartın düğmeleri kaybolur. Koltuk 5 etkilenmez.
 6. **Biletlerim**'e dönün.
-   - Beklenen: Rezervasyonun yanında "1 bilet iptal edildi" etiketi görünür.
+   - Beklenen: Rezervasyonun kartında "1 bilet iptal edildi" etiketi görünür.
 7. Ana sayfadan yarınki Ankara → İstanbul 08:30 seferini açın.
    - Beklenen: 3 numaralı koltuk yeniden boştur ve satılabilir. Yanındaki 2'de kadın yolcu olduğu için hâlâ "yalnızca kadın yolcu" uyarısı taşır.
 
@@ -172,9 +173,9 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
    - Beklenen: "Sefer iptal edildi. 6 bilet iptal edildi, ₺3.900,00 iade edildi." 6 bilet şunlardır: demo verisindeki doluluk yolcusunun 3 bileti, sizin koltuk 5'iniz ve gizli penceredeki yolcunun 8 ve 10 numaralı biletleri. Daha önce iptal ettiğiniz koltuk 3 bu sayıya girmez.
    - Seferin durumu "İptal edildi" olur, **İptal et** düğmesi kaybolur. Sunucu ikinci bir iptali zaten `409 trip_already_cancelled` ile reddeder, iadeler tekrarlanmaz.
 5. Çıkış yapın ve ilk yolcu hesabıyla (9. adımda değiştirdiğiniz parolayla) giriş yapın. **Biletlerim**'e gidin.
-   - Beklenen: Rezervasyonun yanında "Sefer iptal edildi" etiketi görünür.
+   - Beklenen: Rezervasyonun kartında "Sefer iptal edildi" etiketi görünür.
 6. Rezervasyonu açın.
-   - Beklenen: Üstte "Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir…" uyarısı vardır. Koltuk 5 "Firma iptal etti", İade sütunu "₺650,00 (%100) · İade edildi". Koltuk 3 kendi iadesini korur, ikinci kez iade edilmez. Hiçbir satırda düğme yoktur.
+   - Beklenen: Üstte "Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir…" uyarısı vardır. Koltuk 5'in kartında "Firma iptal etti" ve "İade: ₺650,00 (%100) · İade edildi" yazar. Koltuk 3 kendi iadesini korur, ikinci kez iade edilmez. Hiçbir kartta düğme yoktur.
 7. Ana sayfada yarın için Ankara → İstanbul araması yapın.
    - Beklenen: Yalnızca 12:00 (Karadeniz Hatları) ve 23:00 seferleri listelenir. İptal edilen sefer artık satılmaz.
 
@@ -280,3 +281,18 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 
 1. API penceresinde `Ctrl+C` ile API'yi durdurun ve Web'de ana sayfayı yenileyin.
    - Beklenen: "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin." Oturum bilgisi silinmez. API tekrar açılıp sayfa yenilenince oturum geri gelir.
+
+## 19. Görünüm ve hareket
+
+Bu bölüm diğerlerinden bağımsızdır, istediğiniz zaman yapılabilir.
+
+1. Ana sayfayı açın.
+   - Beklenen: Gece mavisi arka planda yavaşça kayan amber ve mor ışık. Başlığın kelimeleri sırayla belirir, ay doğar. Şehir silüetinin önünde farları yanan bir otobüs sahneye girer ve yolda gider: tekerlekler döner, sokak lambaları ve iki kat bina farklı hızlarda geriye akar. Arama kutusunun çevresinde dönen bir ışık halkası vardır.
+2. Bir arama yapın.
+   - Beklenen: Sefer kartları sırayla yükselerek gelir. Her kartta firmanın renkli rozeti, kalkıştan varışa uzanan yolda ilerleyip duran küçük bir otobüs ve dolan boş koltuk çubuğu vardır. Fare kartın üzerindeyken imleci izleyen hafif bir ışık görünür.
+3. Bir sefer açın, koltuk seçin ve satın alın (6. bölüm).
+   - Beklenen: Koltuklar sıra sıra belirir. Seçilen koltuk amber parlar ve küçük bir sıçrama yapar, yolcu kartı aşağıdan gelir, toplam tutar her değişimde yeniden görünür. Satın almadan sonra konfeti, basılan bilet ve "ONAYLANDI" damgası gelir. Bilet fareye doğru hafifçe eğilir.
+4. Firma ya da platform panelini açın.
+   - Beklenen: Panelde hareket kısadır: sayfa 260 ms içinde yerine oturur, tablo satırları hızla dolar, seçili sekmenin arkasındaki ışıklı hap küçükten büyüyerek belirir. Sık kullanılan ekranlar beklemez.
+5. İşletim sisteminde hareketi azaltın (Windows: **Ayarlar → Erişilebilirlik → Görsel efektler → Animasyon efektleri** kapalı) ve sayfayı yenileyin.
+   - Beklenen: Gökyüzü, otobüs, ay, ışık halkası ve konfeti durur ya da hiç görünmez. Sayfalar ve kartlar yalnızca solarak gelir, hiçbir şey kaymaz ya da dönmez.

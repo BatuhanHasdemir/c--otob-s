@@ -32,6 +32,9 @@ Bu liste, faz raporlarında not edilen ve proje sonunda hâlâ geçerli olan eks
 - **Platform kayıtlarında otobüslerin kısa kimliği.** Platform yöneticisinin firmaların otobüslerini listeleyen bir ucu yok. Bu yüzden onun kayıt ekranında sefer kaydındaki otobüs plaka yerine kısa kimlikle (`#1a2b3c4d`) görünür. Firma yöneticisi kendi kayıtlarında plakayı görür (Faz 7).
 - **Dar ekranda tablo başlıkları.** 600 pikselden dar ekranda tablolar kart görünümüne geçer. Tarayıcılar bu durumda tablo yapısını erişilebilirlik ağacından çıkarır. Ekran okuyucu her değerin başlığını hücrenin `data-label` metninden okur, sütun başlığı ilişkisinden değil (Faz 8).
 - **Framework dosyaları parmak izsiz yayınlanır.** CSP satır içi betiğe izin vermediği için Blazor dosyaları adında sürüm taşımaz. Tarayıcı yeni sürümü önbellek doğrulamasıyla anlar (Faz 5).
+- **Onay damgası yalnızca satın alma dönüşünde.** Bilet sayfasındaki konfeti ve "ONAYLANDI" damgası adresteki `?yeni=1` ile tetiklenir. Sayfa sonradan açılınca bilet animasyonsuz görünür. Bu bilinçli bir seçimdir, kutlama yalnızca bir kez yaşanmalıdır (Faz 9).
+- **Onay pencerelerinin düğme rengi.** Silme ve iptal onayları MudBlazor'un hazır mesaj kutusuyla açılır. Onay düğmesi tehlikeli işlemde de amber renktedir. Özel bir onay bileşeniyle kırmızı yapılabilir (Faz 9).
+- **Sistem fontları.** CSP web fontuna izin vermediği için başlıklar Segoe UI Variable ile yazılır. Bu font Windows 11'de var. Diğer sistemlerde benzer bir sans-serif font kullanılır, görünüm biraz değişir (Faz 9).
 - **Blazor bileşenleri için otomatik test yok.** PLAN §11 gereği. Bileşen dışındaki mantık `BusTicket.Web.Tests` ile test edilir, arayüz [`demo.md`](demo.md) ile elle denenir.
 
 ## Geliştirme ortamı

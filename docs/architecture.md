@@ -319,6 +319,14 @@ flowchart LR
 - **Yetki:** `JwtAuthenticationStateProvider` JWT yükünü imza doğrulamadan okur (rol, ad, firma). Bu yalnızca menüyü ve yönlendirmeyi belirler, asıl kontrol sunucudadır.
 - **Satın alma:** `PurchaseAttempt` Idempotency-Key'i yönetir. Sonuç belirsizse (ağ hatası, zaman aşımı, `5xx`, `409 request_in_progress`) tekrar deneme aynı anahtarla gider ve sunucu ilk sonucu döner. Kesin cevaptan sonra ya da istek değişince yeni anahtar üretilir.
 - **Dar ekran:** 600 pikselin altında `stack-on-mobile` sınıflı tablolar her satırı bir kart olarak gösterir. Başlıklar hücrelerin `data-label` özelliğinden CSS ile yazılır. Üst çubuk düğmelerinde yalnızca simge görünür, metin erişilebilir ad olarak kalır. Bu yalnızca CSS'tir (`wwwroot/css/app.css`), bileşen mantığı değişmez.
+- **Görünüm ve hareket (Faz 9):**
+  - Tema `MainLayout`'taki koyu MudBlazor paletidir (`PaletteDark`). Ortak görünüm `wwwroot/css/app.css` içinde: renk, kavis ve süre değişkenleri, cam kartlar, sayfa girişleri.
+  - Hareket yalnızca `transform` ve `opacity` ile yapılır. Böylece yerleşim yeniden hesaplanmaz ve animasyon tarayıcının birleştirici katmanında akar. Girişler `ease-out`, ekrandaki yer değiştirmeler `ease-in-out` kullanır.
+  - Gösteri sahnelerde: ana sayfa, arama sonuçları, koltuk haritası, giriş ve satın alma sonrası bilet. Paneller (`/firma`, `/yonetim`) 260 ms'lik kısa bir girişle açılır. Sık kullanılan ekran kullanıcıyı bekletmemelidir.
+  - `prefers-reduced-motion: reduce` açıkken süsleme animasyonları kapanır, girişler yalnızca solma olur.
+  - Görsel bileşenler: `HeroScene` (şehir silüeti ve otobüs, satır içi SVG), `RouteLine` (kalkış ve varış yolu), `CompanyTag` (firma rozeti), `Confetti`, `AuthShell` (giriş, kayıt ve parola sayfalarının ortak çerçevesi).
+  - Firma rozetinin harfleri ve rengi adından türetilir (`Ui/CompanyMark`, FNV-1a). Böylece hiçbir şey saklanmadan her sayfada aynı görünür.
+  - `wwwroot/js/fx.js`, imleci izleyen ışığı ve biletin eğilmesini sağlar. Yalnızca fareli cihazlarda çalışır, "hareketi azalt" açıksa eğilme yapılmaz. Dosya `script-src 'self'` kuralına uyar. CSP `font-src` web fontuna izin vermediği için sistem fontları (Segoe UI Variable) kullanılır.
 - **Hata metni:** `ErrorMessages` sabit hata kodunu Türkçe metne çevirir. Cevaptaki `seatNumbers` ("Koltuk: 3, 5") ve `conflictingDates`/`pastDates` ("Tarih: …", en çok 10 gün) metnin sonuna eklenir.
 - **Kültür ve zaman:** Varsayılan kültür `tr-TR`. API'den gelen UTC zamanlar Europe/Istanbul saatine çevrilerek gösterilir, para ₺ ile biçimlenir.
 - **Bilet indirme:** PDF, token gerektirdiği için doğrudan bağlantıyla açılamaz. `BusTicketApi` dosyayı `fetch` ile alır, `wwwroot/js/download.js` onu blob adresine koyup geçici bir `<a download>` ile kaydettirir. Bağlantıya tıklamak `connect-src` kuralına tabi olmadığı için CSP gevşetilmedi.

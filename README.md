@@ -15,7 +15,7 @@ Belgeler:
 - [`docs/known-issues.md`](docs/known-issues.md): bilinen eksikler ve sınırlamalar
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**.
+> Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**, **Faz 9 — Görsel yenileme**.
 
 ## Gereksinimler
 
@@ -128,6 +128,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
 - Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
 - Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Üst çubuktaki düğmelerde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder.
+- Görünüm: koyu "gece yolculuğu" teması. Ana sayfada yolda giden bir otobüs, arama sonuçlarında sırayla gelen sefer kartları, satın almadan sonra basılan bir bilet ve konfeti vardır. Panellerde hareket kısa tutulur. İşletim sisteminde "hareketi azalt" açıksa animasyonlar durur, sayfalar yalnızca solarak gelir. Ek paket ya da web fontu yoktur: hepsi CSS, satır içi SVG ve küçük bir betikle (`wwwroot/js/fx.js`) yapılır.
 
 ## Veritabanı
 
