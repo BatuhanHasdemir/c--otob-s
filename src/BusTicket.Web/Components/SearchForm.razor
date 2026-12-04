@@ -2,22 +2,25 @@
 @inject NavigationManager Navigation
 @inject TimeProvider Time
 
-<MudPaper Class="pa-4" Elevation="2">
+<div class="search-card" data-spotlight>
+    <span class="spot" aria-hidden="true"></span>
     @if (_loadError is not null)
     {
         <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
     }
     <MudGrid Spacing="2" Class="align-center">
-        <MudItem xs="12" md="4">
+        <MudItem xs="12" md="3">
             <MudAutocomplete T="CityDto" Label="Nereden" @bind-Value="_origin" SearchFunc="SearchAsync"
                              ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
                              ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
                              AdornmentIcon="@Icons.Material.Filled.TripOrigin" Adornment="Adornment.Start" />
         </MudItem>
         <MudItem xs="12" md="1" Class="d-flex justify-center">
-            <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" OnClick="Swap" aria-label="Kalkış ve varışı değiştir" />
+            @* Each press turns the arrows half a circle, so the swap is visible and its direction matches. *@
+            <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" OnClick="Swap" aria-label="Kalkış ve varışı değiştir"
+                           Class="search-card__swap" Style="@($"transform:rotate({_swapTurns * 180}deg)")" />
         </MudItem>
-        <MudItem xs="12" md="4">
+        <MudItem xs="12" md="3">
             <MudAutocomplete T="CityDto" Label="Nereye" @bind-Value="_destination" SearchFunc="SearchAsync"
                              ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
                              ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
@@ -27,18 +30,20 @@
             <MudDatePicker Label="Tarih" @bind-Date="_date" MinDate="_today" DateFormat="dd.MM.yyyy"
                            Variant="Variant.Outlined" Culture="Display.Turkish" FirstDayOfWeek="DayOfWeek.Monday" />
         </MudItem>
-        <MudItem xs="12">
+        <MudItem xs="12" md="2">
             <MudButton OnClick="Search" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
-                       StartIcon="@Icons.Material.Filled.Search">
+                       StartIcon="@Icons.Material.Filled.Search" Class="cta">
                 Sefer ara
             </MudButton>
-            @if (_error is not null)
-            {
-                <MudText Color="Color.Error" Typo="Typo.body2" Class="mt-2">@_error</MudText>
-            }
         </MudItem>
+        @if (_error is not null)
+        {
+            <MudItem xs="12">
+                <MudText Color="Color.Error" Typo="Typo.body2">@_error</MudText>
+            </MudItem>
+        }
     </MudGrid>
-</MudPaper>
+</div>
 
 @code {
     [Parameter] public int? OriginCityId { get; set; }
@@ -54,6 +59,7 @@
     private DateTime _today;
     private string? _error;
     private string? _loadError;
+    private int _swapTurns;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -78,7 +84,11 @@
     private Task<IEnumerable<CityDto>> SearchAsync(string? text, CancellationToken cancellationToken) =>
         Task.FromResult<IEnumerable<CityDto>>(CitySearch.Filter(_cities, text));
 
-    private void Swap() => (_origin, _destination) = (_destination, _origin);
+    private void Swap()
+    {
+        (_origin, _destination) = (_destination, _origin);
+        _swapTurns++;
+    }
 
     private void Search()
     {

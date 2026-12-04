@@ -6,7 +6,14 @@
 
 @if (_loading)
 {
-    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    <div role="status">
+        <span class="visually-hidden">Sefer yükleniyor…</span>
+        <div class="skeleton mb-6" style="height:150px" aria-hidden="true"></div>
+        <MudGrid Spacing="4">
+            <MudItem xs="12" md="5"><div class="skeleton" style="height:520px" aria-hidden="true"></div></MudItem>
+            <MudItem xs="12" md="7"><div class="skeleton" style="height:320px" aria-hidden="true"></div></MudItem>
+        </MudGrid>
+    </div>
 }
 else if (_loadError is not null)
 {
@@ -17,46 +24,57 @@ else if (_loadError is not null)
 else if (_selection is { } selection)
 {
     var trip = selection.Map.Trip;
-    <MudText Typo="Typo.h4" HtmlTag="h1">@trip.OriginCityName → @trip.DestinationCityName</MudText>
-    <MudText Typo="Typo.subtitle1" Class="mb-4">
-        @trip.CompanyName · @Display.Day(trip.DepartureUtc) · @Display.Time(trip.DepartureUtc) - @Display.Time(trip.ArrivalUtc)
-        (@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)) · koltuk başı @Display.Money(trip.Price)
-    </MudText>
+    <h1 class="visually-hidden">@trip.OriginCityName → @trip.DestinationCityName, @trip.CompanyName</h1>
+    <section class="trip-hero">
+        <CompanyTag Name="@trip.CompanyName" Sub="@Display.Day(trip.DepartureUtc)" />
+        <RouteLine DepartureUtc="trip.DepartureUtc" ArrivalUtc="trip.ArrivalUtc" Origin="@trip.OriginCityName"
+                   Destination="@trip.DestinationCityName" Large="true" />
+        <div class="trip-hero__price">
+            <span class="price">@Display.Money(trip.Price)</span>
+            <div class="price-caption">koltuk başı</div>
+        </div>
+    </section>
 
     <MudGrid Spacing="4">
         <MudItem xs="12" md="5">
-            <MudPaper Class="pa-4" Outlined="true">
-                <div class="d-flex align-center justify-space-between">
-                    <MudText Typo="Typo.h6" HtmlTag="h2">Koltuk seçin</MudText>
+            <div class="panel-card">
+                <div class="panel-card__head">
+                    <h2>Koltuk seçin</h2>
                     <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="RefreshSeatsAsync" Disabled="_buying"
                                    aria-label="Koltuk durumunu yenile" title="Koltuk durumunu yenile" />
                 </div>
-                <MudText Typo="Typo.body2" Class="mb-3">
+                <p class="panel-card__lead">
                     En fazla @ContractLimits.MaxPassengersPerBooking koltuk seçebilirsiniz. Yan koltuğu dolu olan koltuğa yalnızca
                     o yolcuyla aynı cinsiyetten bir yolcu oturabilir.
-                </MudText>
-                <SeatMap Selection="selection" OnSeatClick="ToggleSeatAsync" />
+                </p>
+                <div class="seat-stage">
+                    <SeatMap Selection="selection" OnSeatClick="ToggleSeatAsync" />
+                </div>
                 @if (_seatMessage is not null)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@_seatMessage</MudAlert>
                 }
-            </MudPaper>
+            </div>
         </MudItem>
 
         <MudItem xs="12" md="7">
             <AuthorizeView Roles="@JwtClaims.PassengerRole">
                 <Authorized>
-                    <MudPaper Class="pa-4" Outlined="true">
-                        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Yolcu bilgileri</MudText>
+                    <div class="panel-card">
+                        <div class="panel-card__head"><h2>Yolcu bilgileri</h2></div>
                         @if (selection.Passengers.Count == 0)
                         {
-                            <MudText Typo="Typo.body2" Class="mb-4">Haritadan koltuk seçtiğinizde yolcu bilgileri burada istenir.</MudText>
+                            <p class="panel-card__lead">Haritadan koltuk seçtiğinizde yolcu bilgileri burada istenir.</p>
+                        }
+                        else
+                        {
+                            <div class="mb-3"></div>
                         }
                         @foreach (var passenger in selection.Passengers)
                         {
-                            <MudPaper @key="passenger.SeatNumber" Class="pa-3 mb-3" Outlined="true">
-                                <div class="d-flex align-center justify-space-between">
-                                    <MudText Typo="Typo.subtitle1"><b>Koltuk @passenger.SeatNumber</b></MudText>
+                            <div @key="passenger.SeatNumber" class="passenger">
+                                <div class="passenger__head">
+                                    <span class="seat-badge"><b>@passenger.SeatNumber</b>Koltuk</span>
                                     <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Disabled="_buying"
                                                    aria-label="@($"Koltuk {passenger.SeatNumber} seçimini kaldır")"
                                                    OnClick="() => ToggleSeatAsync(passenger.SeatNumber)" />
@@ -80,17 +98,17 @@ else if (_selection is { } selection)
                                 {
                                     <MudText Typo="Typo.caption" Color="Color.Error">Cinsiyet seçin.</MudText>
                                 }
-                            </MudPaper>
+                            </div>
                         }
 
-                        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-4">Ödeme</MudText>
-                        <MudText Typo="Typo.body2" Class="mb-2">
+                        <div class="panel-card__head mt-6"><h2>Ödeme</h2></div>
+                        <p class="panel-card__lead">
                             Bu bir ödeme simülasyonudur: kart bilgisi istenmez. Denemek istediğiniz sonucu seçin.
-                        </MudText>
-                        <MudRadioGroup T="string" @bind-Value="_paymentToken" Disabled="_buying">
+                        </p>
+                        <MudRadioGroup T="string" @bind-Value="_paymentToken" Disabled="_buying" Class="pay-options">
                             @foreach (var card in TestCards.All)
                             {
-                                <div>
+                                <div class="@(card.Token == _paymentToken ? "pay-option pay-option--selected" : "pay-option")">
                                     <MudRadio T="string" Value="card.Token">
                                         <b>@card.Label</b> - <span class="mud-text-secondary">@card.Description</span>
                                     </MudRadio>
@@ -98,16 +116,16 @@ else if (_selection is { } selection)
                             }
                         </MudRadioGroup>
 
-                        <MudDivider Class="my-4" />
-                        <div class="d-flex align-center justify-space-between mb-3">
+                        <div class="checkout-total">
                             <MudText Typo="Typo.subtitle1">Toplam (@selection.Passengers.Count bilet)</MudText>
-                            <MudText Typo="Typo.h5" Color="Color.Primary">@Display.Money(selection.Total)</MudText>
+                            @* A new key replaces the element, so its short slide-up plays whenever the total changes. *@
+                            <span class="total" @key="selection.Total">@Display.Money(selection.Total)</span>
                         </div>
                         @if (_purchaseError is not null)
                         {
                             <MudAlert Severity="Severity.Error" Class="mb-3">@_purchaseError</MudAlert>
                         }
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="cta"
                                    Disabled="@(_buying || selection.Passengers.Count == 0)" OnClick="BuyAsync">
                             @if (_buying)
                             {
@@ -119,7 +137,7 @@ else if (_selection is { } selection)
                                 <span>Satın al</span>
                             }
                         </MudButton>
-                    </MudPaper>
+                    </div>
                 </Authorized>
                 <NotAuthorized>
                     @if (context.User.Identity?.IsAuthenticated == true)
@@ -128,12 +146,15 @@ else if (_selection is { } selection)
                     }
                     else
                     {
-                        <MudPaper Class="pa-4" Outlined="true">
-                            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Bilet almak için giriş yapın</MudText>
-                            <MudText Typo="Typo.body2" Class="mb-4">Koltuk seçmek ve bilet almak için yolcu hesabınızla giriş yapın.</MudText>
-                            <MudButton Href="@LoginHref" Variant="Variant.Filled" Color="Color.Primary" Class="mr-2">Giriş yap</MudButton>
-                            <MudButton Href="@RegisterHref" Variant="Variant.Outlined" Color="Color.Primary">Üye ol</MudButton>
-                        </MudPaper>
+                        <div class="panel-card lock-card">
+                            <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" /></span>
+                            <h2>Bilet almak için giriş yapın</h2>
+                            <p class="panel-card__lead mb-0">Koltuk seçmek ve bilet almak için yolcu hesabınızla giriş yapın.</p>
+                            <div>
+                                <MudButton Href="@LoginHref" Variant="Variant.Filled" Color="Color.Primary" Class="mr-2">Giriş yap</MudButton>
+                                <MudButton Href="@RegisterHref" Variant="Variant.Outlined" Color="Color.Primary">Üye ol</MudButton>
+                            </div>
+                        </div>
                     }
                 </NotAuthorized>
             </AuthorizeView>

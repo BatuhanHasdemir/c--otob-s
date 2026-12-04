@@ -9,7 +9,8 @@
         @foreach (var seat in Selection.Map.Seats)
         {
             var view = Selection.Describe(seat);
-            <button type="button" class="seat @view.CssClass" style="@($"grid-row:{seat.Row};grid-column:{seat.Column}")"
+            @* --r staggers the seats' entrance row by row, front to back. *@
+            <button type="button" class="seat @view.CssClass" style="@($"grid-row:{seat.Row};grid-column:{seat.Column};--r:{seat.Row}")"
                     disabled="@(!view.IsClickable)" title="@view.Label" aria-label="@view.Label"
                     aria-pressed="@(view.IsSelected ? "true" : "false")"
                     @onclick="() => OnSeatClick.InvokeAsync(seat.SeatNumber)">

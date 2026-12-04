@@ -1,0 +1,129 @@
+@* The home page's night road: two city skylines and street lamps scroll past at different speeds (parallax) while
+   the bus drives in and keeps rolling. Purely decorative; still when the user prefers reduced motion. *@
+
+<div class="scene" aria-hidden="true">
+    <div class="scene__layer scene__layer--far">
+        <div class="scene__track">@Skyline(Far, "skyline skyline--far")@Skyline(Far, "skyline skyline--far")</div>
+    </div>
+    <div class="scene__layer scene__layer--near">
+        <div class="scene__track">@Skyline(Near, "skyline skyline--near")@Skyline(Near, "skyline skyline--near")</div>
+    </div>
+    <div class="scene__lamps"></div>
+    <div class="scene__road"><div class="scene__dashes"></div></div>
+    <div class="scene__bus">
+        <svg viewBox="0 0 300 124" focusable="false">
+            <defs>
+                <linearGradient id="bus-body" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#eef2fb" />
+                    <stop offset="1" stop-color="#a9b5d6" />
+                </linearGradient>
+                <linearGradient id="bus-window" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ffd58c" />
+                    <stop offset="1" stop-color="#ff9a3d" />
+                </linearGradient>
+                <linearGradient id="bus-stripe" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#ff9a3d" />
+                    <stop offset="1" stop-color="#ff6b8a" />
+                </linearGradient>
+                <linearGradient id="bus-beam" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#fff4d6" stop-opacity="0.75" />
+                    <stop offset="1" stop-color="#fff4d6" stop-opacity="0" />
+                </linearGradient>
+                <radialGradient id="bus-shadow">
+                    <stop offset="0" stop-color="#000" stop-opacity="0.55" />
+                    <stop offset="1" stop-color="#000" stop-opacity="0" />
+                </radialGradient>
+            </defs>
+            <ellipse cx="150" cy="114" rx="150" ry="10" fill="url(#bus-shadow)" />
+            <polygon class="bus-art__beam" points="290,74 470,44 470,112 290,84" fill="url(#bus-beam)" opacity="0.85" />
+            <path d="M14 20 Q14 8 28 8 H262 Q284 8 290 30 L296 70 Q298 96 280 96 H24 Q14 96 14 86 Z" fill="url(#bus-body)" />
+            <path d="M262 14 Q280 14 285 34 L289 58 H262 Z" fill="#1b2650" />
+            <path d="M266 18 Q278 20 281 34 L284 52 H266 Z" fill="#7dd3fc" opacity="0.35" />
+            @for (var i = 0; i < 6; i++)
+            {
+                <rect x="@(26 + i * 38)" y="20" width="31" height="30" rx="6" fill="url(#bus-window)" opacity="@(i % 3 == 1 ? "0.75" : "0.95")" />
+            }
+            <rect x="244" y="20" width="14" height="66" rx="4" fill="#1b2650" />
+            <rect x="247" y="24" width="8" height="28" rx="3" fill="url(#bus-window)" opacity="0.8" />
+            <rect x="14" y="62" width="282" height="9" fill="url(#bus-stripe)" />
+            <rect x="14" y="74" width="230" height="2" fill="#1b2650" opacity="0.25" />
+            <circle cx="286" cy="80" r="5" fill="#fff8e1" />
+            <rect x="14" y="66" width="6" height="14" rx="2" fill="#ff4d6d" />
+            <path d="M48 96 a24 24 0 0 1 48 0 Z M200 96 a24 24 0 0 1 48 0 Z" fill="#0b1124" />
+            @foreach (var cx in WheelCentres)
+            {
+                <g class="bus-art__wheel">
+                    <circle cx="@cx" cy="98" r="17" fill="#0b1124" stroke="#3b4670" stroke-width="4" />
+                    <circle cx="@cx" cy="98" r="6" fill="#c6cfe6" />
+                    @* Integer coordinates only: a double would be written with the current culture's decimal comma. *@
+                    <rect x="@(cx - 2)" y="84" width="3" height="28" rx="1" fill="#56628f" />
+                    <rect x="@(cx - 14)" y="97" width="28" height="3" rx="1" fill="#56628f" />
+                </g>
+            }
+        </svg>
+    </div>
+</div>
+
+@code {
+    private const int TileWidth = 1400;
+    private const int TileHeight = 170;
+
+    private static readonly int[] WheelCentres = [72, 224];
+
+    private static readonly City Far = City.Build(seed: 11, minHeight: 60, maxHeight: 165, litShare: 0.25);
+
+    private static readonly City Near = City.Build(seed: 29, minHeight: 34, maxHeight: 112, litShare: 0.4);
+
+    private static RenderFragment Skyline(City city, string cssClass) => __builder =>
+    {
+        <svg class="@cssClass" viewBox="@($"0 0 {TileWidth} {TileHeight}")" width="@TileWidth" height="@TileHeight"
+             preserveAspectRatio="xMinYMax meet" focusable="false">
+            @foreach (var building in city.Buildings)
+            {
+                <rect x="@building.X" y="@(TileHeight - building.Height)" width="@building.Width" height="@building.Height" />
+            }
+            @foreach (var window in city.Windows)
+            {
+                <rect class="win" x="@window.X" y="@window.Y" width="5" height="7" />
+            }
+        </svg>
+    };
+
+    private sealed record Building(int X, int Width, int Height);
+
+    private sealed record Window(int X, int Y);
+
+    /// <summary>A tile of buildings with some lit windows. Seeded, so the skyline is the same on every visit.</summary>
+    private sealed record City(IReadOnlyList<Building> Buildings, IReadOnlyList<Window> Windows)
+    {
+        public static City Build(int seed, int minHeight, int maxHeight, double litShare)
+        {
+            var random = new Random(seed);
+            var buildings = new List<Building>();
+            var windows = new List<Window>();
+            var x = 0;
+            while (x < TileWidth)
+            {
+                // The last building ends exactly at the tile edge, so two tiles side by side join without a seam.
+                var width = Math.Min(random.Next(38, 104), TileWidth - x);
+                var height = random.Next(minHeight, maxHeight);
+                buildings.Add(new Building(x, width, height));
+
+                for (var wx = x + 8; wx + 5 <= x + width - 6; wx += 12)
+                {
+                    for (var wy = TileHeight - height + 10; wy + 7 <= TileHeight - 8; wy += 16)
+                    {
+                        if (random.NextDouble() < litShare)
+                        {
+                            windows.Add(new Window(wx, wy));
+                        }
+                    }
+                }
+
+                x += width + random.Next(2, 12);
+            }
+
+            return new City(buildings, windows);
+        }
+    }
+}

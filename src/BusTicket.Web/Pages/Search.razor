@@ -5,14 +5,36 @@
 
 <PageTitle>Seferler - BusTicket</PageTitle>
 
-<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@Heading</MudText>
+<header>
+    <span class="eyebrow"><MudIcon Icon="@Icons.Material.Filled.Route" Style="font-size:1rem" />Seferler</span>
+    @if (_originName is not null && _destinationName is not null)
+    {
+        <h1 class="route-title">
+            @_originName<span class="route-title__arrow" aria-hidden="true"></span><span class="visually-hidden"> - </span>@_destinationName
+            <span class="visually-hidden"> seferleri</span>
+        </h1>
+        <div class="route-hero__meta">
+            <span><MudIcon Icon="@Icons.Material.Filled.Event" Style="font-size:1.1rem" />@Display.Day(Date!.Value)</span>
+        </div>
+    }
+    else
+    {
+        <h1 class="route-title">Seferler</h1>
+    }
+</header>
 
 <SearchForm OriginCityId="OriginCityId" DestinationCityId="DestinationCityId" Date="Date" />
 
-<div class="mt-6">
+<div class="results">
     @if (_loading)
     {
-        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        <div class="trip-list" role="status">
+            <span class="visually-hidden">Seferler yükleniyor…</span>
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="skeleton skeleton--card" aria-hidden="true"></div>
+            }
+        </div>
     }
     else if (_error is not null)
     {
@@ -20,48 +42,53 @@
     }
     else if (_result is null)
     {
-        <MudText Typo="Typo.body1">Sefer aramak için kalkış, varış ve tarih seçin.</MudText>
+        <div class="empty-state">
+            <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.TravelExplore" Size="Size.Large" /></span>
+            <p>Sefer aramak için kalkış, varış ve tarih seçin.</p>
+        </div>
     }
     else if (_result.TotalCount == 0)
     {
-        <MudAlert Severity="Severity.Info">Seçtiğiniz tarihte bu güzergâhta satışta sefer yok. Başka bir tarih deneyin.</MudAlert>
+        <div class="empty-state">
+            <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.EventBusy" Size="Size.Large" /></span>
+            <p>Seçtiğiniz tarihte bu güzergâhta satışta sefer yok. Başka bir tarih deneyin.</p>
+        </div>
     }
     else
     {
-        <MudText Typo="Typo.subtitle1" Class="mb-3">@_result.TotalCount sefer bulundu</MudText>
-        <MudStack Spacing="3">
-            @foreach (var trip in _result.Items)
+        <p class="results__count"><b>@_result.TotalCount</b> sefer bulundu</p>
+        <div class="trip-list">
+            @for (var index = 0; index < _result.Items.Count; index++)
             {
-                <MudPaper Class="pa-4" Elevation="1" Outlined="true">
-                    <MudGrid Spacing="2" Class="align-center">
-                        <MudItem xs="12" sm="3">
-                            <MudText Typo="Typo.subtitle1"><b>@trip.CompanyName</b></MudText>
-                            <MudText Typo="Typo.caption">@trip.OriginCityName → @trip.DestinationCityName</MudText>
-                        </MudItem>
-                        <MudItem xs="6" sm="3">
-                            <MudText Typo="Typo.h6">@Display.Time(trip.DepartureUtc) - @Display.Time(trip.ArrivalUtc)</MudText>
-                            <MudText Typo="Typo.caption">@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)@ArrivalDayNote(trip)</MudText>
-                        </MudItem>
-                        <MudItem xs="6" sm="2">
-                            <MudText Typo="Typo.body2">@trip.AvailableSeatCount / @trip.TotalSeatCount boş koltuk</MudText>
-                        </MudItem>
-                        <MudItem xs="6" sm="2">
-                            <MudText Typo="Typo.h6" Color="Color.Primary">@Display.Money(trip.Price)</MudText>
-                        </MudItem>
-                        <MudItem xs="6" sm="2" Class="d-flex justify-end">
-                            <MudButton Href="@($"sefer/{trip.TripId}")" Variant="Variant.Filled" Color="Color.Primary"
-                                       Disabled="@(trip.AvailableSeatCount == 0)">
-                                @(trip.AvailableSeatCount == 0 ? "Dolu" : "Koltuk seç")
-                            </MudButton>
-                        </MudItem>
-                    </MudGrid>
-                </MudPaper>
+                var trip = _result.Items[index];
+                var full = trip.AvailableSeatCount == 0;
+                <article @key="trip.TripId" class="@(full ? "trip-card trip-card--full" : "trip-card")" style="@($"--i:{index}")" data-spotlight>
+                    <span class="spot" aria-hidden="true"></span>
+                    <div class="trip-card__company">
+                        <CompanyTag Name="@trip.CompanyName" Sub="@($"{trip.OriginCityName} → {trip.DestinationCityName}")" />
+                    </div>
+                    <div class="trip-card__route">
+                        <RouteLine DepartureUtc="trip.DepartureUtc" ArrivalUtc="trip.ArrivalUtc"
+                                   Origin="@trip.OriginCityName" Destination="@trip.DestinationCityName" />
+                    </div>
+                    <div class="@MeterClass(trip)">
+                        <span class="meter__label"><b>@trip.AvailableSeatCount</b> / @trip.TotalSeatCount boş koltuk</span>
+                        <span class="meter__bar" aria-hidden="true"><span class="meter__fill" style="@FillStyle(trip)"></span></span>
+                    </div>
+                    <div class="trip-card__buy">
+                        <span class="price">@Display.Money(trip.Price)</span>
+                        <MudButton Href="@($"sefer/{trip.TripId}")" Variant="Variant.Filled" Color="Color.Primary" Disabled="full"
+                                   EndIcon="@(full ? null : Icons.Material.Filled.ArrowForward)">
+                            @(full ? "Dolu" : "Koltuk seç")
+                        </MudButton>
+                    </div>
+                </article>
             }
-        </MudStack>
+        </div>
         @if (PageCount > 1)
         {
-            <div class="d-flex justify-center mt-4">
-                <MudPagination Count="PageCount" Selected="_result.Page" SelectedChanged="GoToPage" />
+            <div class="d-flex justify-center mt-6">
+                <MudPagination Count="PageCount" Selected="_result.Page" SelectedChanged="GoToPage" Color="Color.Primary" />
             </div>
         }
     }
@@ -81,9 +108,8 @@
     private PagedResult<TripSummaryDto>? _result;
     private bool _loading;
     private string? _error;
-    private string _route = string.Empty;
-
-    private string Heading => _route.Length > 0 ? $"{_route} seferleri" : "Seferler";
+    private string? _originName;
+    private string? _destinationName;
 
     private int PageCount => _result is null ? 0 : (_result.TotalCount + PageSize - 1) / PageSize;
 
@@ -91,7 +117,8 @@
     {
         _result = null;
         _error = null;
-        _route = string.Empty;
+        _originName = null;
+        _destinationName = null;
         if (OriginCityId is not { } origin || DestinationCityId is not { } destination || Date is not { } date)
         {
             return;
@@ -101,12 +128,8 @@
         try
         {
             var cities = await Cities.GetAsync();
-            var originName = cities.FirstOrDefault(c => c.Id == origin)?.Name;
-            var destinationName = cities.FirstOrDefault(c => c.Id == destination)?.Name;
-            if (originName is not null && destinationName is not null)
-            {
-                _route = $"{originName} - {destinationName}, {Display.Day(date)}";
-            }
+            _originName = cities.FirstOrDefault(c => c.Id == origin)?.Name;
+            _destinationName = cities.FirstOrDefault(c => c.Id == destination)?.Name;
 
             _result = await Api.SearchTripsAsync(origin, destination, date, Math.Max(PageNumber ?? 1, 1), PageSize);
         }
@@ -120,11 +143,17 @@
         }
     }
 
-    private static string ArrivalDayNote(TripSummaryDto trip)
+    /// <summary>Few seats left (a quarter or less) turns the bar amber.</summary>
+    private static string MeterClass(TripSummaryDto trip) =>
+        trip.AvailableSeatCount == 0 ? "trip-card__meter meter meter--full"
+        : trip.AvailableSeatCount * 4 <= trip.TotalSeatCount ? "trip-card__meter meter meter--low"
+        : "trip-card__meter meter";
+
+    /// <summary>Share of free seats for the bar, as an invariant number (the UI culture writes a decimal comma).</summary>
+    private static string FillStyle(TripSummaryDto trip)
     {
-        var days = DateOnly.FromDateTime(Display.ToTurkeyTime(trip.ArrivalUtc)).DayNumber
-                   - DateOnly.FromDateTime(Display.ToTurkeyTime(trip.DepartureUtc)).DayNumber;
-        return days > 0 ? $" (+{days} gün)" : string.Empty;
+        var share = trip.TotalSeatCount == 0 ? 0 : (double)trip.AvailableSeatCount / trip.TotalSeatCount;
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"--fill:{share:0.###}");
     }
 
     private void GoToPage(int page) =>

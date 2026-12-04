@@ -3,19 +3,69 @@
 <PageTitle>BusTicket - Otobüs bileti</PageTitle>
 
 <AuthorizeView Roles="@JwtClaims.CompanyAdminRole">
-    <MudAlert Severity="Severity.Info" Class="mb-4">
+    <MudAlert Severity="Severity.Info" Class="admin-hint">
         Firma yöneticisi olarak oturum açtınız. <MudLink Href="firma/seferler">Firma paneline gidin</MudLink>.
     </MudAlert>
 </AuthorizeView>
 <AuthorizeView Roles="@JwtClaims.PlatformAdminRole">
-    <MudAlert Severity="Severity.Info" Class="mb-4">
+    <MudAlert Severity="Severity.Info" Class="admin-hint">
         Platform yöneticisi olarak oturum açtınız. <MudLink Href="yonetim/firmalar">Yönetim paneline gidin</MudLink>.
     </MudAlert>
 </AuthorizeView>
 
-<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-2">Otobüs bileti ara</MudText>
-<MudText Typo="Typo.body1" Class="mb-6">
-    Kalkış ve varış şehrini, yolculuk tarihini seçin; uygun seferleri ve boş koltukları görün.
-</MudText>
+<div class="stage">
+    <section class="hero">
+        <div class="hero__moon" aria-hidden="true"></div>
+        <div class="hero__copy">
+            <span class="eyebrow"><span class="pulse-dot"></span>81 il · canlı koltuk haritası · PDF bilet</span>
+            <h1 class="display">
+                @for (var i = 0; i < HeadlineFirst.Length; i++)
+                {
+                    <span class="word" style="@($"--i:{i}")">@HeadlineFirst[i]</span>
+                    @(" ")
+                }
+                <br />
+                @for (var i = 0; i < HeadlineSecond.Length; i++)
+                {
+                    <span class="word grad-text" style="@($"--i:{HeadlineFirst.Length + i}")">@HeadlineSecond[i]</span>
+                    @(" ")
+                }
+            </h1>
+            <p class="hero__lead">
+                Kalkış ve varış şehrini seçin, otobüsün içini görün; yan koltuk kuralına uygun yerinizi seçip biletinizi
+                hemen alın.
+            </p>
+        </div>
+        <HeroScene />
+    </section>
 
-<SearchForm />
+    <div class="search-stage">
+        <div class="glow-frame">
+            <SearchForm />
+        </div>
+    </div>
+
+    <section class="features" aria-label="Öne çıkanlar">
+        <article class="feature" style="--i:0">
+            <span class="feature__icon"><MudIcon Icon="@Icons.Material.Filled.EventSeat" /></span>
+            <h2>Canlı koltuk haritası</h2>
+            <p>Otobüsün planını görün; dolu, boş ve yalnızca kadın ya da erkek yolcuya açık koltukları renginden tanıyın.</p>
+        </article>
+        <article class="feature" style="--i:1">
+            <span class="feature__icon"><MudIcon Icon="@Icons.Material.Filled.Bolt" /></span>
+            <h2>Saniyeler içinde PNR</h2>
+            <p>Ödeme onaylanınca biletiniz PNR koduyla hemen oluşur ve Biletlerim sayfasında sizi bekler.</p>
+        </article>
+        <article class="feature" style="--i:2">
+            <span class="feature__icon"><MudIcon Icon="@Icons.Material.Filled.QrCode2" /></span>
+            <h2>QR kodlu PDF bilet</h2>
+            <p>Biletinizi PDF olarak indirin. Planınız değişirse kalkıştan önce iptal edin; iade tutarını onaydan önce görün.</p>
+        </article>
+    </section>
+</div>
+
+@code {
+    private static readonly string[] HeadlineFirst = ["Koltuğunuzu", "seçin,"];
+
+    private static readonly string[] HeadlineSecond = ["yola", "çıkın."];
+}
