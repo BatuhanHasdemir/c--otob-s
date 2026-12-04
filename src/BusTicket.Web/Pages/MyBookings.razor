@@ -4,11 +4,20 @@
 
 <PageTitle>Biletlerim - BusTicket</PageTitle>
 
-<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Biletlerim</MudText>
+<header class="mb-6">
+    <span class="eyebrow"><MudIcon Icon="@Icons.Material.Filled.ConfirmationNumber" Style="font-size:1rem" />Yolculuklarınız</span>
+    <h1 class="route-title">Biletlerim</h1>
+</header>
 
 @if (_loading)
 {
-    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    <div class="ticket-list" role="status">
+        <span class="visually-hidden">Biletler yükleniyor…</span>
+        @for (var i = 0; i < 2; i++)
+        {
+            <div class="skeleton" style="height:150px" aria-hidden="true"></div>
+        }
+    </div>
 }
 else if (_error is not null)
 {
@@ -16,39 +25,41 @@ else if (_error is not null)
 }
 else if (_confirmed.Count == 0 && _unfinished.Count == 0)
 {
-    <MudAlert Severity="Severity.Info" Class="mb-4">Henüz biletiniz yok.</MudAlert>
-    <MudButton Href="" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search">Sefer ara</MudButton>
+    <div class="empty-state">
+        <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Large" /></span>
+        <p>Henüz biletiniz yok.</p>
+        <MudButton Href="" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search">Sefer ara</MudButton>
+    </div>
 }
 else
 {
-    <MudStack Spacing="3">
-        @foreach (var booking in _confirmed)
+    <div class="ticket-list">
+        @for (var index = 0; index < _confirmed.Count; index++)
         {
-            <MudPaper Class="pa-4" Outlined="true">
-                <MudGrid Spacing="2" Class="align-center">
-                    <MudItem xs="12" sm="3">
-                        <MudText Typo="Typo.caption">PNR</MudText>
-                        <MudText Typo="Typo.h6" Class="pnr">@booking.Pnr</MudText>
+            var booking = _confirmed[index];
+            <a @key="booking.BookingId" href="@($"biletlerim/{booking.Pnr}")" class="ticket-mini" style="@($"--i:{index}")"
+               data-spotlight>
+                <span class="spot" aria-hidden="true"></span>
+                <div class="ticket-mini__main">
+                    <div class="ticket-mini__head">
+                        <CompanyTag Name="@booking.Trip.CompanyName" Sub="@Display.Day(booking.Trip.DepartureUtc)" />
                         @if (TicketActions.BookingNote(booking) is { } note)
                         {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Class="ml-0">@note</MudChip>
+                            <span class="status status--warn">@note</span>
                         }
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudText Typo="Typo.subtitle1"><b>@booking.Trip.OriginCityName → @booking.Trip.DestinationCityName</b></MudText>
-                        <MudText Typo="Typo.body2">@booking.Trip.CompanyName · @Display.DateAndTime(booking.Trip.DepartureUtc)</MudText>
-                    </MudItem>
-                    <MudItem xs="6" sm="3">
-                        <MudText Typo="Typo.body2">@booking.Tickets.Count bilet · @Display.Money(booking.TotalAmount)</MudText>
-                        <MudText Typo="Typo.caption">Koltuk @string.Join(", ", booking.Tickets.Select(t => t.SeatNumber))</MudText>
-                    </MudItem>
-                    <MudItem xs="6" sm="2" Class="d-flex justify-end">
-                        <MudButton Href="@($"biletlerim/{booking.Pnr}")" Variant="Variant.Outlined" Color="Color.Primary">Ayrıntı</MudButton>
-                    </MudItem>
-                </MudGrid>
-            </MudPaper>
+                    </div>
+                    <RouteLine DepartureUtc="booking.Trip.DepartureUtc" ArrivalUtc="booking.Trip.ArrivalUtc"
+                               Origin="@booking.Trip.OriginCityName" Destination="@booking.Trip.DestinationCityName" />
+                </div>
+                <div class="ticket-mini__stub">
+                    <small>PNR</small>
+                    <span class="pnr">@booking.Pnr</span>
+                    <small>@booking.Tickets.Count bilet · @Display.Money(booking.TotalAmount)</small>
+                    <small>Koltuk @string.Join(", ", booking.Tickets.Select(t => t.SeatNumber))</small>
+                </div>
+            </a>
         }
-    </MudStack>
+    </div>
 
     @if (_unfinished.Count > 0)
     {
