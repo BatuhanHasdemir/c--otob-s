@@ -75,7 +75,7 @@ else
             }
             else
             {
-                <MudSimpleTable Outlined="true" Hover="true" Dense="true">
+                <MudSimpleTable Outlined="true" Hover="true" Dense="true" Class="stack-on-mobile">
                     <thead>
                         <tr><th>Plaka</th><th>Tip</th><th>Koltuk</th><th>Durum</th><th><span class="visually-hidden">İşlemler</span></th></tr>
                     </thead>
@@ -83,10 +83,10 @@ else
                         @foreach (var bus in _buses)
                         {
                             <tr>
-                                <td class="nowrap"><b>@bus.PlateNumber</b></td>
-                                <td>@bus.BusTypeName</td>
-                                <td>@bus.SeatCount</td>
-                                <td>
+                                <td class="nowrap" data-label="Plaka"><b>@bus.PlateNumber</b></td>
+                                <td data-label="Tip">@bus.BusTypeName</td>
+                                <td data-label="Koltuk">@bus.SeatCount</td>
+                                <td data-label="Durum">
                                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
                                              Color="@(bus.IsActive ? Color.Success : Color.Default)">
                                         @(bus.IsActive ? "Aktif" : "Pasif")

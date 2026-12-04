@@ -103,7 +103,7 @@ else
             }
             else
             {
-                <MudSimpleTable Outlined="true" Dense="true">
+                <MudSimpleTable Outlined="true" Dense="true" Class="stack-on-mobile">
                     <thead>
                         <tr><th>Ad soyad</th><th>E-posta</th><th>Eklenme</th><th>Durum</th><th><span class="visually-hidden">İşlemler</span></th></tr>
                     </thead>
@@ -111,10 +111,10 @@ else
                         @foreach (var admin in _admins)
                         {
                             <tr>
-                                <td>@admin.FullName</td>
-                                <td>@admin.Email</td>
-                                <td class="nowrap">@Display.DateAndTime(admin.CreatedAtUtc)</td>
-                                <td>
+                                <td data-label="Ad soyad">@admin.FullName</td>
+                                <td data-label="E-posta">@admin.Email</td>
+                                <td class="nowrap" data-label="Eklenme">@Display.DateAndTime(admin.CreatedAtUtc)</td>
+                                <td data-label="Durum">
                                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
                                              Color="@(admin.IsActive ? Color.Success : Color.Default)">
                                         @(admin.IsActive ? "Aktif" : "Pasif")

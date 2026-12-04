@@ -31,7 +31,7 @@ else if (_busTypes.Count == 0)
 }
 else
 {
-    <MudSimpleTable Outlined="true" Hover="true">
+    <MudSimpleTable Outlined="true" Hover="true" Class="stack-on-mobile">
         <thead>
             <tr><th>Ad</th><th>Koltuk</th><th>Otobüs</th><th><span class="visually-hidden">İşlemler</span></th></tr>
         </thead>
@@ -39,9 +39,9 @@ else
             @foreach (var busType in _busTypes)
             {
                 <tr>
-                    <td>@busType.Name</td>
-                    <td>@busType.SeatCount</td>
-                    <td>@busType.BusCount</td>
+                    <td data-label="Ad">@busType.Name</td>
+                    <td data-label="Koltuk">@busType.SeatCount</td>
+                    <td data-label="Otobüs">@busType.BusCount</td>
                     <td class="ticket-actions">
                         <MudButton Href="@($"firma/otobus-tipleri/{busType.Id}")" Size="Size.Small" Variant="Variant.Outlined"
                                    Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit">Düzenle</MudButton>

@@ -49,7 +49,7 @@ else if (_page is null || _page.Items.Count == 0)
 else
 {
     var now = Time.GetUtcNow().UtcDateTime;
-    <MudSimpleTable Outlined="true" Hover="true" Dense="true">
+    <MudSimpleTable Outlined="true" Hover="true" Dense="true" Class="stack-on-mobile">
         <thead>
             <tr>
                 <th>Kalkış</th><th>Güzergâh</th><th>Otobüs</th><th>Fiyat</th><th>Satılan</th><th>Durum</th>
@@ -60,12 +60,12 @@ else
             @foreach (var trip in _page.Items)
             {
                 <tr>
-                    <td class="nowrap">@Display.DateAndTime(trip.DepartureUtc)</td>
-                    <td>@CompanyTripRules.Route(trip)<br /><MudText Typo="Typo.caption">@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)</MudText></td>
-                    <td class="nowrap">@trip.BusPlateNumber</td>
-                    <td class="nowrap">@Display.Money(trip.Price)</td>
-                    <td>@trip.TakenSeatCount / @trip.TotalSeatCount</td>
-                    <td>
+                    <td class="nowrap" data-label="Kalkış">@Display.DateAndTime(trip.DepartureUtc)</td>
+                    <td data-label="Güzergâh">@CompanyTripRules.Route(trip)<br /><MudText Typo="Typo.caption">@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)</MudText></td>
+                    <td class="nowrap" data-label="Otobüs">@trip.BusPlateNumber</td>
+                    <td class="nowrap" data-label="Fiyat">@Display.Money(trip.Price)</td>
+                    <td data-label="Satılan">@trip.TakenSeatCount / @trip.TotalSeatCount</td>
+                    <td data-label="Durum">
                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
                                  Color="@(trip.Status == TripStatusDto.Cancelled ? Color.Error : CompanyTripRules.HasDeparted(trip, now) ? Color.Default : Color.Success)">
                             @CompanyTripRules.Status(trip, now)

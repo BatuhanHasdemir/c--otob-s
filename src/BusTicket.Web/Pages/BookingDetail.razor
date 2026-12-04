@@ -53,7 +53,7 @@ else if (_booking is { } booking)
         </MudGrid>
     </MudPaper>
 
-    <MudSimpleTable Outlined="true" Class="mb-4">
+    <MudSimpleTable Outlined="true" Class="mb-4 stack-on-mobile">
         <thead>
             <tr><th>Koltuk</th><th>Yolcu</th><th>Cinsiyet</th><th>Fiyat</th><th>Durum</th><th>İade</th><th><span class="visually-hidden">İşlemler</span></th></tr>
         </thead>
@@ -61,12 +61,12 @@ else if (_booking is { } booking)
             @foreach (var ticket in booking.Tickets.OrderBy(t => t.SeatNumber))
             {
                 <tr>
-                    <td>@ticket.SeatNumber</td>
-                    <td>@ticket.PassengerName</td>
-                    <td>@Display.Gender(ticket.PassengerGender)</td>
-                    <td>@Display.Money(ticket.Price)</td>
-                    <td>@Display.TicketStatus(ticket.Status)</td>
-                    <td>@TicketActions.RefundText(ticket)</td>
+                    <td data-label="Koltuk">@ticket.SeatNumber</td>
+                    <td data-label="Yolcu">@ticket.PassengerName</td>
+                    <td data-label="Cinsiyet">@Display.Gender(ticket.PassengerGender)</td>
+                    <td data-label="Fiyat">@Display.Money(ticket.Price)</td>
+                    <td data-label="Durum">@Display.TicketStatus(ticket.Status)</td>
+                    <td data-label="İade">@TicketActions.RefundText(ticket)</td>
                     <td class="ticket-actions">
                         @if (TicketActions.CanDownload(ticket))
                         {

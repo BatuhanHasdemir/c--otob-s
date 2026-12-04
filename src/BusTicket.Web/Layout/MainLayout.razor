@@ -17,13 +17,14 @@
         <AuthorizeView>
             <Authorized>
                 <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
-                    <MudButton Href="biletlerim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ConfirmationNumber">
+                    <MudButton Href="biletlerim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ConfirmationNumber"
+                               Class="appbar-action">
                         Biletlerim
                     </MudButton>
                 </AuthorizeView>
                 @* Menus are UX only: every panel endpoint checks the role (and the company) on the server. *@
                 <AuthorizeView Roles="@JwtClaims.CompanyAdminRole" Context="companyAdmin">
-                    <MudMenu Label="Firma paneli" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Business"
+                    <MudMenu Label="Firma paneli" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Business" Class="appbar-action"
                              AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
                         @foreach (var link in PanelLinks.Company)
                         {
@@ -32,7 +33,7 @@
                     </MudMenu>
                 </AuthorizeView>
                 <AuthorizeView Roles="@JwtClaims.PlatformAdminRole" Context="platformAdmin">
-                    <MudMenu Label="Yönetim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AdminPanelSettings"
+                    <MudMenu Label="Yönetim" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.AdminPanelSettings" Class="appbar-action"
                              AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
                         @foreach (var link in PanelLinks.Platform)
                         {
@@ -40,7 +41,7 @@
                         }
                     </MudMenu>
                 </AuthorizeView>
-                <MudMenu Label="@(context.User.Identity?.Name ?? "Hesabım")" Color="Color.Inherit"
+                <MudMenu Label="@(context.User.Identity?.Name ?? "Hesabım")" Color="Color.Inherit" Class="appbar-action"
                          StartIcon="@Icons.Material.Filled.AccountCircle" AnchorOrigin="Origin.BottomRight"
                          TransformOrigin="Origin.TopRight">
                     <MudMenuItem Href="hesap/parola" Icon="@Icons.Material.Filled.Password">Parola değiştir</MudMenuItem>

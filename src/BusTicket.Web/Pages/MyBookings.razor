@@ -54,7 +54,7 @@ else
     {
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-8 mb-2">Tamamlanmayan işlemler</MudText>
         <MudText Typo="Typo.body2" Class="mb-3">Bu denemelerde bilet kesilmedi; alınan ödeme varsa tamamı iade edildi.</MudText>
-        <MudSimpleTable Dense="true" Outlined="true">
+        <MudSimpleTable Dense="true" Outlined="true" Class="stack-on-mobile">
             <thead>
                 <tr><th>Tarih</th><th>Sefer</th><th>Tutar</th><th>Durum</th></tr>
             </thead>
@@ -62,10 +62,10 @@ else
                 @foreach (var booking in _unfinished)
                 {
                     <tr>
-                        <td>@Display.DateAndTime(booking.CreatedAtUtc)</td>
-                        <td>@booking.Trip.OriginCityName → @booking.Trip.DestinationCityName, @Display.DateAndTime(booking.Trip.DepartureUtc)</td>
-                        <td>@Display.Money(booking.TotalAmount)</td>
-                        <td>@Display.BookingStatus(booking.Status)</td>
+                        <td data-label="Tarih">@Display.DateAndTime(booking.CreatedAtUtc)</td>
+                        <td data-label="Sefer">@booking.Trip.OriginCityName → @booking.Trip.DestinationCityName, @Display.DateAndTime(booking.Trip.DepartureUtc)</td>
+                        <td data-label="Tutar">@Display.Money(booking.TotalAmount)</td>
+                        <td data-label="Durum">@Display.BookingStatus(booking.Status)</td>
                     </tr>
                 }
             </tbody>

@@ -54,7 +54,7 @@ else if (_page is null || _page.Items.Count == 0)
 }
 else
 {
-    <MudSimpleTable Outlined="true" Dense="true" Hover="true">
+    <MudSimpleTable Outlined="true" Dense="true" Hover="true" Class="stack-on-mobile">
         <thead>
             <tr>
                 <th>Zaman</th><th>İşlem</th><th>Kayıt</th>
@@ -76,19 +76,19 @@ else
             {
                 var actor = AuditText.Actor(log.Actor);
                 <tr>
-                    <td class="nowrap">@Display.DateAndTime(log.OccurredAtUtc)</td>
-                    <td>
+                    <td class="nowrap" data-label="Zaman">@Display.DateAndTime(log.OccurredAtUtc)</td>
+                    <td data-label="İşlem">
                         <MudText Typo="Typo.body2"><b>@AuditText.Entity(log.Entity)</b></MudText>
                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-0" Color="@ToneColor(log.Action)">
                             @AuditText.Action(log.Action)
                         </MudChip>
                     </td>
-                    <td>@AuditText.Subject(log)</td>
+                    <td data-label="Kayıt">@AuditText.Subject(log)</td>
                     @if (Platform)
                     {
-                        <td>@(log.CompanyName ?? "—")</td>
+                        <td data-label="Firma">@(log.CompanyName ?? "—")</td>
                     }
-                    <td>
+                    <td data-label="Yapan">
                         @actor.Kind
                         @if (actor.Detail is not null)
                         {
@@ -97,9 +97,9 @@ else
                     </td>
                     @if (Platform)
                     {
-                        <td class="nowrap"><MudText Typo="Typo.caption">@(log.IpAddress ?? "—")</MudText></td>
+                        <td class="nowrap" data-label="IP"><MudText Typo="Typo.caption">@(log.IpAddress ?? "—")</MudText></td>
                     }
-                    <td>
+                    <td data-label="Değişiklikler" class="stack-full">
                         @if (log.Changes.Count == 0)
                         {
                             <span>—</span>
@@ -128,7 +128,7 @@ else
                             </ul>
                         }
                     </td>
-                    <td>
+                    <td class="ticket-actions">
                         <MudIconButton Icon="@Icons.Material.Filled.History" Size="Size.Small" title="Bu kaydın geçmişi"
                                        aria-label="Bu kaydın geçmişi" OnClick="() => ShowRecordAsync(log)" />
                     </td>

@@ -44,7 +44,7 @@
         }
         else
         {
-            <MudSimpleTable Outlined="true" Hover="true" Dense="true">
+            <MudSimpleTable Outlined="true" Hover="true" Dense="true" Class="stack-on-mobile">
                 <thead>
                     <tr><th>Firma</th><th>Durum</th><th><span class="visually-hidden">İşlemler</span></th></tr>
                 </thead>
@@ -52,8 +52,8 @@
                     @foreach (var company in _companies)
                     {
                         <tr>
-                            <td><b>@company.Name</b></td>
-                            <td>
+                            <td data-label="Firma"><b>@company.Name</b></td>
+                            <td data-label="Durum">
                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
                                          Color="@(company.IsActive ? Color.Success : Color.Default)">
                                     @(company.IsActive ? "Aktif" : "Pasif")

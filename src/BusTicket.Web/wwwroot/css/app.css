@@ -273,3 +273,84 @@ h1:focus {
 .nowrap {
     white-space: nowrap;
 }
+
+/*
+ * Narrow screens (below MudBlazor's "sm" breakpoint, 600 px).
+ * A table with .stack-on-mobile shows each row as a card of "label  value" lines instead of scrolling
+ * sideways, where the action buttons would be out of sight. Labels come from each cell's data-label;
+ * the header row is hidden visually but stays for screen readers. A .stack-full cell puts its label
+ * above a full-width value; .ticket-actions cells hold right-aligned buttons without a label.
+ * App bar buttons (.appbar-action) show only their icon; the text stays as the accessible name.
+ */
+@media (max-width: 599.98px) {
+    .mud-simple-table.stack-on-mobile table,
+    .mud-simple-table.stack-on-mobile table tbody,
+    .mud-simple-table.stack-on-mobile table tbody tr {
+        display: block;
+        width: 100%;
+    }
+
+    .mud-simple-table.stack-on-mobile table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--mud-palette-table-lines);
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr td {
+        display: block;
+        position: relative;
+        padding: 0.25rem 1rem 0.25rem calc(40% + 1rem);
+        border-bottom: 0;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 1rem;
+        width: calc(40% - 1rem);
+        color: var(--mud-palette-text-secondary);
+        font-weight: 500;
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr td.stack-full {
+        padding-left: 1rem;
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr td.stack-full::before {
+        position: static;
+        display: block;
+        width: auto;
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr td.ticket-actions {
+        padding-left: 1rem;
+        text-align: right;
+    }
+
+    .mud-simple-table.stack-on-mobile table tbody tr td.ticket-actions::before {
+        content: none;
+    }
+
+    .appbar-action .mud-button-label {
+        font-size: 0;
+    }
+
+    .appbar-action .mud-button-icon-start {
+        margin-inline: 0;
+    }
+}
