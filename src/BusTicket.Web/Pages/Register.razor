@@ -4,9 +4,9 @@
 
 <PageTitle>Üye ol - BusTicket</PageTitle>
 
-<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="px-0">
-    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Üye ol</MudText>
-    <MudPaper Class="pa-6" Elevation="2">
+<AuthShell Title="Yolculuğa katılın" Eyebrow="Üye ol" Tagline="Bir hesap, bütün biletleriniz."
+           Lead="Birkaç bilgiyle hesabınızı oluşturun; biletleriniz ve PNR kodlarınız tek yerde dursun.">
+    <ChildContent>
         <EditForm Model="_form" OnValidSubmit="RegisterAsync">
             <DataAnnotationsValidator />
             <MudStack Spacing="3">
@@ -25,16 +25,16 @@
                     <MudAlert Severity="Severity.Error">@_error</MudAlert>
                 }
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
-                           Size="Size.Large" Disabled="_busy">
+                           Size="Size.Large" Disabled="_busy" Class="cta">
                     Üye ol
                 </MudButton>
             </MudStack>
         </EditForm>
-    </MudPaper>
-    <MudText Typo="Typo.body2" Class="mt-4">
+    </ChildContent>
+    <Footer>
         Zaten üye misiniz? <MudLink Href="@($"giris?returnUrl={Uri.EscapeDataString(Target)}")">Giriş yapın</MudLink>
-    </MudText>
-</MudContainer>
+    </Footer>
+</AuthShell>
 
 @code {
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrlParameter { get; set; }

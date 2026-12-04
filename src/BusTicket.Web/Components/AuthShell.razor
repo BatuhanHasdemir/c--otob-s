@@ -1,0 +1,44 @@
+@* Frame of the sign-in, sign-up and password pages: a decorative scene of floating tickets beside the form card.
+   On narrow screens only the form is shown. *@
+
+<div class="auth stage">
+    <aside class="auth__art" aria-hidden="true">
+        <div class="float-ticket float-ticket--1"><i></i><b>ANK → İST</b><span><span>08:30</span><span>Koltuk 7</span></span></div>
+        <div class="float-ticket float-ticket--2"><i></i><b>İZM → ANK</b><span><span>10:00</span><span>Koltuk 12</span></span></div>
+        <div class="float-ticket float-ticket--3"><i></i><b>ANK → TRB</b><span><span>21:00</span><span>Koltuk 1</span></span></div>
+        <p class="auth__tagline">@Tagline</p>
+    </aside>
+    <section class="auth__panel">
+        <span class="eyebrow"><span class="pulse-dot"></span>@Eyebrow</span>
+        <h1 class="display display--sm">@Title</h1>
+        @if (Lead is not null)
+        {
+            <p class="auth__lead">@Lead</p>
+        }
+        else
+        {
+            <div class="mb-6"></div>
+        }
+        <div class="auth__card">
+            @ChildContent
+        </div>
+        @if (Footer is not null)
+        {
+            <div class="auth__footer">@Footer</div>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
+
+    [Parameter] public string? Lead { get; set; }
+
+    [Parameter] public string Tagline { get; set; } = "Koltuğunuz sizi bekliyor.";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Footer { get; set; }
+}
