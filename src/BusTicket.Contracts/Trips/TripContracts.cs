@@ -103,6 +103,12 @@ public sealed record TripSummaryDto(
     int AvailableSeatCount,
     int TotalSeatCount);
 
+/// <summary>
+/// An origin of <c>GET /api/trips/connections</c> and the destinations its bookable trips go to, on any future day and
+/// however full (what the search can find). Ids ascending.
+/// </summary>
+public sealed record RouteConnectionDto(int OriginCityId, IReadOnlyList<int> DestinationCityIds);
+
 /// <summary>Query of <c>GET /api/trips/routes</c>: where the origin's trips go this week.</summary>
 public sealed class WeekRoutesQuery
 {

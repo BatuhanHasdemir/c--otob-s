@@ -46,6 +46,15 @@ public sealed class TripsController(ITripSearchService search) : ControllerBase
         await search.GetDatesAsync(query, cancellationToken);
 
     /// <summary>
+    /// Every origin with bookable trips and the destinations they go to, on any future day and however full (what the
+    /// search can find). The search box offers only these cities.
+    /// </summary>
+    [HttpGet("connections")]
+    [ProducesResponseType<IReadOnlyList<RouteConnectionDto>>(StatusCodes.Status200OK)]
+    public async Task<IReadOnlyList<RouteConnectionDto>> Connections(CancellationToken cancellationToken) =>
+        await search.GetConnectionsAsync(cancellationToken);
+
+    /// <summary>
     /// Where the origin's trips go this week (today in Turkey and the six days after it): every destination with a
     /// bookable trip that still has a free seat, with the lowest fare, its undiscounted price if any and the number of
     /// discounted trips. Cheapest first.
