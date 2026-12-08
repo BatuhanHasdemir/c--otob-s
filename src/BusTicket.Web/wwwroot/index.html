@@ -13,10 +13,13 @@
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://localhost:7080 http://localhost:5080; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#060a18" />
     <title>BusTicket</title>
+    <!-- Must come before every relative URL below, or deep links (/biletlerim/...) resolve them against the page. -->
     <base href="/" />
+    <!-- Light by default; js/theme.js switches both to the stored theme before anything is painted. -->
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="js/theme.js"></script>
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
     <link rel="stylesheet" href="css/app.css" />
@@ -44,7 +47,6 @@
     </div>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
-    <script src="js/fx.js"></script>
 </body>
 
 </html>

@@ -34,6 +34,7 @@ builder.Services.AddSingleton(services => new BusTicketApi(
     }));
 builder.Services.AddSingleton<CityCache>();
 builder.Services.AddSingleton<IFileDownloader, BrowserFileDownloader>();
+builder.Services.AddSingleton<IThemeStore, BrowserThemeStore>();
 
 // Client-side authorization only shapes the UI; the API authorizes every request itself.
 builder.Services.AddAuthorizationCore();
