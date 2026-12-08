@@ -128,7 +128,15 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
 - Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
 - Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Üst çubuktaki düğmelerde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder.
-- Görünüm: koyu "gece yolculuğu" teması. Ana sayfada yolda giden bir otobüs, arama sonuçlarında sırayla gelen sefer kartları, satın almadan sonra basılan bir bilet ve konfeti vardır. Panellerde hareket kısa tutulur. İşletim sisteminde "hareketi azalt" açıksa animasyonlar durur, sayfalar yalnızca solarak gelir. Ek paket ya da web fontu yoktur: hepsi CSS, satır içi SVG ve küçük bir betikle (`wwwroot/js/fx.js`) yapılır.
+- Görünüm: varsayılan aydınlık tema. Üst çubuktaki düğmeyle karanlık temaya geçilir, seçim tarayıcının localStorage'ında (`busticket.theme`) saklanır. Ana sayfa fotoğraflı bir hero ile açılır. Hareket az ve işlevseldir: basılan düğme, açılan menü, seçilen koltuk, ödeme sonrası başarı şeridi. Panellerde içerik animasyonu yoktur. İşletim sisteminde "hareketi azalt" açıksa yalnızca solma kalır. Ek paket ya da web fontu yoktur.
+
+### Görseller
+
+| Dosya | Kaynak | Lisans |
+|---|---|---|
+| `src/BusTicket.Web/wwwroot/img/hero-1200.jpg`, `hero-2400.jpg` | Yeşil tepeler arasındaki yolda bir otobüs. Fotoğraf: thecurlyone, [Unsplash](https://unsplash.com/@thecurlyone) | [Unsplash Lisansı](https://unsplash.com/license) |
+
+Fotoğraf yerel dosya olarak sunulur. CSP (`img-src 'self' data:`) başka siteden görsel yüklenmesine izin vermez.
 
 ## Veritabanı
 

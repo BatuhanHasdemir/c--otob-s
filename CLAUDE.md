@@ -41,6 +41,6 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 - [x] Faz 6 — İptal/iade (`docs/phase-6.md`, etiket `phase-6`)
 - [x] Faz 7 — Yönetici arayüzü ve audit (`docs/phase-7.md`, etiket `phase-7`)
 - [x] Faz 8 — Cila (`docs/phase-8.md`, etiket `phase-8`)
-- [x] Faz 9 — Görsel yenileme (`docs/phase-9.md`, etiket `phase-9`; plan dışı, sonradan istendi)
+- [x] Faz 9 — Görsel yenileme (`docs/phase-9.md`, etiket `phase-9`; plan dışı, sonradan istendi; 2. turda aydınlık tema, karanlık seçici ve fotoğraflı hero)
 
 Mevcut faz: Faz 9 tamamlandı; planlanan sekiz faz ve sonradan eklenen görsel yenileme bitti

@@ -1,203 +1,212 @@
 # Faz 9 — Görsel yenileme
 
-Bu faz PLAN.md'de yoktu. Plandaki sekiz faz bittikten sonra istendi: her ekranın "çarpıcı, hareketli ve animasyonlu" bir arayüzle yeniden düzenlenmesi.
+Bu faz PLAN.md'de yoktu. Plandaki sekiz faz bittikten sonra istendi ve iki turda yapıldı.
 
-- Yalnızca Web projesi (`src/BusTicket.Web`) değişti. API, Domain, Application ve sözleşmeler (`Contracts`) aynı kaldı.
+- Yalnızca Web projesi (`src/BusTicket.Web`), Web testleri ve belgeler değişti. API, Domain, Application ve sözleşmeler (`Contracts`) aynı kaldı.
 - İş kuralı eklenmedi, çıkarılmadı. İstemcideki kontroller hâlâ yalnızca kullanıcı kolaylığıdır, sunucu her isteği yine doğrular.
 - PLAN.md'ye dokunulmadı.
 
-## Faz başında alınan kararlar
+## İki tur
 
-Üç karar soruldu:
+**1. tur: "Gece yolculuğu"** (commit'ler `f1dec3a`…`2086175`)
 
-1. **Görünüm?** Seçilen: **Gece yolculuğu.**
-   - Koyu lacivert gökyüzü, yavaşça kayan amber ve mor ışık (aurora), cam görünümlü kartlar, amber vurgular.
-   - Ana sayfada şehir silüetinin önünde yolda giden bir otobüs.
-   - Satın almadan sonra kenarı delikli, koçanlı bir bilet.
-2. **Ne kadar hareket?** Seçilen: **Sahnede şov, panelde hız.**
-   - Gösteri, kullanıcının nadiren ve heyecanla gördüğü ekranlarda: ana sayfa, arama sonuçları, koltuk haritası, giriş ve satın alma sonrası bilet.
-   - Firma ve platform panelleri günde onlarca kez açılır. Orada girişler 260 ms'yi geçmez, düğmeler yalnızca basılınca hafifçe küçülür.
-   - Neden: Bir animasyon ne kadar sık görülüyorsa o kadar kısa olmalıdır. Sık kullanılan ekranda uzun animasyon kullanıcıyı bekletir.
-3. **Süreç?** Seçilen: **Faz 9 olarak.** Rapor bu dosya, CLAUDE.md'deki faz listesine eklendi, sonunda `phase-9` etiketi.
+- İstek: her ekranın "çarpıcı, hareketli ve animasyonlu" bir arayüzle yeniden düzenlenmesi.
+- Seçilenler:
+  - koyu lacivert gökyüzü, cam kartlar ve amber vurgular,
+  - ana sayfada SVG şehir silüetinin önünde giden bir otobüs,
+  - satın almadan sonra konfeti, basılan bilet ve "ONAYLANDI" damgası.
+
+**2. tur: aydınlık, gerçek bir ürün gibi** (bu raporun anlattığı son durum)
+
+- İstek: "Aydınlık modda olsun ve daha gerçekçi bir tasarım yaklaşımı ile düzenle." Ardından: "güzel bir hero ile karşılansın."
+- Sorulan kararlar ve seçilenler:
+  1. **Yön:** Gerçek ürün gibi. Bilet satış sitelerinin sade düzeni: beyaz yüzeyler, net hiyerarşi, tek bir ana eylem rengi.
+  2. **Hareket:** Az ve işlevsel. Hareket yalnızca bir şeyi anlatıyorsa var: basılan düğme, açılan menü, seçilen koltuk, ödemenin alındığı.
+  3. **Tema:** Aydınlık + karanlık seçici. Varsayılan aydınlık, üst çubuktaki düğmeyle karanlığa geçilir, seçim tarayıcıda saklanır.
+  4. **Hero:** Gerçek fotoğraf. Önerilen üç fotoğraf arasından "Yeşil kırsal yol" seçildi (fotoğrafçı thecurlyone, Unsplash Lisansı).
+  5. **Süreç:** Faz 9 güncellenir: bu rapor yeniden yazılır, `phase-9` etiketi yeni commit'e taşınır.
+- Aynı istekteki ikinci madde, kalkış ve varıştan sonra seferi olan tarihlerin gösterilmesi, ayrı bir faz olarak ele alınır (Faz 10).
+
+**1. turdan kalanlar:** `CompanyTag` ve `Ui/CompanyMark` (firma rozeti, adından türetilen harf ve renk), `RouteLine` (saatler, şehirler, süre ve ertesi gün varışta "+1"), `Ui/Display.DaysLater`, bilet sayfasının kâğıt bilet ve yolcu kartı düzeni, Biletlerim'deki küçük biletler, `AuthShell` (yeniden yazıldı), panel sekme çubuğu. Bunların testleri (`CompanyMarkTests`, `DaysLaterTests`) değişmeden geçiyor.
+
+**1. turdan kaldırılanlar:**
+- Bileşenler: `HeroScene` (silüet ve otobüs), `Confetti`.
+- Betik: `wwwroot/js/fx.js` (imleci izleyen ışık, biletin eğilmesi).
+- Efektler: gece gökyüzü ve aurora katmanları, cam yüzeyler, ışık halkası, sıra sıra beliren koltuklar, yolda ilerleyen otobüs, damga.
 
 ## Ne yapıldı
 
-**Tema ve temel**
+**Tema**
 
+- `wwwroot/css/app.css` yeniden yazıldı.
+  - Bütün renkler `:root` içindeki değişkenlerden okunur: yüzeyler (`--bg`, `--surface`…), yazı (`--ink`, `--ink-2`, `--ink-3`), çizgiler, marka (`--brand`…), turuncu vurgu, hero, durum renkleri (`--ok`, `--warn`, `--bad`), koltuk renkleri ve gölgeler.
+  - Karanlık tema yalnızca bu değişkenleri `html[data-theme="dark"]` altında yeniden tanımlar. Kurallar iki temada aynıdır.
+  - Bölümler: temel, açılış ekranı, üst çubuk, MudBlazor yüzeyleri, sayfa girişi, ortak parçalar, ana sayfa, arama sonuçları, sefer sayfası, biletler, giriş sayfaları, paneller, hover, dar ekran, "hareketi azalt".
 - `Layout/MainLayout.razor`:
-  - Koyu MudBlazor paleti (`PaletteDark`): amber birincil renk (#FFB547), turkuaz ikincil, mor üçüncül, lacivert arka plan.
-  - Başlıklar için ayrı yazı tipi ailesi, düğmelerde büyük harf yok, varsayılan köşe yarıçapı 12 px.
-  - Sayfanın arkasında sabit bir "gece gökyüzü": iki aurora katmanı ve iki yıldız katmanı.
-  - Cam üst çubuk ve otobüs simgeli marka.
-  - Panel adresleri (`/firma/...`, `/yonetim/...`) `page-shell--panel` sınıfını alır, kısa girişi bu sınıf seçer.
-- `wwwroot/css/app.css` baştan yazıldı. Bölümler:
-  - renk, kavis ve süre değişkenleri (`--ease-out`, `--ease-in-out`, `--ease-spring`),
-  - MudBlazor yüzeylerinin cam görünümü (kart, açılır liste, pencere, tablo, giriş alanı, düğme),
-  - sayfa girişleri,
-  - ortak parçalar (durum etiketi, firma rozeti, güzergâh çizgisi, doluluk çubuğu, iskelet yükleme),
-  - sayfaların kendi stilleri,
-  - hover kuralları, dar ekran kuralları, "hareketi azalt" kuralları.
-- `wwwroot/index.html`: `color-scheme: dark`, `theme-color` ve `js/fx.js`.
-- `wwwroot/js/fx.js` (yeni, 78 satır):
-  - `data-spotlight` taşıyan kartlarda imleci izleyen ışık.
-  - `data-tilt` taşıyan bilette, fareye doğru en çok 4 derece eğilme. Eğilme bir yay hesabıyla yumuşatılır, imlece anında yapışmaz.
-  - Yalnızca fareli cihazlarda çalışır. "Hareketi azalt" açıksa eğilme hiç yapılmaz.
+  - İki MudBlazor paleti: `PaletteLight` ve `PaletteDark`. Değerler CSS değişkenleriyle aynıdır.
+  - Üst çubukta tema düğmesi. Simgesi güneş ya da ay, erişilebilir adı "Karanlık temaya geç" ya da "Aydınlık temaya geç".
+  - Gece gökyüzü katmanları kaldırıldı. Üst çubuk beyaz, ince alt çizgili.
+- `wwwroot/js/theme.js` (yeni): kayıtlı temayı okur, `html[data-theme]`, `color-scheme` ve `theme-color` değerlerini ilk boyamadan önce ayarlar. `window.busTicketTheme.get/set` ile Blazor'a açılır.
+- `Ui/ThemePreference.cs` (yeni):
+  - `ThemeMode` (Light, Dark),
+  - `ThemeModes`: saklanan değeri okuma ve yazma, diğer tema, düğmenin adı,
+  - `IThemeStore` ve tarayıcıdaki uygulaması `BrowserThemeStore`.
+- `wwwroot/index.html`: varsayılan `color-scheme: light`, `theme-color: #ffffff`, `<head>` içinde `js/theme.js`. `fx.js` kaldırıldı.
+- `Program.cs`: `IThemeStore` kaydı.
 
-**Yeni bileşenler** (`Components/`)
+**Hero** (`Pages/Home.razor`)
 
-- `HeroScene`: ana sayfa sahnesi, tamamı satır içi SVG.
-  - Uzak ve yakın iki şehir silüeti farklı hızlarda akar. Binalar ve yanan pencereler sabit tohumlu rastgele sayılarla üretilir, her çizimde aynıdır.
-  - Sokak lambaları, kesik şeritli yol.
-  - Farı yanan, tekerlekleri dönen özgün bir otobüs çizimi.
-- `RouteLine`: kalkış ve varış saati ile şehirleri. Aralarında kesik çizgili bir yol ve yol boyunca ilerleyen küçük bir otobüs, altında süre. Ertesi gün varan seferde varış saatine "+1" eklenir.
-- `CompanyTag`: firma rozeti (iki harf, firmaya özgü renk) ve altında bir satır bilgi.
-- `Confetti`: satın almadan sonra düşen 42 parça. Konumlar sabit tohumla üretilir.
-- `AuthShell`: giriş, kayıt ve parola sayfalarının ortak çerçevesi. Solda uçuşan bilet çizimleri ve bir slogan, sağda form kartı.
-- `Ui/CompanyMark`: rozet harfleri (`Initials`) ve rengi (`Hue`).
-  - Değerler firma adından türetilir. Hiçbir şey saklanmaz, veri modeli değişmez.
-  - Renk FNV-1a özetinden gelir. `string.GetHashCode()` her süreçte farklı sonuç verdiği için kullanılmadı.
-- `Ui/Display.DaysLater`: kalkış ve varış arasındaki takvim günü farkı, Türkiye saatine göre. Önceden arama sayfasında, bu fazda `RouteLine` içindeydi. Test edilebilmesi için `Display`'e taşındı.
+- Tam genişlikte bir kart. Arka planda fotoğraf: yeşil tepeler arasında kıvrılan yolda bir otobüs.
+- Solda başlık ("Otobüs biletinizi koltuğunu görerek alın") ve kısa açıklama, altta arama kutusu ve üç madde.
+- Fotoğrafın üstünde soldan ve alttan koyulaşan iki degrade var. Beyaz yazı fotoğrafın açık yerlerine denk gelse de okunur.
+- Fotoğraf iki boyutta yerel dosyadır: `wwwroot/img/hero-1200.jpg` (1200×675, ~265 KB) ve `hero-2400.jpg` (2400×1351, ~984 KB). Tarayıcı `srcset` ile ekrana uyanı seçer.
+- Telefonda fotoğraf üstte 260 piksellik bir şerittir ve hero rengine doğru solar. Arama kutusu düz renk zeminde durur, otobüs görünür kalır.
+- Sağ altta küçük bir kaynak notu: "Fotoğraf: thecurlyone / Unsplash".
+- Altında "Nasıl çalışır?" bölümü: arama, koltuk seçimi, bilet. İkinci adımdaki koltuk sınırı `ContractLimits.MaxPassengersPerBooking` değerinden gelir.
 
-**Sayfalar**
+**Sayfalar ve bileşenler**
 
-- **Ana sayfa** (`Home`):
-  - Kelime kelime beliren başlık, doğan ay, `HeroScene`.
-  - Arama kutusunun çevresinde dönen ışık halkası.
-  - Üç özellik kartı.
+- **Arama kutusu** (`SearchForm`): "Sefer ara" düğmesi turuncu.
 - **Arama sonuçları** (`Search`):
-  - Başlıkta kendini çizen bir okla güzergâh.
-  - Sırayla yükselen sefer kartları. Her kartta firma rozeti, `RouteLine`, dolarak gelen boş koltuk çubuğu ve fiyat.
-  - Yükleme sırasında iskelet kartlar.
+  - Başlıkta "Kalkış → Varış" ve tarih.
+  - Sefer kartında firma rozeti, `RouteLine`, doluluk çubuğu ve fiyat.
+  - Boş koltuk metni `Display.SeatsLeft`'ten gelir: "12 boş koltuk", çeyrek ya da daha azı kaldıysa "Son 3 koltuk" (turuncu), hiç yoksa "Boş koltuk yok".
+  - "Koltuk seç" turuncu.
 - **Sefer** (`Trip`, `SeatMap`):
-  - Üstte büyük güzergâh ve fiyat.
-  - Koltuklar sıra sıra belirir. Seçilen koltuk amber parlar ve kısa bir sıçrama yapar.
-  - Yolcu kartları aşağıdan gelir. Ödeme seçenekleri tam genişlikte kutulardır.
-  - Toplam tutar her değişimde yeniden görünür.
+  - Otobüs planının üstünde direksiyon simidi ve "Ön" yönü (`BusFront`, yeni, SVG).
+  - Koltuk renkleri Türkiye'deki bilet sitelerindeki alışkanlığa göre:
+    - seçili koltuk yeşil,
+    - dolu kadın koltuğu pembe, dolu erkek koltuğu mavi,
+    - yalnızca kadına ya da yalnızca erkeğe açık boş koltuk kesikli çerçeveli.
+  - "Satın al" turuncu.
 - **Bilet** (`BookingDetail`):
-  - Tablo yerine kâğıt bilet: kenarı delikli, sağında PNR'li koçan.
-  - Altında yolcu kartları ("pass"): koltuk, ad, cinsiyet, fiyat, durum, iade metni, PDF ve İptal et düğmeleri.
-  - Satın almadan gelince (`?yeni=1`) konfeti düşer, bilet basılır gibi açılır, koçana "ONAYLANDI" damgası vurulur. Ayrıntılı zamanlama aşağıdaki izde.
-- **Biletlerim** (`MyBookings`): her rezervasyon küçük bir bilettir. Tamamlanmayan işlemler tablosu yerinde kaldı.
-- **Giriş, kayıt, parola**: `AuthShell` içinde. Hata uyarısı kısa bir sarsıntıyla gelir.
-- **404** (`NotFound`): yolda yönünü arayan bir otobüs ve "Bu durak haritada yok." metni.
-- **Paneller**:
-  - `PanelNav` cam bir sekme çubuğu oldu. Seçili sekmenin arkasında ışıklı bir hap vardır.
-  - Panel sayfalarının işaretlemesi değişmedi. Görünüm ortak CSS'ten gelir: cam tablolar, satırların hızlı girişi, pencere ve açılır liste animasyonları.
+  - Satın almadan gelince (`?yeni=1`) üstte yeşil bir şerit: "Ödemeniz alındı, biletiniz oluşturuldu." Onay simgesi bir kez belirir.
+  - Kâğıt bilet ve yolcu kartları 1. turdaki gibi kaldı. Konfeti, basılma animasyonu, damga ve eğilme kaldırıldı.
+- **Biletlerim** (`MyBookings`): başlık ve açıklama, küçük biletler. Boş listede turuncu "Sefer ara".
+- **Giriş, kayıt, parola** (`AuthShell`):
+  - Solda başlık ("Giriş yapın", "Üye olun"), açıklama ve form kartı.
+  - Geniş ekranda sağda lacivert bir panel: slogan ve hesabın sağladığı üç şey (koltuk haritası, anında PNR, PDF bilet ve iptal).
+  - Parola sayfasında yalnızca form var (`ShowBenefits="false"`).
+- **404** (`NotFound`): konum simgesi, "Hata 404", "Bu durak haritada yok." ve ana sayfa düğmesi.
+- **Paneller:** İşaretleme değişmedi. Sekme çubuğunda seçili sekme açık mavi zeminlidir. Sekme çubuğu kaydırınca üst çubuğun altında sabit kalır.
+- `RouteLine`: yolda ilerleyen otobüs kaldırıldı, süre çizginin ortasında bir hap içinde.
+- `Ui/Display`: `FewSeatsLeft` ve `SeatsLeft` eklendi.
 
 **Tarayıcı doğrulaması sırasında düzeltilenler**
 
-- Damga durum etiketinin üstüne biniyordu. Koçanın içine, satın alma tarihinin altına taşındı.
-- Alt bilgi satırı, bilet basılmadan görünüyordu. Artık bilet basıldıktan sonra yükselir.
-- Ekranın altında yeşilimsi bir şerit görünüyordu. Kaynağı turkuaz aurora katmanının kenarıydı, katman kaldırıldı.
-  - Kalan iki aurora katmanının ışığı kenara doğru kademeli azalır. Doğrusal geçişte kenar koyu zeminde çizgi gibi görünüyordu.
-- Tablo satırları yükselirken tabloda bir anlık dikey kaydırma çubuğu beliriyordu. Tablo kabında dikey taşma gizlendi, yatay kaydırma sürüyor.
-- Telefonda ay, ana sayfa etiketinin üstüne biniyordu. Etiket artık aydan önce alt satıra geçer.
-- Biletlerim'de koçan, telefonda uzun koltuk listesiyle taşabilirdi. Artık alt satıra geçer.
-- Uzun firma adları "…" ile kesiliyordu ("Karadeniz Hatl…"). Artık alt satıra geçer.
+- **Derin bağlantıda düzen çöküyordu.** `index.html`'de `theme.js` etiketi `<base href="/">`'den önceydi. `/biletlerim/ABC123` gibi bir adres doğrudan açılınca betik `/biletlerim/js/theme.js` adresinden istendi ve 404 aldı. `MainLayout` temayı okurken `JSException` attı, sayfa "Beklenmeyen bir hata oluştu" ile kaldı.
+  - Düzeltme: `<base>` etiketi `<head>`'in başına, betiğin önüne alındı.
+  - Ayrıca `BrowserThemeStore`, betik yüklenmemişse hata atmak yerine aydınlık temayla devam eder. Tema yalnızca bir tercihtir, eksikliği uygulamayı durdurmamalıdır.
+- **Telefonda otobüs görünmüyordu.** Fotoğraf hero'nun tamamını kaplayınca otobüs arama kutusunun arkasında kalıyordu. Telefonda fotoğraf üstte bir şerit oldu.
+- **Panel sekme çubuğu.** Sabit sekme çubuğu ile üst çubuk arasındaki boşluktan kaydırılan içerik görünüyordu. Boşluk sayfa rengiyle kapatıldı (`.panel-nav::before`).
+- **Koltuk açıklamasında hover.** Açıklamadaki örnek koltuklar da fareyle rengini değiştiriyordu. Hover kuralı yalnızca otobüs planındaki koltuklara uygulandı.
+- **Düz düğmeler.** MudBlazor, gölgesiz düğmeye hover, odak ve basılı durumda yine gölge veriyordu. Bu üç durumda da gölge kaldırıldı.
 
 **Belgeler**
 
-- `README.md`: faz listesi, arayüz sayfaları altında görünüm notu.
-- `docs/architecture.md`: Web istemcisi bölümüne "Görünüm ve hareket" maddesi.
-- `docs/demo.md`:
-  - Tablodan karta geçen bilet sayfasına göre adımlar güncellendi ("satırında" → "kartında", "İade sütunu" → "İade: …").
-  - Seçili koltuğun rengi güncellendi.
-  - Yeni "19. Görünüm ve hareket" bölümü eklendi.
-- `docs/known-issues.md`: üç yeni madde (aşağıda).
+- `README.md`: görünüm notu ve "Görseller" başlığı (fotoğrafın kaynağı ve lisansı).
+- `docs/architecture.md`: Web istemcisindeki "Görünüm ve hareket" maddesi.
+- `docs/demo.md`: seçili koltuğun rengi, satın alma sonrası bilet sayfası ve 19. bölüm ("Görünüm, tema ve hareket").
+- `docs/known-issues.md`: 1. turun maddeleri güncellendi, hero fotoğrafının boyutu eklendi.
 
-## Uçtan uca iz: satın almadan basılan bilete
+## Uçtan uca iz: tema seçimi
 
-1. **Satın al:** `Pages/Trip.razor` → `BuyAsync`.
-   - `SeatSelection.Problems()` eksikleri denetler.
-   - `PurchaseAttempt.KeyFor` Idempotency-Key üretir.
-   - `BusTicketApi.PurchaseAsync` → `POST api/bookings` (`Idempotency-Key` başlığıyla).
-2. **Sunucu:** Faz 4'ten beri aynıdır. `BookingsController` → `BookingService` → domain (`Booking`, `Trip` koltuk kuralları) → SQLite → `201` ve `BookingDto`.
-3. **Yönlendirme:** `Navigation.NavigateTo("biletlerim/{pnr}?yeni=1")`. Bu parametre Faz 5'ten beri başarı mesajını gösteriyordu. Bu fazda kutlamayı da tetikler.
-4. **Bilet sayfası:** `Pages/BookingDetail.razor` → `OnParametersSetAsync` → `LoadAsync`.
-   - `BusTicketApi.GetBookingAsync` → `GET api/bookings/{pnr}`.
-   - Başkasının PNR'si sunucudan `404` döner.
-5. **Çizim:** `IsNew` (`yeni=1`) doğruysa şunlar çizilir:
-   - `<Confetti />` ve `.success-banner` (`role="status"`, ekran okuyucu başarıyı duyurur),
-   - `article.ticket.ticket--new` (`data-tilt`),
-   - koçanda `.stamp` (`aria-hidden`).
-6. **Zaman çizelgesi** (`app.css`, sayfa açıldığı andan itibaren):
-   - 0 ms: başarı şeridi yükselir (`rise`, 600 ms). 200 ms'de onay simgesi yaylanarak belirir (`pop`).
-   - 0 ms: konfeti parçaları kendi gecikmeleriyle düşer (`confetti`, 1700 ms).
-   - 150 ms: bilet basılır (`print`, 1200 ms, `ease-in-out`). `clip-path: inset(0 0 100% 0)` yukarıdan aşağı açılır, bilet 28 px yukarıdan yerine iner.
-   - 300 ms: yolcu kartları 60 ms arayla gelir (`card-in`).
-   - 1100 ms: alt bilgi yükselir (`rise`).
-   - 1250 ms: damga iki buçuk kat büyükten yerine vurulur (`stamp`, 520 ms, yaylı kavis).
-   - Sonra: fare biletin üzerindeyken `js/fx.js` bileti imlece doğru eğer.
-7. **Hareketi azalt:** Konfeti çizilmez, damga animasyonsuz görünür. Bilet ve kartlar yalnızca solarak gelir, eğilme yapılmaz.
+Tema tamamen tarayıcıda yaşar, sunucuya istek gitmez.
 
-Hiçbir adım veri ya da kural değiştirmez. Animasyon tamamen CSS'tedir, sayfa mantığı Faz 6'daki ile aynıdır.
+1. **Sayfa yüklenir:** `wwwroot/index.html` → `<head>` içinde `js/theme.js`.
+   - `read()`, localStorage'daki `busticket.theme` değerini okur. "dark" değilse ya da localStorage kapalıysa sonuç "light"tır.
+   - `apply()` ilk boyamadan önce `html[data-theme]`, `<meta name="color-scheme">` ve `<meta name="theme-color">` değerlerini ayarlar.
+   - `app.css`'teki değişkenler `html[data-theme="dark"]` ile karanlık değerlere geçer. Açılış ekranı bile doğru renkte çizilir.
+2. **Blazor açılır:** `Layout/MainLayout.razor` → `OnInitialized()` → `IThemeStore.Load()`.
+   - `Ui/ThemePreference.cs` → `BrowserThemeStore.Load()` → `IJSInProcessRuntime.Invoke<string?>("busTicketTheme.get")`.
+   - Çağrı eşzamanlıdır. İlk çizim zaten doğru temayı kullanır.
+   - Sonuç `ThemeModes.Parse` ile `ThemeMode`'a çevrilir ve `_mode`'a yazılır.
+   - `<MudThemeProvider IsDarkMode="@(_mode == ThemeMode.Dark)">` MudBlazor bileşenlerini (`PaletteDark`) aynı temaya getirir.
+3. **Kullanıcı düğmeye basar:** `ToggleTheme()`.
+   - `ThemeModes.Other(_mode)` diğer temayı verir.
+   - `BrowserThemeStore.Save()` → `busTicketTheme.set("dark")`: değer localStorage'a yazılır, `apply()` sayfanın CSS değişkenlerini değiştirir.
+   - `_mode` değiştiği için `MainLayout` yeniden çizilir. MudBlazor paleti değişir, düğmenin simgesi ve adı (`ThemeModes.SwitchLabel`) güncellenir.
+4. **Sayfa yenilenir ya da başka adres doğrudan açılır:** 1. adım kayıtlı temayı yine ilk boyamadan önce uygular. Kullanıcı aydınlık bir ekranın karanlığa döndüğünü görmez.
+5. **Betik yüklenemezse:** `Load` ve `Save` `JSException`'ı yakalar. Uygulama aydınlık temada çalışır, düğme yalnızca o ziyaret için MudBlazor paletini değiştirir.
+
+Satın alma akışı (Faz 4–6) değişmedi. Satın almadan sonra `Trip.razor` yine `biletlerim/{pnr}?yeni=1` adresine gider, `BookingDetail` bu parametreyle başarı şeridini gösterir.
 
 ## Kararlar ve nedenleri
 
-- **Yalnızca `transform` ve `opacity` canlandırılır.** Bu ikisi yerleşimi yeniden hesaplatmaz ve tarayıcının birleştirici katmanında akar. Genişlik, yükseklik ya da kenar boşluğu canlandırılmadı. Tek istisna biletin basılması: `clip-path` da birleştirici katmanda çalışır.
-- **Kavisler.**
-  - Girişler güçlü bir `ease-out` kullanır: hareket hemen başlar, arayüz kullanıcıyı "duymuş" görünür.
-  - Ekranda yer değiştiren şeyler `ease-in-out`, sürekli akanlar (yol, silüet) `linear` kullanır.
-  - Arayüzde `ease-in` hiç yok, çünkü yavaş başlar ve gecikmiş hissettirir.
-- **Süreler.** Düğme basma 160 ms, açılır liste 160 ms, pencere 240 ms, panel girişi 260 ms. Gösteri ekranlarındaki uzun hareketler yalnızca bir kez oynar ya da arka planda akar, kullanıcının işini bekletmez.
-- **Girişler `backwards` dolgu kipiyle.** Animasyon bitince öğe kendi stiline döner. Böylece hover ve basma efektlerinin `transform`'u girişle çakışmaz.
-- **Hover yalnızca fareli cihazlarda.** `@media (hover: hover) and (pointer: fine)` içinde. Dokunmatik ekranda yapışık kalan hover görünümü olmaz.
-- **Kartlarda `backdrop-filter` yok.** Arka plan sürekli hareket ettiği için her kartta bulanıklık her karede yeniden hesaplanırdı. Cam görünümü kartlarda yarı saydam degrade ve ince kenarla verildi. Bulanıklık yalnızca az sayıdaki üst katmanda var: üst çubuk, panel sekmeleri, açılır liste, pencere, bildirim.
-- **CSP gevşetilmedi.**
-  - `font-src` web fontuna izin vermediği için sistem fontları kullanıldı (Segoe UI Variable Display/Text).
-  - Satır içi betik yok. Efektler ayrı bir dosyada (`js/fx.js`), `script-src 'self'` kuralına uyar.
-  - SVG çizimleri satır içi işaretlemedir, sokak lambası deseni `data:` adresidir (`img-src data:` zaten açıktı).
-- **Stil değerlerinde değişmez kültür.** Uygulamanın kültürü `tr-TR`. `0.5` gibi bir sayı stil özniteliğine "0,5" olarak yazılır ve tarayıcı kuralı yok sayar. Konfetideki ve doluluk çubuğundaki ondalıklar `CultureInfo.InvariantCulture` ile yazılır. SVG koordinatları tamsayıdır.
-- **Sabit tohumlu rastgelelik.** Silüet ve konfeti her yeniden çizimde aynı çıkar. Blazor bileşeni yeniden çizdiğinde binalar yer değiştirmez.
-- **Süslemeler ekran okuyucudan gizli.** Çizimler, damga ve konfeti `aria-hidden`. Bilgi taşıyan her şey (başarı mesajı, durum, PNR, düğme adları) metin olarak kalır. Bilet sayfasının başlığı PNR'dir (`h1`), yolcu kartlarının üstünde gizli bir "Biletler" başlığı vardır.
-- **Hareketi azalt.** İşletim sistemi ayarı açıksa sonsuz süren süs animasyonları durur (gökyüzü, sahne, ay, ışık halkası, yol üzerindeki otobüs, damga), konfeti hiç çizilmez. Giriş animasyonları aynı adla yalnızca solma olarak yeniden tanımlanır. Böylece her bileşen için ayrı kural yazmak gerekmez.
+- **Varsayılan aydınlık, karanlık isteğe bağlı.** İstek açıkça "aydınlık mod"du. Karanlık tema geceleri ve OLED ekranlarda tercih edildiği için düğmeyle sunuldu.
+- **Tema betiği `<head>`'de ve ayrı dosyada.**
+  - Blazor açılmadan önce çalışır. Böylece karanlık temayı seçen kullanıcı her açılışta bir an beyaz ekran görmez.
+  - CSP satır içi betiğe izin vermez (`script-src 'self'`), bu yüzden betik ayrı bir dosyadır. CSP gevşetilmedi.
+- **Eşzamanlı JS çağrısı (`IJSInProcessRuntime`).** WebAssembly'de JS çağrısı aynı süreçte yapılabilir. Eşzamansız çağrıda ilk çizim aydınlık olur, cevap gelince karanlığa döner. Eşzamanlı çağrıda ilk çizim doğru temayla yapılır.
+- **Renkler.**
+  - Mavi (#1D4ED8) marka ve kontrol rengidir: bağlantılar, seçili sekme, ikincil düğmeler, odak halkası. Beyaz yazıyla kontrastı 6,70:1.
+  - Turuncu (#CF4A0A) yalnızca yolcunun ana eylemlerinde: Sefer ara, Koltuk seç, Satın al. Her ekranda göz tek bir düğmeye gider. Beyaz yazıyla kontrastı 4,53:1 (WCAG AA, normal metin için 4,5).
+  - Karanlık temada mavi açılır (#6F9BFF), üstündeki yazı koyu lacivert olur. Turuncu iki temada aynıdır.
+  - Koltuk renkleri Türkiye'deki bilet sitelerinin alışkanlığını izler: pembe kadın, mavi erkek. Seçili koltuk yeşildir, böylece hem pembe hem mavi koltukların arasında ayırt edilir.
+- **Hareket yalnızca işlevsel.**
+  - Basılan düğme 0,97'ye küçülür (120 ms). Kullanıcı düğmenin basıldığını hisseder.
+  - Açılır liste 150 ms'de 4 pikselden, pencere 200 ms'de 0,96 ölçekten gelir. Kavis güçlü bir `ease-out`: hareket hemen başlar.
+  - Yolcu sayfaları bir kez 200 ms'de solarak ve 4 piksel yükselerek gelir. Panellerde içerik animasyonu yok, çünkü günde onlarca kez açılırlar.
+  - Seçilen koltuk 200 ms'de 0,9 ölçekten yerine oturur. Başarı şeridi ve onay simgesi bir kez belirir. Yükleme iskeleti yavaşça nefes alır.
+  - Yalnızca `transform` ve `opacity` canlandırılır. Bu ikisi yerleşimi yeniden hesaplatmaz.
+  - Hover efektleri yalnızca fareli cihazlarda (`hover: hover` ve `pointer: fine`). Dokunmatik ekranda yapışık kalan hover görünümü olmaz.
+  - "Hareketi azalt" açıksa kayma ve ölçek kalkar, yalnızca solma kalır.
+- **Fotoğraf yerel dosya.**
+  - CSP `img-src 'self' data:` kuralı başka siteden görsele izin vermez. Bu kural gevşetilmedi.
+  - Fotoğraf yerelde olunca ziyaretçinin tarayıcısı Unsplash'e istek de göndermez.
+  - Unsplash Lisansı ticari ve ticari olmayan kullanıma, kaynak belirtmeden izin verir. Kaynak yine de hero'da ve README'de belirtildi.
+- **İki boyut ve `fetchpriority="high"`.** Hero fotoğrafı sayfanın en büyük öğesidir. Telefon ve dar ekran 1200 piksellik kopyayı (~265 KB) indirir. Tarayıcı fotoğrafı diğer kaynaklardan önce ister.
+- **Fotoğrafın alt metni boş.** Fotoğraf süstür, bilgi taşımaz. Ekran okuyucu başlığı ve arama kutusunu okur.
+- **Sistem fontları korundu.** CSP `font-src` web fontuna izin vermez. Başlıklarda Segoe UI Variable Display, PNR'de Cascadia Mono kullanılır.
+- **Stil değerlerinde değişmez kültür.** Uygulamanın kültürü `tr-TR`. Stil özniteliklerindeki ondalıklar `CultureInfo.InvariantCulture` ile yazılır, ekrandaki metinler Türkçe biçimlenir.
 
-## Eklenen paketler
+## Eklenen paketler ve dosyalar
 
-Yok. Animasyon kütüphanesi, ikon paketi ya da web fontu eklenmedi.
+- **Paket:** yok.
+- **Görseller:** `wwwroot/img/hero-1200.jpg` ve `wwwroot/img/hero-2400.jpg`.
+  - Kaynak: Unsplash, fotoğrafçı thecurlyone (`images.unsplash.com/photo-1786545638116-1e78f52d1783`).
+  - Lisans: Unsplash Lisansı.
+  - İndirme kullanıcının onayıyla yapıldı.
 
 ## Testler
 
-Blazor bileşenleri için otomatik test kapsam dışıdır (PLAN §11). Bileşenlerden çıkarılan mantık için `tests/BusTicket.Web.Tests/CompanyMarkTests.cs` eklendi (17 test):
+`tests/BusTicket.Web.Tests/ThemeAndSeatsTests.cs` (yeni, 17 test):
 
-- `CompanyMarkTests`:
-  - İki kelimeli ve üç kelimeli adlar, fazla boşluklar, tek kelime, tek harf, boş ad ("?").
-  - Türkçe büyük harf: "ilk kervan" → "İK", "ışık" → "IŞ".
-  - Renk açısı 0–359 aralığında ve kararlı.
-  - FNV-1a'nın bilinen değerleri: boş ad 61, "a" 340.
-  - Demo firmalarından ikisinin rengi farklı.
-- `DaysLaterTests`:
-  - Aynı gün varan sefer 0.
-  - Gece sefer 1 (23:00 → 04:30).
-  - Gün Türkiye saatine göre sayılır, UTC'ye göre değil. Aynı UTC gününde ama Türkiye'de ertesi gün → 1. Farklı UTC günlerinde ama Türkiye'de aynı gün → 0.
+- `ThemeModesTests`:
+  - "dark" dışındaki her değer aydınlıktır: `null`, boş, "Dark" (büyük harf), "blue", "light".
+  - Yazılan değer okununca aynı temayı verir.
+  - Diğer tema ve düğmenin adı.
+- `SeatsLeftTests`:
+  - Metin: 0 → "Boş koltuk yok", 10/40 → "Son 10 koltuk", 11/40 → "11 boş koltuk", 40/40 → "40 boş koltuk".
+  - "Az kaldı" sınırı: çeyrek ya da daha azı, sıfır hariç.
 
-Toplam: **706 test** (Faz 8: 689), hepsi yeşil. Derleme uyarısız.
+Toplam: **723 test** (1. tur: 706), hepsi yeşil. Derleme uyarısız.
 
-**Tarayıcıda doğrulama** (`http` profili, demo verisi):
+**Tarayıcıda doğrulama** (demo verisi, `http://localhost:5091`):
 
-- **1440×900:**
-  - Ana sayfa, arama sonuçları, sefer ve koltuk seçimi.
-  - Giriş (yanlış parolada hata uyarısı), satın alma ve basılan bilet (konfeti, damga, yolcu kartları), Biletlerim.
-  - Firma paneli: seferler, yeni sefer, toplu sefer, açılır liste, sefer iptal penceresi (vazgeçildi), otobüsler, otobüs tipleri ve koltuk düzeni editörü, işlem kayıtları.
+- **1440×900, aydınlık ve karanlık:**
+  - Ana sayfa ve hero, arama sonuçları, sefer sayfası (koltuk seçimi, yolcu bilgisi, ödeme seçenekleri, toplam).
+  - Başarılı test ödemesiyle satın alma, `?yeni=1` ile bilet sayfası, iptal penceresi (vazgeçildi), Biletlerim.
+  - Giriş, kayıt ve 404 sayfaları.
+  - Firma paneli: seferler, otobüs tipleri, koltuk düzeni editörü, işlem kayıtları.
   - Platform paneli: firmalar, firma ayrıntısı.
-  - 404 sayfası.
-- **375×812 (telefon):** Aynı sayfaların hepsinde sayfa genişliği 375 pikselde kaldı (`document.documentElement.scrollWidth`), yana kayma yok. Biletlerim, bilet ayrıntısı, arama sonuçları, sefer sayfası ve kart görünümlü tablolar ayrıca görsel olarak kontrol edildi.
-- **Konsol:** Uygulamadan hata yok. Görülen `401` ve `409`, testteki yanlış parola ve önceki denemelerden.
+- **375×812 (telefon):** ana sayfa (sayfa genişliği 375 pikselde kalıyor, 1200 piksellik fotoğraf seçiliyor), bilet ayrıntısı.
+- **Tema:** seçim sayfa yenilenince ve derin bağlantı doğrudan açılınca korunuyor.
+- **Konsol:** derin bağlantı düzeltmesinden sonra hata yok.
 
 ## Varsayımlar
 
-- **Yalnızca koyu tema.** Açık tema ya da tema düğmesi yok. "Gece yolculuğu" seçimi bütün uygulamanın görünümü olarak yorumlandı.
-- **Sistem fontları.** CSP değiştirilmeden web fontu kullanılamadığı için Windows 11'in Segoe UI Variable ailesi seçildi.
-- **Metinler.** Ana sayfa etiketi ("81 il · canlı koltuk haritası · PDF bilet"), özellik kartları, giriş sayfası sloganları ve 404 metni bu fazda yazıldı. İş kuralı ya da hata metni değişmedi.
-- **Çizimler özgündür ve süs amaçlıdır.** Otobüs, silüet ve bilet çizimleri bu proje için yazılmış SVG ve CSS'tir. Dışarıdan görsel alınmadı.
-- **Panel adresi.** Kısa giriş, adresin `firma` ya da `yonetim` ile başlamasına göre seçilir. Yeni bir panel adresi eklenirse `MainLayout.ShellClass` güncellenmelidir.
-- **Firma rengi addan türetilir.** Firma adı değişirse rozetin rengi de değişir. Kalıcı bir renk istenirse veri modeline alan eklemek gerekir, bu faz veri modeline dokunmadı.
-- **Kutlama yalnızca bir kez.** Konfeti ve damga, mevcut `?yeni=1` parametresine bağlandı. Sayfa yenilenirse yeniden oynar, Biletlerim'den açılınca oynamaz.
+- **Sistem teması izlenmez.** İşletim sistemi karanlık olsa da ilk açılış aydınlıktır. İstek aydınlık moddu. Kullanıcı düğmeyle bir kez değiştirince seçimi saklanır.
+- **Tema tarayıcıya özgüdür.** Tercih localStorage'da (`busticket.theme`) tutulur, hesaba bağlı değildir ve sunucuya gitmez. Böylece veri modeli değişmedi.
+- **Sekmeler arası eşitleme yok.** Bir sekmede tema değişince açık olan diğer sekme yenilenene kadar eski temada kalır.
+- **Metinler.** Hero başlığı ve açıklaması, "Nasıl çalışır?" adımları, giriş sayfası sloganları, 404 metni ve "Son 3 koltuk" uyarısı bu fazda yazıldı. İş kuralı ya da hata metni değişmedi.
+- **"Az kaldı" sınırı çeyrektir.** 40 koltuklu otobüste 10 ve daha az boş koltuk turuncu uyarıyla gösterilir.
+- **Fotoğraftaki otobüs.** Yan yüzündeki küçük firma yazısı hero boyutunda okunmaz. Fotoğraf gerçek bir firmanın reklamı gibi görünmez.
 
 ## Bilinen eksikler ve notlar
 
-- **"Hareketi azalt" tarayıcıda denenmedi.** Doğrulama yapılan tarayıcı paneli bu ayarı taklit edemiyor. Kurallar kodda tek bir blokta (`app.css` sonu). Elle denemek için `docs/demo.md` 19. bölüm.
-- **Onay pencerelerinin düğme rengi.** Silme ve iptal onayları MudBlazor'un hazır mesaj kutusudur. Onay düğmesi tehlikeli işlemde de amber renktedir. Özel bir onay bileşeniyle kırmızı yapılabilir.
-- **Başka sistemlerde font.** Segoe UI Variable olmayan sistemde benzer bir sans-serif font kullanılır, başlıkların görünümü biraz değişir.
-- **Sürekli animasyon.** Ana sayfadaki sahne ve gökyüzü sayfa açıkken akmaya devam eder. Yalnızca `transform` kullandıkları için yükleri düşüktür, ama çok zayıf cihazlarda pil tüketir. "Hareketi azalt" bunları durdurur.
+- **"Hareketi azalt" tarayıcıda denenmedi.** Doğrulama yapılan tarayıcı paneli bu ayarı taklit edemiyor. Kurallar `app.css`'in sonunda tek bir blokta. Elle denemek için `docs/demo.md` 19. bölüm.
+- **Hero fotoğrafının boyutu.** Geniş ekranda ~1 MB'lık JPEG indirilir. WebP ya da AVIF kopyası daha küçük olurdu, ama dönüştürmek için ek bir araç gerekir.
+- **Onay pencerelerinin düğme rengi.** Silme ve iptal onayları MudBlazor'un hazır mesaj kutusudur. Onay düğmesi tehlikeli işlemde de mavidir. Özel bir onay bileşeniyle kırmızı yapılabilir.
+- **Başka sistemlerde font.** Segoe UI Variable olmayan sistemde benzer bir sans-serif font kullanılır.
 - **Blazor bileşen testleri yok.** PLAN §11 gereği. Görsel davranış `docs/demo.md` ile elle denenir.

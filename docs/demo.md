@@ -4,7 +4,7 @@ Bu senaryo Blazor arayüzünü uçtan uca gösterir:
 - **Yolcu akışı:** arama, koltuk haritası, yan koltuk kuralı, test kartlarıyla satın alma, biletlerim, PDF bilet, bilet iptali ve iade, oturum yönetimi.
 - **Firma paneli:** sefer iptali, otobüs tipi editörü, otobüsler, tek ve toplu sefer, işlem kayıtları.
 - **Platform paneli:** firmalar, firma yöneticileri, bütün kayıtlar.
-- **Görünüm ve hareket:** gece teması, animasyonlar ve "hareketi azalt" ayarı (19. bölüm).
+- **Görünüm, tema ve hareket:** aydınlık ve karanlık tema, hero fotoğrafı, animasyonlar ve "hareketi azalt" ayarı (19. bölüm).
 
 Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
 
@@ -83,7 +83,7 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 ## 4. Yan koltuk kuralı (arayüz)
 
 1. **3** numaralı koltuğa tıklayın.
-   - Beklenen: Koltuk amber renge döner ve hafifçe parlar (seçili). "Koltuk 3" kartında **Kadın** seçili gelir, **Erkek** seçilemez. Altta "Yan koltukta kadın yolcu oturuyor; bu koltuğa yalnızca kadın yolcu oturabilir." yazar.
+   - Beklenen: Koltuk yeşile döner (seçili). "Koltuk 3" kartında **Kadın** seçili gelir, **Erkek** seçilemez. Altta "Yan koltukta kadın yolcu oturuyor; bu koltuğa yalnızca kadın yolcu oturabilir." yazar.
 2. **5** numaralı koltuğa tıklayın.
    - Beklenen: Bu kez **Erkek** seçili gelir, **Kadın** seçilemez.
 3. Ad alanlarını boş bırakıp **Satın al**'a basın.
@@ -101,7 +101,7 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 ## 6. Başarılı satın alma
 
 1. **Başarılı ödeme**'yi seçip **Satın al**'a basın.
-   - Beklenen: Bilet sayfasına geçilir: "Ödemeniz alındı, biletiniz oluşturuldu. İyi yolculuklar!" Konfeti düşer, bilet yukarıdan basılır gibi açılır ve koçanına "ONAYLANDI" damgası vurulur. Bilette 6 karakterlik PNR, güzergâh, İstanbul saatiyle kalkış/varış ve toplam **₺1.300,00**; altında iki yolcu kartı (koltuk, yolcu, cinsiyet, ₺650,00, "Geçerli") vardır.
+   - Beklenen: Bilet sayfasına geçilir. Üstte yeşil şeritte "Ödemeniz alındı, biletiniz oluşturuldu." yazar. Altında kâğıt bilet görünümü: 6 karakterlik PNR, güzergâh, İstanbul saatiyle kalkış/varış ve toplam **₺1.300,00**; altında iki yolcu kartı (koltuk, yolcu, cinsiyet, ₺650,00, "Geçerli") vardır.
    - Reddedilen denemeden sonra arayüz yeni bir `Idempotency-Key` üretir. Aynı anahtarla tekrar denenseydi sunucu ilk sonucu (red) döndürürdü (PLAN.md §6.2).
 2. Sağ üstten **Biletlerim**'e gidin.
    - Beklenen: Onaylanan rezervasyon küçük bir bilet olarak (firma, saatler, PNR, koltuklar) listelenir. Altta "Tamamlanmayan işlemler" tablosunda reddedilen deneme "Başarısız" olarak görünür.
@@ -282,17 +282,21 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 1. API penceresinde `Ctrl+C` ile API'yi durdurun ve Web'de ana sayfayı yenileyin.
    - Beklenen: "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin." Oturum bilgisi silinmez. API tekrar açılıp sayfa yenilenince oturum geri gelir.
 
-## 19. Görünüm ve hareket
+## 19. Görünüm, tema ve hareket
 
 Bu bölüm diğerlerinden bağımsızdır, istediğiniz zaman yapılabilir.
 
 1. Ana sayfayı açın.
-   - Beklenen: Gece mavisi arka planda yavaşça kayan amber ve mor ışık. Başlığın kelimeleri sırayla belirir, ay doğar. Şehir silüetinin önünde farları yanan bir otobüs sahneye girer ve yolda gider: tekerlekler döner, sokak lambaları ve iki kat bina farklı hızlarda geriye akar. Arama kutusunun çevresinde dönen bir ışık halkası vardır.
-2. Bir arama yapın.
-   - Beklenen: Sefer kartları sırayla yükselerek gelir. Her kartta firmanın renkli rozeti, kalkıştan varışa uzanan yolda ilerleyip duran küçük bir otobüs ve dolan boş koltuk çubuğu vardır. Fare kartın üzerindeyken imleci izleyen hafif bir ışık görünür.
-3. Bir sefer açın, koltuk seçin ve satın alın (6. bölüm).
-   - Beklenen: Koltuklar sıra sıra belirir. Seçilen koltuk amber parlar ve küçük bir sıçrama yapar, yolcu kartı aşağıdan gelir, toplam tutar her değişimde yeniden görünür. Satın almadan sonra konfeti, basılan bilet ve "ONAYLANDI" damgası gelir. Bilet fareye doğru hafifçe eğilir.
-4. Firma ya da platform panelini açın.
-   - Beklenen: Panelde hareket kısadır: sayfa 260 ms içinde yerine oturur, tablo satırları hızla dolar, seçili sekmenin arkasındaki ışıklı hap küçükten büyüyerek belirir. Sık kullanılan ekranlar beklemez.
-5. İşletim sisteminde hareketi azaltın (Windows: **Ayarlar → Erişilebilirlik → Görsel efektler → Animasyon efektleri** kapalı) ve sayfayı yenileyin.
-   - Beklenen: Gökyüzü, otobüs, ay, ışık halkası ve konfeti durur ya da hiç görünmez. Sayfalar ve kartlar yalnızca solarak gelir, hiçbir şey kaymaz ya da dönmez.
+   - Beklenen: Aydınlık tema. Üstte yeşil tepeler arasındaki yolda bir otobüs fotoğrafı, solunda başlık ve arama kutusu. "Sefer ara" turuncu. Sağ altta küçük bir fotoğraf kaynağı notu.
+2. Üst çubuktaki ay simgesine basın.
+   - Beklenen: Bütün sayfa karanlık temaya geçer, simge güneşe döner. Düğmenin adı "Aydınlık temaya geç" olur.
+3. Sayfayı yenileyin, sonra adres çubuğuna bir bilet adresi yazıp (`/biletlerim/...`) doğrudan açın.
+   - Beklenen: İki durumda da sayfa en baştan karanlık açılır, bir an beyaz görünmez. Tarayıcının localStorage'ında `busticket.theme` = `dark` vardır. Tekrar basınca aydınlığa döner.
+4. Tarayıcıyı telefon genişliğine getirin (geliştirici araçlarında cihaz görünümü).
+   - Beklenen: Fotoğraf üstte bir şerit olur ve hero rengine doğru solar, otobüs görünür kalır. Arama kutusu altında düz renk zeminde durur. Sayfa yana kaymaz.
+5. Bir arama yapın, bir sefer açın, koltuk seçin ve satın alın (6. bölüm).
+   - Beklenen: Sayfalar bir kez hafifçe solarak gelir. Seçilen koltuk yeşil olur ve hafifçe yerine oturur. Basılan düğmeler bir an küçülür. Satın almadan sonra yeşil başarı şeridi ve onay simgesi belirir. Hareket yalnızca bunlardır.
+6. Firma ya da platform panelini açın.
+   - Beklenen: Panel sayfaları animasyonsuz açılır. Sık kullanılan ekranlar beklemez. Sayfa aşağı kaydırılınca sekme çubuğu üst çubuğun altında kalır, arkasından içerik görünmez.
+7. İşletim sisteminde hareketi azaltın (Windows: **Ayarlar → Erişilebilirlik → Görsel efektler → Animasyon efektleri** kapalı) ve sayfayı yenileyin.
+   - Beklenen: Hiçbir şey kaymaz ya da büyüyüp küçülmez. Sayfalar, pencereler ve başarı şeridi yalnızca solarak gelir.
