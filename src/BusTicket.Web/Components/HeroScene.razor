@@ -1,28 +1,39 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@* The home hero's background (phase 9, third round), also the frame beside sign-in and sign-up (phase 13): a short,
-   looping film behind the headline. Morning shows a
-   drone shot of a coastal road by the turquoise sea, night a slow, real-time drone shot of a highway
-   under an overpass lit by sodium lamps. Both are
-   Pexels clips, kept in wwwroot/media and compressed for the web (README, "Görseller").
+@* The home hero's background (phase 9, third round), also the frame beside sign-in and sign-up (phase 13): short
+   films behind the headline, three per theme, that follow one another with a crossfade (phase 9, sixth round).
+   Morning shows drone shots of the coast road at Kaş and Kaputaş by the turquoise sea, night slow, real-time drone
+   shots of a highway lit by sodium lamps. All are Pexels clips, kept in wwwroot/media and compressed for the web
+   (README, "Görseller").
 
-   Only the clip of the current theme is downloaded and played; js/intro.js starts it, crossfades to the other one
-   when the theme switches, pauses it off screen and leaves the still frame (the CSS background of .scene) for
-   prefers-reduced-motion and data saver. The grade and the veil colour the film for the theme and keep the
-   headline readable. Purely decorative, so hidden from screen readers. *@
+   Only the current theme's reel is downloaded, one clip ahead; js/intro.js plays it, hands over from clip to clip,
+   crossfades to the other reel when the theme switches, pauses it off screen and leaves the still frame (the CSS
+   background of .scene) for prefers-reduced-motion and data saver. The grade and the veil colour the film for the
+   theme and keep the headline readable. Purely decorative, so hidden from screen readers. *@
 
 <div class="scene" aria-hidden="true" @ref="_scene">
-    <video class="scene__film scene__film--day" data-theme-name="light" data-src="media/hero-day.mp4"
-           muted loop playsinline disablepictureinpicture preload="none" tabindex="-1"></video>
-    <video class="scene__film scene__film--night" data-theme-name="dark" data-src="media/hero-night.mp4"
-           muted loop playsinline disablepictureinpicture preload="none" tabindex="-1"></video>
+    @foreach (var (theme, modifier, sources) in Reels)
+    {
+        foreach (var source in sources)
+        {
+            <video class="scene__film scene__film--@modifier" data-theme-name="@theme" data-src="@source"
+                   muted playsinline disablepictureinpicture preload="none" tabindex="-1"></video>
+        }
+    }
     <div class="scene__grade scene__grade--day"></div>
     <div class="scene__grade scene__grade--night"></div>
     <div class="scene__veil"></div>
 </div>
 
 @code {
+    // Played in this order; the first clip of each reel matches the still frame (media/hero-*.jpg).
+    private static readonly (string Theme, string Modifier, string[] Sources)[] Reels =
+    [
+        ("light", "day", ["media/hero-day.mp4", "media/hero-day-2.mp4", "media/hero-day-3.mp4"]),
+        ("dark", "night", ["media/hero-night.mp4", "media/hero-night-2.mp4", "media/hero-night-3.mp4"]),
+    ];
+
     private ElementReference _scene;
     private IJSObjectReference? _module;
     private IJSObjectReference? _player;

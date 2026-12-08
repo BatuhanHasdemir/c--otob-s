@@ -403,3 +403,25 @@ Toplam: **723 test** (1. tur: 706), hepsi yeşil. Derleme uyarısız.
 - **Döngü geçişi.** Kamera hareket ettiği için sondan başa dönüş 1,5 saniyelik bir çapraz geçiştir. Hareketsiz bir kesme görünmez, ama dikkatli bakan yumuşak bir sahne değişimi görür.
 
 **Testler:** C# kodu değişmedi. Değişiklik bir video, bir durağan kare, bir yorum ve belgelerdir.
+
+## 6. tur: her temada üç video
+
+İstek: "birden fazla video olsun 3 tane olabilir geçiş yapsın aralarında", ardından "ikisi için de 2 video olsun" (her temaya mevcut klibe ek olarak iki yeni klip).
+
+**Ne yapıldı**
+
+- **Dört yeni Pexels klibi** (`wwwroot/media/hero-day-2.mp4`, `hero-day-3.mp4`, `hero-night-2.mp4`, `hero-night-3.mp4`). Hepsi mevcut kliplerin çekildiği aynı çekimlerden (sabah Kenan Turguç, Kaş ve Kaputaş; gece K, aynı otoyol), renk ve hız tutarlı. Başta 0,5 sn, sonda 0,3 sn kırpıldı; 720p, sabah 30 fps, gece 24 fps; boyutlar 0,8–2,5 MB.
+- **`HeroScene.razor`**: her tema için sıralı bir klip listesi (`Reels`), her klip için bir `<video>`; `loop` kaldırıldı.
+- **`js/intro.js`**: her temanın bir "makarası" var. O anki klip bitmeden 1,2 sn önce sıradaki, üstünde 900 ms'de belirir; giden klip altta opak kalıp 1 sn sonra durur. Sıradaki klip hazır değilse mevcut klip baştan oynar. Oynayan klip sürerken yalnızca sıradaki indirilir. Tek klipli makara döngüde kalır.
+- **CSS**: görünürlük `is-current`/`is-leaving` sınıflarına bağlandı; gelen klip `z-index: 1`, renk katmanı ve perde `z-index: 2`.
+
+**Kararlar ve nedenleri**
+
+- **Geçişte durağan kare görünmez.** İki klip aynı anda yarı saydam olsaydı arada arka plan parlardı; gelen klip opak olan gidenin üstünde belirir.
+- **Bir klip önden indirme.** Üç klibi birden indirmek ilk ziyaretteki yükü üçe katlardı.
+
+**Tarayıcıda doğrulama:** sabahta ilk klip sona yaklaşınca ikinciye geçti, ilk klip durdu ve başa sarıldı, üçüncü klip önden yüklendi; gece makarası hiç indirilmedi. Önizleme bölmesi arka planda olduğu için CSS geçişi yalnızca ekran görüntüsünde ilerledi.
+
+**Varsayımlar**
+
+- Durağan kareler değişmedi: her makaranın ilk klibiyle eşleşir.

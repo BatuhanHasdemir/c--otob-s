@@ -946,10 +946,23 @@ html[data-theme="dark"] .scene {
     transition: opacity 900ms ease;
 }
 
-/* The clip of the current theme fades in once it plays; on a theme switch the other one fades out over it. */
-html:not([data-theme="dark"]) .scene__film--day.is-ready,
-html[data-theme="dark"] .scene__film--night.is-ready {
+/* The current clip of the current theme fades in once it plays; on a theme switch the other reel fades out over it.
+   Within a reel the incoming clip fades in on top of the outgoing one, which stays opaque underneath until the fade
+   is over (js/intro.js), so the still frame never shows between two clips. */
+html:not([data-theme="dark"]) .scene__film--day.is-ready.is-current,
+html[data-theme="dark"] .scene__film--night.is-ready.is-current,
+html:not([data-theme="dark"]) .scene__film--day.is-leaving,
+html[data-theme="dark"] .scene__film--night.is-leaving {
     opacity: 1;
+}
+
+.scene__film.is-current {
+    z-index: 1;
+}
+
+.scene__grade,
+.scene__veil {
+    z-index: 2;
 }
 
 .scene__grade {
