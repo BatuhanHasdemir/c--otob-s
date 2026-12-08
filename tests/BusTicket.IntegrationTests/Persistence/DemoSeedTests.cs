@@ -42,15 +42,27 @@ public sealed class DemoSeedTests(DemoSeedApiFactory factory) : IClassFixture<De
             [new { Name = "2+1 Konfor", Seats = 39 }, new { Name = "2+1 Suit", Seats = 30 },
              new { Name = "2+2 Ekonomi", Seats = 44 }, new { Name = "2+2 Standart", Seats = 40 }],
             busTypes);
-        Assert.Equal(15, busCount);
+        // Fifteen buses on the main routes and one on each of the 72 regional lines.
+        Assert.Equal(15 + 72, busCount);
 
-        // Eighteen daily routes for two weeks, from tomorrow (Istanbul calendar); four of them discounted.
-        Assert.Equal(18 * DemoCatalog.Days, trips.Count);
-        Assert.Equal(4 * DemoCatalog.Days, trips.Count(t => t.ListPrice is not null));
+        // 23 daily main routes and 72 regional lines both ways, for two weeks from tomorrow (Istanbul calendar);
+        // four main routes and 13 regional ones discounted.
+        Assert.Equal((23 + 2 * 72) * DemoCatalog.Days, trips.Count);
+        Assert.Equal((4 + 13) * DemoCatalog.Days, trips.Count(t => t.ListPrice is not null));
         Assert.All(trips.Where(t => t.ListPrice is not null), t => Assert.True(t.ListPrice > t.Price));
         Assert.All(trips, t => Assert.Equal(TripStatus.Scheduled, t.Status));
         Assert.Equal(InDays(1), trips.Min(t => TurkeyTime.ToLocalDate(t.DepartureUtc)));
         Assert.Equal(InDays(DemoCatalog.Days), trips.Max(t => TurkeyTime.ToLocalDate(t.DepartureUtc)));
+    }
+
+    [Fact]
+    public async Task Every_province_has_trips_from_it_and_to_it()
+    {
+        var connections = await GetAsync<List<RouteConnectionDto>>(factory.CreateClient(), "/api/trips/connections");
+
+        var provinces = Enumerable.Range(1, 81).ToList();
+        Assert.Equal(provinces, connections.Select(c => c.OriginCityId).Order());
+        Assert.Equal(provinces, connections.SelectMany(c => c.DestinationCityIds).Distinct().Order());
     }
 
     [Fact]
@@ -114,7 +126,7 @@ public sealed class DemoSeedTests(DemoSeedApiFactory factory) : IClassFixture<De
         var ownTrips = await GetAsync<PagedResult<CompanyTripDto>>(
             factory.CreateAuthenticatedClient(anadolu.AccessToken),
             $"/api/company/trips?dateFrom={InDays(1):yyyy-MM-dd}&dateTo={InDays(DemoCatalog.Days):yyyy-MM-dd}&page=1&size=10");
-        Assert.Equal(6 * DemoCatalog.Days, ownTrips.TotalCount);
+        Assert.Equal((8 + 2 * 32) * DemoCatalog.Days, ownTrips.TotalCount);
     }
 
     [Fact]

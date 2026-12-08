@@ -368,7 +368,8 @@ public sealed class RouteMapViewTests
     [Fact]
     public void Every_destination_from_istanbul_in_the_demo_week_gets_a_label_on_the_real_map()
     {
-        // The demo's week from İstanbul (DemoCatalog): before labels could be flags, Eskişehir's found no place.
+        // The demo's main routes from İstanbul (DemoCatalog, without phase 12's regional lines around Marmara, whose
+        // labels may give way to a dot): before labels could be flags, Eskişehir's found no place.
         var scene = MapScene.Build(RealMapTests.Load());
         var names = new Dictionary<int, string>
         {
