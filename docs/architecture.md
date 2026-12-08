@@ -320,21 +320,21 @@ flowchart LR
 - **Satın alma:** `PurchaseAttempt` Idempotency-Key'i yönetir. Sonuç belirsizse (ağ hatası, zaman aşımı, `5xx`, `409 request_in_progress`) tekrar deneme aynı anahtarla gider ve sunucu ilk sonucu döner. Kesin cevaptan sonra ya da istek değişince yeni anahtar üretilir.
 - **Dar ekran:** 600 pikselin altında `stack-on-mobile` sınıflı tablolar her satırı bir kart olarak gösterir. Başlıklar hücrelerin `data-label` özelliğinden CSS ile yazılır. Üst çubuk düğmelerinde yalnızca simge görünür, metin erişilebilir ad olarak kalır. Bu yalnızca CSS'tir (`wwwroot/css/app.css`), bileşen mantığı değişmez.
 - **Görünüm ve hareket (Faz 9):**
-  - **Tema:** Varsayılan aydınlık, isteğe bağlı karanlık.
+  - **Tema:** Varsayılan aydınlık (sabah: lagün mavisi, beyaz, pembe), isteğe bağlı karanlık (gece: siyah, koyu mor, altın).
     - Renkler `wwwroot/css/app.css` içindeki değişkenlerdir. Karanlık tema yalnızca bu değişkenleri `html[data-theme="dark"]` altında yeniden tanımlar.
     - `MainLayout`'taki iki MudBlazor paleti (`PaletteLight`, `PaletteDark`) aynı değerleri kullanır.
   - **Tema seçimi:**
     - `wwwroot/js/theme.js` `<head>` içinde, Blazor'dan önce çalışır. Kayıtlı temayı (`localStorage` `busticket.theme`) ilk boyamadan önce uygular. Böylece karanlık temada bir an beyaz ekran görünmez.
     - `Ui/ThemePreference.cs` içindeki `BrowserThemeStore` aynı betiği `IJSInProcessRuntime` ile eşzamanlı çağırır. `MainLayout`'un ilk çizimi doğru temayla yapılır.
     - Betik yüklenemezse uygulama aydınlık temada çalışmaya devam eder.
-  - **Renkler:** Mavi marka ve kontrol rengidir. Turuncu yalnızca yolcunun ana eylemlerinde (Koltuk seç, Satın al, Biletlerim boşken Sefer ara) ve gün şeridindeki en düşük fiyatlarda.
+  - **Renkler:** Marka rengi kontrollerin rengidir: sabahta lagün mavisi, gecede lila. Vurgu rengi yalnızca yolcunun ana eylemlerinde (Sefer ara, Koltuk seç, Satın al) ve gün şeridindeki en düşük fiyatlardadır: sabahta pembe (koyu yazıyla), gecede altın.
   - **Hareket az ve işlevseldir:**
     - Basılan düğme küçülür. Menü ve pencere 150–200 ms'de açılır. Yolcu sayfaları bir kez solarak gelir. Seçilen koltuk yerine oturur. Ödeme sonrası başarı şeridi belirir.
     - Panellerde (`/firma`, `/yonetim`) içerik animasyonu yoktur.
     - Yalnızca `transform` ve `opacity` canlandırılır. `prefers-reduced-motion: reduce` açıkken yalnızca solma kalır.
   - **Görsel bileşenler:** `RouteLine` (kalkış ve varış saatleri, süre), `CompanyTag` (firma rozeti), `BusFront` (koltuk planının üstünde direksiyon ve yön), `AuthShell` (giriş, kayıt ve parola sayfalarının ortak çerçevesi).
   - **Firma rozeti:** Harfleri ve rengi firma adından türetilir (`Ui/CompanyMark`, FNV-1a). Hiçbir şey saklanmadan her sayfada aynı görünür.
-  - **Hero fotoğrafı:** `wwwroot/img` içinde iki boyutta yerel dosyadır (`srcset`). CSP `img-src 'self' data:` başka siteden görsele izin vermez. Kaynak ve lisans README'nin "Görseller" bölümünde.
+  - **Hero (3. tur):** `Pages/Home.razor` bütün pencereyi kaplayan bir `section.intro`'dur, sayfa kabından taşarak kenardan kenara uzanır. Arkasında `Components/HeroScene.razor` içinde iki sessiz, döngüdeki video vardır (`wwwroot/media/hero-day.mp4` ve `hero-night.mp4`, 1280×720, Pexels). `wwwroot/js/intro.js` yalnızca açık temanın videosunu indirip oynatır, `html[data-theme]` değişince ötekine geçer (CSS 900 ms'de birbirine soldurur), hero ekran dışındayken durdurur. "Hareketi azalt" ya da veri tasarrufu açıksa video yüklenmez, `.scene`'in CSS arka planındaki durağan kare kalır. Renk katmanları (`.scene__grade--day`/`--night`) videoyu temaya boyar ve yazıyı okunur tutar. Yazılar `--i` sırasıyla 110 ms arayla gelir. **Sefer ara** bağlantısı `#sefer-ara` bölümüne kaydırır.
   - **Fontlar:** CSP `font-src` web fontuna izin vermediği için sistem fontları (Segoe UI Variable) kullanılır.
 - **Sefer tarihleri (Faz 10):**
   - `SearchForm`'da tarih alanı yoktur. İki şehir seçilince `TripDateStrip`, `GET /api/trips/dates` ile önümüzdeki 30 günün seferi olan günlerini yükler. Her gün bir bağlantıdır (`seferler?kalkis=…&varis=…&tarih=…`).

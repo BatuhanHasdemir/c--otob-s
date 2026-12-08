@@ -4,7 +4,7 @@ Bu senaryo Blazor arayüzünü uçtan uca gösterir:
 - **Yolcu akışı:** arama, koltuk haritası, yan koltuk kuralı, test kartlarıyla satın alma, biletlerim, PDF bilet, bilet iptali ve iade, oturum yönetimi.
 - **Firma paneli:** sefer iptali, otobüs tipi editörü, otobüsler, tek ve toplu sefer, işlem kayıtları.
 - **Platform paneli:** firmalar, firma yöneticileri, bütün kayıtlar.
-- **Görünüm, tema ve hareket:** aydınlık ve karanlık tema, hero fotoğrafı, animasyonlar ve "hareketi azalt" ayarı (19. bölüm).
+- **Görünüm, tema ve hareket:** aydınlık ve karanlık tema, hareketli hero, animasyonlar ve "hareketi azalt" ayarı (19. bölüm).
 
 Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
 
@@ -54,7 +54,7 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
    - Şerit yana kayar. İki uçta ok düğmeleri vardır, telefonda da görünür ve parmakla kaydırmak da mümkündür. Klavyede bir karta Tab ile gelince sol/sağ ok tuşları, Home ve End kartlar arasında gezdirir.
    - Şeridin sonunda kesik çerçeveli **Sonraki 30 gün** kartı vardır ("7 Oca – 5 Şub", "Göster"). Demo seferleri 14 gün sürdüğü için tıklayınca şeridin altında "… arasında da satışta sefer yok." yazar, başlıktaki aralık "Önümüzdeki 60 gün" olur.
 2. Şeritte **Yarın** kartına tıklayın.
-   - Beklenen: Sonuç sayfası açılır. Başlık "Ankara → İstanbul", altında tarih. Şeritte yarın mavi çerçeveyle seçili görünür. İki firmanın üç seferi kalkış saatine göre listelenir:
+   - Beklenen: Sonuç sayfası açılır. Başlık "Ankara → İstanbul", altında tarih. Şeritte yarın lagün mavisi çerçeveyle seçili görünür. İki firmanın üç seferi kalkış saatine göre listelenir:
      - Anadolu Ekspres, 08:30 - 14:00, "5 sa 30 dk", **27 / 30 boş koltuk**, ₺650,00
      - Karadeniz Hatları, 12:00 - 17:30, "5 sa 30 dk", 44 / 44 boş koltuk, ₺540,00
      - Anadolu Ekspres, 23:00 - 04:30, "5 sa 30 dk (+1 gün)", 30 / 30 boş koltuk, ₺590,00
@@ -76,12 +76,12 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
    - **5** mavi kesikli çerçeveli: yalnızca erkek yolcu.
    - Fareyle koltuğun üzerine gelince açıklama çıkar, örneğin "Koltuk 3: boş, yalnızca kadın yolcu (erkek yolcu için seçilemez)".
 2. Boş bir koltuğa tıklayın.
-   - Beklenen: "Koltuk seçmek için yolcu hesabınızla giriş yapın." Sağ panelde **Giriş yap** ve **Üye ol** düğmeleri vardır.
+   - Beklenen: "Koltuk seçmek için yolcu hesabınızla giriş yapın." Sağ panelde **Giriş yap** ve **Hesap oluştur** düğmeleri vardır.
 
-## 3. Üye olma
+## 3. Hesap oluşturma
 
-1. **Üye ol**'a tıklayın. Adres `kayit?returnUrl=/sefer/...` olur.
-2. Ad soyad ve e-posta girin, parolaya `kisa`, tekrarına `farkli` yazıp **Üye ol**'a basın.
+1. **Hesap oluştur**'a tıklayın. Adres `kayit?returnUrl=/sefer/...` olur.
+2. Ad soyad ve e-posta girin, parolaya `kisa`, tekrarına `farkli` yazıp **Hesap oluştur**'a basın.
    - Beklenen: "Parola 10-128 karakter olmalı." ve "Parolalar eşleşmiyor." Bu kontroller istemcidedir. Sunucu aynı kuralları ayrıca uygular.
 3. En az 10 karakterlik bir parolayı iki alana da yazıp gönderin.
    - Beklenen: Aynı sefer sayfasına geri dönülür. Sağ üstte **Biletlerim** ve adınız görünür. Sağ panel artık "Yolcu bilgileri"dir.
@@ -292,17 +292,21 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 
 Bu bölüm diğerlerinden bağımsızdır, istediğiniz zaman yapılabilir.
 
-1. Ana sayfayı açın.
-   - Beklenen: Aydınlık tema. Üstte yeşil tepeler arasındaki yolda bir otobüs fotoğrafı, solunda başlık ve arama kutusu. Sağ altta küçük bir fotoğraf kaynağı notu.
-2. Üst çubuktaki ay simgesine basın.
-   - Beklenen: Bütün sayfa karanlık temaya geçer, simge güneşe döner. Düğmenin adı "Aydınlık temaya geç" olur.
-3. Sayfayı yenileyin, sonra adres çubuğuna bir bilet adresi yazıp (`/biletlerim/...`) doğrudan açın.
+1. Oturumu kapalıyken ana sayfayı açın.
+   - Beklenen: Sabah teması: lagün mavisi, beyaz ve pembe. Üst çubukta **Giriş yap** ve **Hesap oluştur** (lagün mavisi). Hero bütün ekranı kaplar. Arkada turkuaz kıyıda kıvrılan bir yolun drone çekimi döngüde oynar. Solda beyaz bir perde, sağ üstte pembe bir ışık vardır.
+   - Solda yazılar sırayla gelir: "BusTicket · 81 ilde otobüs bileti", "Türkiye'yi BusTicket ile güvenle gezin.", kısa bir açıklama ve dört rozet ("Platformca onaylı firmalar" …), en son **Sefer ara** ve **Nasıl çalışır?**.
+2. **Sefer ara**'ya basın.
+   - Beklenen: Sayfa yumuşakça "Nereye gidiyorsunuz?" bölümüne kayar, adres `/#sefer-ara` olur. **Nasıl çalışır?** üç adımın olduğu bölüme kaydırır.
+3. Üst çubuktaki ay simgesine basın.
+   - Beklenen: Bütün sayfa gece temasına geçer: siyah, koyu mor ve altın. Simge güneşe döner, düğmenin adı "Aydınlık temaya geç" olur. Hero'da sabah videosu solar, yerine altın ışık izleriyle kıvrılan bir otoyolun gece videosu gelir. Başlığın ikinci satırı ve **Sefer ara** altın, **Hesap oluştur** lila olur.
+   - Geliştirici araçlarının Ağ sekmesinde media/hero-night.mp4 yalnızca bu anda istenir. Sayfa ilk açıldığında yalnızca hero-day.mp4 inmiştir.
+4. Sayfayı yenileyin, sonra adres çubuğuna bir bilet adresi yazıp (`/biletlerim/...`) doğrudan açın.
    - Beklenen: İki durumda da sayfa en baştan karanlık açılır, bir an beyaz görünmez. Tarayıcının localStorage'ında `busticket.theme` = `dark` vardır. Tekrar basınca aydınlığa döner.
-4. Tarayıcıyı telefon genişliğine getirin (geliştirici araçlarında cihaz görünümü).
-   - Beklenen: Fotoğraf üstte bir şerit olur ve hero rengine doğru solar, otobüs görünür kalır. Arama kutusu altında düz renk zeminde durur. Sayfa yana kaymaz.
-5. Bir güzergâh ve gün seçin, bir sefer açın, koltuk seçin ve satın alın (6. bölüm).
-   - Beklenen: Sayfalar bir kez hafifçe solarak gelir. Seçilen koltuk yeşil olur ve hafifçe yerine oturur. Basılan düğmeler bir an küçülür. Satın almadan sonra yeşil başarı şeridi ve onay simgesi belirir. Hareket yalnızca bunlardır.
-6. Firma ya da platform panelini açın.
+5. Tarayıcıyı telefon genişliğine getirin (geliştirici araçlarında cihaz görünümü).
+   - Beklenen: Üst çubukta yine **Giriş yap** ve **Hesap oluştur** yazıları vardır. Hero ekranı kaplar. Perde yukarıdan aşağı açılır, sabahta deniz ve kıyı, gecede yolun kıvrımı görünür. Sayfa yana kaymaz.
+6. Bir güzergâh ve gün seçin, bir sefer açın, koltuk seçin ve satın alın (6. bölüm).
+   - Beklenen: Sayfalar bir kez hafifçe solarak gelir. Seçilen koltuk yeşil olur ve hafifçe yerine oturur. Basılan düğmeler bir an küçülür. Satın almadan sonra yeşil başarı şeridi ve onay simgesi belirir. Ana sayfa dışında hareket yalnızca bunlardır.
+7. Firma ya da platform panelini açın.
    - Beklenen: Panel sayfaları animasyonsuz açılır. Sık kullanılan ekranlar beklemez. Sayfa aşağı kaydırılınca sekme çubuğu üst çubuğun altında kalır, arkasından içerik görünmez.
-7. İşletim sisteminde hareketi azaltın (Windows: **Ayarlar → Erişilebilirlik → Görsel efektler → Animasyon efektleri** kapalı) ve sayfayı yenileyin.
-   - Beklenen: Hiçbir şey kaymaz ya da büyüyüp küçülmez. Sayfalar, pencereler ve başarı şeridi yalnızca solarak gelir.
+8. İşletim sisteminde hareketi azaltın (Windows: **Ayarlar → Erişilebilirlik → Görsel efektler → Animasyon efektleri** kapalı) ve sayfayı yenileyin.
+   - Beklenen: Hiçbir şey kaymaz ya da büyüyüp küçülmez. Sayfalar, pencereler, başarı şeridi ve hero yazıları yalnızca solarak gelir. Hero'da video hiç yüklenmez, yerinde videonun durağan karesi görünür (Ağ sekmesinde .mp4 isteği yoktur). **Sefer ara** kaydırmadan atlar.

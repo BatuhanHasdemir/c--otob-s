@@ -127,16 +127,20 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
 - Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
-- Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Üst çubuktaki düğmelerde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder.
-- Görünüm: varsayılan aydınlık tema. Üst çubuktaki düğmeyle karanlık temaya geçilir, seçim tarayıcının localStorage'ında (`busticket.theme`) saklanır. Ana sayfa fotoğraflı bir hero ile açılır. Hareket az ve işlevseldir: basılan düğme, açılan menü, seçilen koltuk, ödeme sonrası başarı şeridi. Panellerde içerik animasyonu yoktur. İşletim sisteminde "hareketi azalt" açıksa yalnızca solma kalır. Ek paket ya da web fontu yoktur.
+- Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Giriş yapmış kullanıcının üst çubuk düğmelerinde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder. Giriş yapmamış ziyaretçi telefonda da **Giriş yap** ve **Hesap oluştur** yazılarını görür.
+- Görünüm: iki tema var. Sabah (aydınlık, varsayılan) lagün mavisi, beyaz ve pembedir. Gece (karanlık) siyah, koyu mor ve altın sarısıdır. Üst çubuktaki düğmeyle değiştirilir, seçim tarayıcının localStorage'ında (`busticket.theme`) saklanır.
+- Ana sayfa bütün ekranı kaplayan bir hero ile açılır. Arkada kısa, sessiz, döngüdeki bir video oynar: sabahta turkuaz kıyıda kıvrılan bir yol, gecede altın ışık izleriyle bir otoyol. Önünde kısa yazılar sırayla gelir. Tema değişince videolar yumuşakça birbirine geçer. **Sefer ara** düğmesi hemen alttaki arama alanına kaydırır.
+- Yalnızca açık temanın videosu indirilir. Hero ekrandan çıkınca video durur. "Hareketi azalt" ya da veri tasarrufu açıksa video hiç yüklenmez, yerinde durağan bir kare görünür.
+- Diğer sayfalarda hareket az ve işlevseldir: basılan düğme, açılan menü, seçilen koltuk, ödeme sonrası başarı şeridi. Panellerde içerik animasyonu yoktur. Ek paket ya da web fontu yoktur.
 
 ### Görseller
 
-| Dosya | Kaynak | Lisans |
-|---|---|---|
-| `src/BusTicket.Web/wwwroot/img/hero-1200.jpg`, `hero-2400.jpg` | Yeşil tepeler arasındaki yolda bir otobüs. Fotoğraf: thecurlyone, [Unsplash](https://unsplash.com/@thecurlyone) | [Unsplash Lisansı](https://unsplash.com/license) |
+Hero videoları [Pexels](https://www.pexels.com)'ten alındı. [Pexels Lisansı](https://www.pexels.com/license/) ücretsiz kullanıma ve düzenlemeye izin verir, kaynak belirtmek zorunlu değildir. Videolar web için küçültüldü (1280×720, 30 fps, sessiz) ve her birinden durağan bir kare çıkarıldı. Dosyalar `src/BusTicket.Web/wwwroot/media/` içindedir.
 
-Fotoğraf yerel dosya olarak sunulur. CSP (`img-src 'self' data:`) başka siteden görsel yüklenmesine izin vermez.
+| Dosya | Kaynak | Çeken |
+|---|---|---|
+| `hero-day.mp4`, `hero-day.jpg` | [Aerial View of Curvy Coastal Road and Beach](https://www.pexels.com/video/aerial-view-of-curvy-coastal-road-and-beach-29525846/) | Kenan Turguç |
+| `hero-night.mp4`, `hero-night.jpg` | [Time-Lapse of Light Trails](https://www.pexels.com/video/time-lapse-of-light-trails-7437432/) | Timo Volz |
 
 ## Veritabanı
 

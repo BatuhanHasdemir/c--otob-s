@@ -1,12 +1,12 @@
 # Faz 9 — Görsel yenileme
 
-Bu faz PLAN.md'de yoktu. Plandaki sekiz faz bittikten sonra istendi ve iki turda yapıldı.
+Bu faz PLAN.md'de yoktu. Plandaki sekiz faz bittikten sonra istendi ve üç turda yapıldı. 3. tur Faz 10'dan sonra geldi, en sondaki "3. tur" bölümünde anlatılır. 3. turda renkler de değişti: aşağıdaki bölümlerdeki mavi ve turuncu yerine artık sabahta lagün mavisi ve pembe, gecede lila ve altın kullanılır.
 
 - Yalnızca Web projesi (`src/BusTicket.Web`), Web testleri ve belgeler değişti. API, Domain, Application ve sözleşmeler (`Contracts`) aynı kaldı.
 - İş kuralı eklenmedi, çıkarılmadı. İstemcideki kontroller hâlâ yalnızca kullanıcı kolaylığıdır, sunucu her isteği yine doğrular.
 - PLAN.md'ye dokunulmadı.
 
-## İki tur
+## Turlar
 
 **1. tur: "Gece yolculuğu"** (commit'ler `f1dec3a`…`2086175`)
 
@@ -16,7 +16,7 @@ Bu faz PLAN.md'de yoktu. Plandaki sekiz faz bittikten sonra istendi ve iki turda
   - ana sayfada SVG şehir silüetinin önünde giden bir otobüs,
   - satın almadan sonra konfeti, basılan bilet ve "ONAYLANDI" damgası.
 
-**2. tur: aydınlık, gerçek bir ürün gibi** (bu raporun anlattığı son durum)
+**2. tur: aydınlık, gerçek bir ürün gibi** (aşağıdaki bölümlerin anlattığı durum; hero'su 3. turda değişti)
 
 - İstek: "Aydınlık modda olsun ve daha gerçekçi bir tasarım yaklaşımı ile düzenle." Ardından: "güzel bir hero ile karşılansın."
 - Sorulan kararlar ve seçilenler:
@@ -163,7 +163,7 @@ Satın alma akışı (Faz 4–6) değişmedi. Satın almadan sonra `Trip.razor` 
 ## Eklenen paketler ve dosyalar
 
 - **Paket:** yok.
-- **Görseller:** `wwwroot/img/hero-1200.jpg` ve `wwwroot/img/hero-2400.jpg`.
+- **Görseller (2. tur, 3. turda kaldırıldı):** `wwwroot/img/hero-1200.jpg` ve `wwwroot/img/hero-2400.jpg`.
   - Kaynak: Unsplash, fotoğrafçı thecurlyone (`images.unsplash.com/photo-1786545638116-1e78f52d1783`).
   - Lisans: Unsplash Lisansı.
   - İndirme kullanıcının onayıyla yapıldı.
@@ -206,7 +206,127 @@ Toplam: **723 test** (1. tur: 706), hepsi yeşil. Derleme uyarısız.
 ## Bilinen eksikler ve notlar
 
 - **"Hareketi azalt" tarayıcıda denenmedi.** Doğrulama yapılan tarayıcı paneli bu ayarı taklit edemiyor. Kurallar `app.css`'in sonunda tek bir blokta. Elle denemek için `docs/demo.md` 19. bölüm.
-- **Hero fotoğrafının boyutu.** Geniş ekranda ~1 MB'lık JPEG indirilir. WebP ya da AVIF kopyası daha küçük olurdu, ama dönüştürmek için ek bir araç gerekir.
 - **Onay pencerelerinin düğme rengi.** Silme ve iptal onayları MudBlazor'un hazır mesaj kutusudur. Onay düğmesi tehlikeli işlemde de mavidir. Özel bir onay bileşeniyle kırmızı yapılabilir.
 - **Başka sistemlerde font.** Segoe UI Variable olmayan sistemde benzer bir sans-serif font kullanılır.
 - **Blazor bileşen testleri yok.** PLAN §11 gereği. Görsel davranış `docs/demo.md` ile elle denenir.
+
+## 3. tur: tam ekran, videolu hero ve yeni renkler
+
+**İstek (iki adımda geldi):**
+
+1. "Hero'da aydınlık ve ferah bir görünüm istiyorum, animasyon kullan: hareketli otobüs veya hareketli rota çizgileri olabilir. Giriş yap ve hesap oluştur butonları bulunsun, üstte üye ol değil. Hero'da buton ile sefer arama alanına yönlendirilsin. Siteye girişte tüm ekranı kaplayan, animasyonla ekrana gelen kısa yazılardan oluşan bir hero olsun; firmanın adını öven ve güven veren kısa yazılar kullanılabilir." Aynı istekteki 3B Türkiye haritası ve haftalık rotalar Faz 11'dir.
+2. İlk sürüm elle çizilmiş bir SVG sahneydi: gökyüzü, tepeler, yolda giden bir otobüs ve şehirler arasında akan rota çizgileri. Bunun üzerine: "Hero görünümü çok çizgisel duruyor. Profesyonel, gerçekçi, premium bir hero istiyorum. Gece görünümünde koyu mor, siyah ve sun gold kullan. Sabah görünümünde bir geçiş ekle; lagoon blue, white ve bubblegum pink olsun. Animasyondaki görseller gerçekçi olsun; gerekirse sen çizme, internetten video bulup kullan." SVG sahne kaldırıldı. Bu bölüm son durumu anlatır.
+
+**Kararlar (soruldu):**
+
+- Faz: "Hero Faz 9'a, harita Faz 11'e". Bu tur Faz 10'dan sonra yapıldı. `phase-9` etiketi bu turun son commit'ine taşındı, artık `phase-10`'dan sonraki bir commit'i gösterir.
+- Videolar: Pexels'ten iki klip ("Altın otoyol + Kaputaş yolu").
+- Sıkıştırma: ffmpeg geçici olarak indirildi. Kurulmadı, repoya girmedi.
+- Renkler: yeni paletler bütün sitede ("Bütün site").
+
+**Ne yapıldı**
+
+- **Videolar** (`wwwroot/media/`):
+
+  | Dosya | Boyut | İçerik |
+  |---|---|---|
+  | `hero-day.mp4` | 3,0 MB | Turkuaz deniz kıyısında kıvrılan bir yol, üstten drone çekimi (Kaputaş). |
+  | `hero-night.mp4` | 2,4 MB | Gece, altın ışık izleriyle kıvrılan bir otoyol. Hızlandırılmış çekim. |
+  | `hero-day.jpg` | 192 KB | Sabah videosunun ilk karesi, durağan kare olarak. |
+  | `hero-night.jpg` | 112 KB | Gece videosunun ilk karesi, durağan kare olarak. |
+
+  - Kaynaklar ve lisans README'nin "Görseller" bölümünde.
+  - İkisi de 1280×720, 30 fps, H.264, sessiz ve 9 saniyedir. `faststart` ile kodlandı, yani oynatma dosyanın tamamı inmeden başlar.
+  - Sonu, ilk saniyesine bir saniyelik yumuşak geçişle bağlandı, döngüde atlama görünmez.
+  - Gece klibine renk ayarı işlendi: yeşiller soluk, gölgeler mor, ışıklar altın. Sabah klibi biraz serinletildi.
+- **`Components/HeroScene.razor`:**
+  - İki `<video>` (sabah ve gece) ve üstlerinde iki renk katmanı.
+  - Sabah katmanı: solda yazının altında beyaz bir perde, sol altta lagün mavisi, sağ üstte pembe ışık.
+  - Gece katmanı: solda siyah, yolun üstünde koyu mor, aşağıda altın bir parıltı.
+  - En altta video sayfanın zemin rengine karışır.
+- **`wwwroot/js/intro.js`:**
+  - Yalnızca açık temanın videosunun `src`'sini verir ve oynatır.
+  - Tema değişince (`html[data-theme]`'i izleyen `MutationObserver`) eskisini durdurur, yenisini başlatır.
+  - Hero ekran dışındayken videoyu duraklatır.
+  - "Hareketi azalt" ya da veri tasarrufu açıksa hiçbir video yüklemez.
+  - Bileşen kapanınca gözlemcileri söker.
+- **`Pages/Home.razor`:**
+  - Yazılar ve rozetler aynı kaldı. Rozet, güven etiketleri, "Nasıl çalışır?" düğmesi ve aşağı ok cam görünümlü (`intro__glass`: yarı saydam zemin, bulanıklaştırma).
+  - Başlığın ikinci satırı sabahta lagün mavisinden pembeye, gecede açık altından koyu altına geçer.
+- **Renkler** (`wwwroot/css/app.css` değişkenleri, `Layout/MainLayout.razor` MudBlazor paletleri, `js/theme.js` tarayıcı çubuğu rengi):
+
+  | | Sabah (aydınlık) | Gece (karanlık) |
+  |---|---|---|
+  | Zemin | `#F4F9FA` (beyaza yakın, hafif lagün) | `#0B0811` (morumsu siyah) |
+  | Yüzey | `#FFFFFF` | `#151020` |
+  | Kontroller (Primary) | lagün mavisi `#0A7C91`, beyaz yazı | lila `#B89CFF`, koyu mor yazı |
+  | Ana eylemler (Secondary: Sefer ara, Koltuk seç, Satın al) | pembe `#FF7EB6`, koyu mürdüm yazı | altın `#F7B844`, koyu kahve yazı |
+  | Yazı | `#0F1F2A` / `#46606B` | `#F6F2FB` / `#B9AFCB` |
+
+  - Giriş ve kayıt sayfalarının yan paneli sabahta koyu lagün mavisi, gecede koyu mordur. Köşesindeki ışık temanın vurgu rengindedir.
+  - Durum renkleri (başarı, uyarı, hata) ve koltuk renkleri (kadın, erkek, seçili) anlamlarını koruduğu için değişmedi.
+- **Üst çubuk:** giriş yapmamış ziyaretçi için **Giriş yap** ve **Hesap oluştur**. Telefonda da ikisi yazılarıyla görünür. Önceden dar ekranda "Giriş yap"ın yazısı gizleniyordu.
+- "Üye ol" her yerde "Hesap oluştur" oldu: kayıt sayfasının başlığı ve düğmesi, giriş sayfasındaki bağlantı, sefer sayfasındaki düğme.
+- 2. turun hero fotoğrafları (`wwwroot/img/hero-1200.jpg`, `hero-2400.jpg`) silindi.
+
+**Uçtan uca iz: ana sayfa açılır, tema değişir**
+
+1. `index.html`'deki `js/theme.js` ilk boyamadan önce `html[data-theme]`'i yazar.
+2. `Home.razor` hero'yu çizer. `.scene`'in CSS arka planı temanın durağan karesidir (`media/hero-day.jpg`), yalnızca o tema için indirilir. Yazılar `intro-in` animasyonuyla `150ms + --i × 110ms` arayla gelir.
+3. `HeroScene.OnAfterRenderAsync(firstRender)` `./js/intro.js`'i yükler ve `start(scene)`'i çağırır. Geriye `dispose` taşıyan bir nesne döner.
+4. `start` sabah videosuna `src` verir ve `play()` der. Tarayıcı dosyayı parça parça ister (HTTP 206). Video oynamaya başlayınca `is-ready` sınıfı eklenir, CSS videoyu 900 ms'de görünür yapar.
+5. Kullanıcı üst çubuktaki ay düğmesine basar:
+   - `MainLayout.ToggleTheme` → `BrowserThemeStore.Save` → `busTicketTheme.set('dark')`, `data-theme="dark"` olur.
+   - MudBlazor paleti ve CSS değişkenleri hemen değişir.
+   - `MutationObserver` sabah videosunu durdurur, gece videosunu indirip başlatır.
+   - Renk katmanları ve videolar 900 ms'de birbirine geçer. Arada gecenin durağan karesi görünür.
+6. Kullanıcı **Sefer ara**'ya basar. `<a href="#sefer-ara">` sayfayı yumuşakça arama bölümüne kaydırır. Hero ekrandan çıkınca `IntersectionObserver` videoyu duraklatır.
+7. Sayfadan çıkılınca `HeroScene.DisposeAsync` `dispose`'u çağırır, gözlemciler sökülür.
+
+**Kararlar ve nedenleri**
+
+- **Çizim yerine gerçek video.** İstek gerçekçi görseldi ve gerekirse internetten video kullanmaya açıkça izin verdi. Elle çizilmiş bir sahne "premium" ve "gerçekçi" olamazdı.
+- **Videolar sitede, yerel dosya.** CSP değişmedi (`media-src` yazılı değil, `default-src 'self'` geçerli). Ziyaretçinin tarayıcısı Pexels'e istek göndermez.
+- **Yalnızca açık temanın videosu iner.** İki videoyu birden indirmek her ziyarette 5,4 MB demekti. Böylece ilk ziyarette 2,4–3,0 MB iner, diğeri yalnızca tema değişince gelir.
+- **720p ve 30 fps.** Sabah klibinin Pexels'teki 720p/60 fps dosyası 24,9 MB'tı. Hero'nun sol yarısı yazı katmanının altında kaldığı için 720p ve daha güçlü sıkıştırma gözle fark edilmiyor. Sıkıştırma seviyeleri yan yana karelerle karşılaştırılarak seçildi: gece CRF 28, sabah CRF 30.
+- **Renk ayarı videoya işlendi.** Gece klibindeki yeşil ağaçlar ve beyaz ışıklar mor-altın palete uymuyordu. Renkleri CSS'te `mix-blend-mode` ile her karede değiştirmek işlemciye yük olurdu. ffmpeg ile bir kez işlemek bedavadır.
+- **Gecede lila kontroller, altın ana eylemler.** Sitenin kuralı korundu: marka rengi kontroller içindir, vurgu rengi yolcunun ana eylemleri içindir. Her şey altın olsaydı seçili koltuk, sekmeler ve bağlantılar birbirinden ayrılmazdı. Lila koyu morun açık hâlidir, siyah zeminde okunur.
+- **Pembe düğmede koyu yazı.** Beyaz yazı pembe (`#FF7EB6`) üzerinde 2,4:1 kalıyordu. Koyu mürdüm (`#3A0820`) ile 7,2:1 oluyor ve "bubblegum" rengi korunuyor.
+- **Kontrast kontrolü.** Ölçülen değerler:
+  - Sabah: lagün düğmede beyaz yazı 4,9:1, zeminde ikincil yazı 6,3:1, üçüncül yazı 4,7:1.
+  - Gece: zeminde lila 8,7:1, altın düğmede koyu yazı 10,3:1, yüzeyde üçüncül yazı 6,1:1.
+- **ffmpeg geçici.** gyan.dev çok yavaş olduğu için arşivin kalanı aynı yayıncının GitHub yansısından (GyanD/codexffmpeg, aynı dosya adı ve boyutu) indirildi. Bütünlük GitHub'ın yayımladığı SHA-256 ile doğrulandı. Program oturumun geçici klasöründe kaldı, projeye eklenmedi.
+
+**Testler:** Bu tur görünüm, metin ve renk değiştirdi, test edilecek yeni mantık yok. Mevcut 764 test yeşil, derleme uyarısız.
+
+**Tarayıcıda doğrulama** (`http://localhost:5090`):
+
+- **1440×900, sabah:**
+  - Sabah videosu oynuyor (`paused=false`).
+  - Gece videosunun `src`'si yok, hiç indirilmedi.
+  - Başlık ve açıklama beyaz perdenin üstünde okunuyor. Sefer ara pembe.
+- **Tema değişimi:**
+  - Sabah videosu durdu, gece videosu indi ve oynadı.
+  - Ağ kayıtlarında gece dosyaları yalnızca bu andan sonra var.
+- **1440×900, gece:** siyah-mor zemin, altın ışık izleri, altın başlık ve düğme, lila "Hesap oluştur".
+- **Arama sonuçları, sefer ve koltuk sayfası, giriş sayfası:** iki temada da yeni renkler. Gün şeridinde fiyatlar vurgu renginde.
+- **375×812:**
+  - Sabahta deniz ve kıyı görünüyor (video telefonda sola kaydırıldı). Gecede yolun kıvrımı görünüyor.
+  - Sayfa 375 pikselde kalıyor, üst çubukta iki düğme de yazılarıyla.
+- **Konsol:** hata yok.
+
+**Varsayımlar**
+
+- **"Geçiş" iki türlü uygulandı.** Sabah renklerinde lagün mavisinden beyaza ve pembeye bir renk geçişi var: başlık ve renk katmanı. Tema değişince de videolar ve renk katmanları yumuşakça birbirine geçer.
+- **"Firmanın adı" sitenin adı olarak okundu.** BusTicket bir platformdur, otobüs firmaları onun içindedir. Yazılar BusTicket'ı över.
+- **Yazılar sistemin gerçekten yaptığı şeyleri söyler.** Hero yazıları ve rozetleri bu turda yazıldı, abartılı vaat yok.
+- **Videolarda otobüs yok.** Sabah klibinde kıyı yolunda bir otomobil, gece klibinde otoyol trafiği var. Pexels'teki otobüs çekimleri amatördü ya da gerçek firmaların adını taşıyordu. Bir firmanın reklamı gibi görünmemesi için yol ve yolculuk hissi veren klipler seçildi.
+- **PDF bilet değişmedi.** Biletin kendi mavi başlığı var (`QuestPdfTicketGenerator`). İstek sitenin görünümüyle ilgiliydi.
+
+**Bilinen eksikler**
+
+- **Repo büyüdü.** Dört medya dosyası toplam yaklaşık 5,7 MB.
+- **Geniş ekranda video yumuşak görünebilir.** 720p video 2K ve 4K ekranlarda biraz yumuşak görünür. Yazı tarafı perdenin altında kaldığı için fark çoğunlukla sağ yarıda görülür.
+- **Otomatik oynatmayı kapatan tarayıcılar.** Bazı tarayıcılar sessiz videoyu da otomatik oynatmaz, örneğin pil tasarrufu modu. O zaman yalnızca durağan kare görünür.
+- **"Hareketi azalt" elle denenmeli.** Tarayıcı paneli bu ayarı taklit edemiyor. Kodu: `intro.js` video yüklemez, CSS ok animasyonunu kapatır.
+- **Arka plandaki sekmede kayma ve geçişler yavaş.** Doğrulama panelinde ekran kare çizmediğinde yumuşak kaydırma ve 900 ms'lik geçiş yarıda donmuş görünüyor. Gerçek bir tarayıcı penceresinde sorun yok.
