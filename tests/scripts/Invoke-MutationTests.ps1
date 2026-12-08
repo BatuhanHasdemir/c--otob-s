@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Mutation tests: breaks five important rules on purpose, one at a time, and checks that the test suite turns red.
+    Mutation tests: breaks six important rules on purpose, one at a time, and checks that the test suite turns red.
 
 .DESCRIPTION
     Each mutation changes one line of the source, builds the solution into a separate artifacts folder and runs the
@@ -12,7 +12,7 @@
     undone with git checkout.
 
     Do not run it while the API or the tests run from the same source with dotnet run or dotnet watch: they would pick
-    up the mutated code. It takes about ten minutes.
+    up the mutated code. It takes a few minutes.
 
 .EXAMPLE
     .\tests\scripts\Invoke-MutationTests.ps1
@@ -43,7 +43,12 @@ $mutations = @(
     @{ Id = 'M4'; Name = 'IDOR: başkasının biletine erişim (iptal, PDF)'; File = 'src/BusTicket.Application/Tickets/TicketService.cs'
        From = 'where ticket.Id == ticketId && booking.UserId == userId &&'; To = 'where ticket.Id == ticketId &&'; Projects = @('BusTicket.IntegrationTests') },
     @{ Id = 'M5'; Name = 'Yan koltuk cinsiyet kuralı devre dışı'; File = 'src/BusTicket.Domain/Bookings/SeatSelectionPolicy.cs'
-       From = '&& neighbour.OccupantGender != request.Gender'; To = '&& neighbour.OccupantGender != request.Gender && false'; Projects = @('BusTicket.UnitTests', 'BusTicket.IntegrationTests') }
+       From = '&& neighbour.OccupantGender != request.Gender'; To = '&& neighbour.OccupantGender != request.Gender && false'; Projects = @('BusTicket.UnitTests', 'BusTicket.IntegrationTests') },
+    # The same RevokeFamilyAsync call also ends the session of a deactivated user, so the comment line above the
+    # reuse branch is part of the match to pick the right one. The reuse is still refused and audited; only the
+    # rest of the token family stays alive.
+    @{ Id = 'M6'; Name = 'Refresh token tekrarında oturum ailesi iptal edilmiyor'; File = 'src/BusTicket.Application/Auth/AuthService.cs'
+       From = "end every session of this login.`n            await RevokeFamilyAsync("; To = "end every session of this login.`n            // await RevokeFamilyAsync("; Projects = @('BusTicket.IntegrationTests') }
 )
 
 $lines = New-Object System.Collections.Generic.List[string]
@@ -109,7 +114,11 @@ try {
         $bom = $original.Length -ge 3 -and $original[0] -eq 0xEF -and $original[1] -eq 0xBB -and $original[2] -eq 0xBF
         $skip = $(if ($bom) { 3 } else { 0 })
         $text = (New-Object System.Text.UTF8Encoding $false).GetString($original, $skip, $original.Length - $skip)
-        $occurrences = [regex]::Matches($text, [regex]::Escape($m.From)).Count
+        # A mutation point that spans lines is written with `n; match the line endings the file has on this machine.
+        $eol = $(if ($text.Contains("`r`n")) { "`r`n" } else { "`n" })
+        $from = $m.From.Replace("`n", $eol)
+        $to = $m.To.Replace("`n", $eol)
+        $occurrences = [regex]::Matches($text, [regex]::Escape($from)).Count
         if ($occurrences -ne 1) {
             Write-Line "$($m.Id) $($m.Name): mutasyon noktası $occurrences kez bulundu, tam bir kez olmalı. Kod değişmiş olabilir." 'Yellow'
             $exitCode = 1
@@ -117,7 +126,7 @@ try {
         }
 
         try {
-            [IO.File]::WriteAllText($path, $text.Replace($m.From, $m.To), (New-Object System.Text.UTF8Encoding $bom))
+            [IO.File]::WriteAllText($path, $text.Replace($from, $to), (New-Object System.Text.UTF8Encoding $bom))
             if (-not (Invoke-Build)) {
                 Write-Line "$($m.Id) $($m.Name): bozulmuş kod derlenmedi" 'Yellow'
                 $exitCode = 1

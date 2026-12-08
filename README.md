@@ -206,7 +206,7 @@ dotnet test --project tests/BusTicket.Web.Tests
   .\tests\scripts\Invoke-BlackBoxTests.ps1
   ```
 
-- **Mutasyon testi:** Beş önemli kuralı (write skew, iki erişim denetimi, iade sınırı, yan koltuk kuralı) sırayla bilerek bozar ve her birinde en az bir testin kırıldığını doğrular. Dosyaları bayt bayt geri yükler, derlemeyi `artifacts/mutation` klasörüne yapar. Yaklaşık on dakika sürer. API `dotnet run` ya da `dotnet watch` ile çalışırken başlatılmamalıdır.
+- **Mutasyon testi:** Altı önemli kuralı (write skew, iki erişim denetimi, iade sınırı, yan koltuk kuralı, refresh token tekrarında oturum ailesinin iptali) sırayla bilerek bozar ve her birinde en az bir testin kırıldığını doğrular. Dosyaları bayt bayt geri yükler, derlemeyi `artifacts/mutation` klasörüne yapar. Birkaç dakika sürer. API `dotnet run` ya da `dotnet watch` ile çalışırken başlatılmamalıdır.
 
   ```powershell
   .\tests\scripts\Invoke-MutationTests.ps1

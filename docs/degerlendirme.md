@@ -39,6 +39,19 @@ Beş mutasyonun beşi de yakalandı. Betik iki kez çalıştırıldı, sonuç ik
 - M3'ü yalnızca birim testleri yakaladı. Entegrasyon testleri iade oranını sınırın hemen yanında denemiyor. Kural domain'de saf bir fonksiyon olduğu için bu yeterli.
 - M4 hem iptal hem PDF yolunu açtı ama yalnızca iptal testi kırıldı. Başkasının bilet PDF'ine 404 dönüldüğünü entegrasyon katmanında ayrıca deneyen bir test eklenebilir. Kara kutu testi B16 bunu denetliyor.
 
+### Sonradan eklenen mutasyon: M6
+
+Bu değerlendirmeden sonra, Faz 13'ün ardından yapılan bilgi grafiği incelemesinde refresh token tekrarı dalını hiçbir mutasyonun denemediği görüldü. Betiğe M6 eklendi (8 Aralık 2026).
+
+| # | Bozulan kural | Değişiklik | Yakalayan testler |
+|---|---|---|---|
+| M6 | Refresh token tekrarında oturum ailesinin iptali | `AuthService.RefreshAsync`: iptal edilmiş token tekrar gelince çağrılan `RevokeFamilyAsync` satırı yoruma alındı. Tekrar yine 401 ile reddedilir ve güvenlik kaydına yazılır; yalnızca ailenin öteki token'ları açık kalır. | `Reusing_a_rotated_token_revokes_the_whole_family` |
+
+Altı mutasyonun altısı da yakalandı. Koşu yaklaşık üç dakika sürdü, çalışma ağacı temiz kaldı.
+
+- M6'yı tek bir test yakalıyor: meşru halef token'ın da 401 aldığını denetleyen satır. Eşzamanlı rotasyon testleri `RevokedAtUtc` eşzamanlılık belirtecini sınadığı için bu mutasyonda yeşil kaldı. Kara kutu testi B31 aynı davranışı dışarıdan denetliyor.
+- Aynı `RevokeFamilyAsync` çağrısı pasif kullanıcı dalında da geçiyor. Mutasyon noktası doğru satırı seçmek için üstündeki yorum satırıyla birlikte eşleşir. Betik bu yüzden birden çok satıra yayılan noktaları dosyanın kendi satır sonlarıyla arıyor.
+
 ### Kara kutu testi
 
 Temiz bir demo veritabanıyla çalışan API'de 32 kontrolün 32'si geçti. Aynı veritabanında arka arkaya yapılan iki koşu da geçti.
@@ -130,7 +143,7 @@ dotnet test
 .\tests\scripts\Invoke-BlackBoxTests.ps1
 ```
 
-**Mutasyon testi.** Yaklaşık on dakika sürer. Önce bozulmamış kodla testlerin yeşil olduğunu doğrular, sonra beş mutasyonu sırayla dener ve her dosyayı bayt bayt geri yükler. Derleme çıktısı `artifacts/mutation` klasörüne gider, normal `bin` ve `obj` klasörlerine dokunulmaz. Bozduğu dosyalarda kaydedilmemiş değişiklik varsa çalışmaz. API `dotnet run` ya da `dotnet watch` ile çalışırken başlatılmamalıdır, yoksa API bozulmuş kodla derlenebilir.
+**Mutasyon testi.** Birkaç dakika sürer. Önce bozulmamış kodla testlerin yeşil olduğunu doğrular, sonra altı mutasyonu sırayla dener ve her dosyayı bayt bayt geri yükler. Derleme çıktısı `artifacts/mutation` klasörüne gider, normal `bin` ve `obj` klasörlerine dokunulmaz. Bozduğu dosyalarda kaydedilmemiş değişiklik varsa çalışmaz. API `dotnet run` ya da `dotnet watch` ile çalışırken başlatılmamalıdır, yoksa API bozulmuş kodla derlenebilir.
 
 ```powershell
 .\tests\scripts\Invoke-MutationTests.ps1
