@@ -341,6 +341,13 @@ html[data-at-top]:has(.intro) .appbar.mud-appbar {
     color: var(--ink-2);
 }
 
+/* A theme switch (js/theme.js) is a view transition: no cross-fade, the new picture is revealed by a growing circle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
 .brand {
     display: inline-flex;
     align-items: center;
@@ -449,6 +456,10 @@ html[data-at-top]:has(.intro) .appbar.mud-appbar {
     font-size: 1rem;
 }
 
+.mud-button-icon-end {
+    transition: transform 200ms var(--ease-out);
+}
+
 .mud-simple-table {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -468,15 +479,103 @@ html[data-at-top]:has(.intro) .appbar.mud-appbar {
 
 /* ------------------------------------------------------------------ Page entrance */
 
-/* A passenger page's blocks fade in once when it opens (or when loaded content replaces a placeholder). */
-.page-shell:not(.page-shell--panel) > * {
-    animation: page-in 200ms var(--ease-out) backwards;
+/* A passenger page's blocks rise into place once when it opens (or when loaded content replaces a placeholder), one
+   shortly after another. Sign-in, sign-up and the home film bring in their own parts. */
+.page-shell:not(.page-shell--panel) > :not(.auth):not(.intro) {
+    animation: page-in 380ms var(--ease-out) backwards;
+}
+
+.page-shell:not(.page-shell--panel) > :nth-child(2) {
+    animation-delay: 60ms;
+}
+
+.page-shell:not(.page-shell--panel) > :nth-child(3) {
+    animation-delay: 120ms;
+}
+
+.page-shell:not(.page-shell--panel) > :nth-child(n + 4) {
+    animation-delay: 180ms;
 }
 
 @keyframes page-in {
     from {
         opacity: 0;
-        transform: translateY(4px);
+        transform: translateY(10px);
+    }
+}
+
+/* Lists of cards (trips, tickets, a route's companies) come in one card after another, the first eight 45 ms apart;
+   a card added later (@key keeps the others) arrives on its own. */
+.trip-list > .trip-card,
+.ticket-list > .ticket-mini,
+.offer-list > li {
+    animation: page-in 420ms var(--ease-out) backwards;
+}
+
+    .trip-list > :nth-child(2), .ticket-list > :nth-child(2), .offer-list > :nth-child(2) { animation-delay: 45ms; }
+    .trip-list > :nth-child(3), .ticket-list > :nth-child(3), .offer-list > :nth-child(3) { animation-delay: 90ms; }
+    .trip-list > :nth-child(4), .ticket-list > :nth-child(4), .offer-list > :nth-child(4) { animation-delay: 135ms; }
+    .trip-list > :nth-child(5), .ticket-list > :nth-child(5), .offer-list > :nth-child(5) { animation-delay: 180ms; }
+    .trip-list > :nth-child(6), .ticket-list > :nth-child(6), .offer-list > :nth-child(6) { animation-delay: 225ms; }
+    .trip-list > :nth-child(7), .ticket-list > :nth-child(7), .offer-list > :nth-child(7) { animation-delay: 270ms; }
+    .trip-list > :nth-child(n + 8), .ticket-list > :nth-child(n + 8), .offer-list > :nth-child(n + 8) { animation-delay: 315ms; }
+
+/* Scroll-linked motion on the home page, where the browser supports it (elsewhere everything is simply in place):
+   the hero's words drift up and fade as the page scrolls past the film, which slowly comes closer; the sections below
+   rise in as they enter the window. The timeline is the scroll position, so nothing runs on its own and scrolling
+   back plays it backwards. */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .intro__copy {
+            animation: intro-out linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0 80vh;
+        }
+
+        .intro .scene {
+            animation: intro-film-closer linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0 100vh;
+        }
+
+        /* Every range ends by the time the element is fully in the window ("entry 100%"), which the last section
+           reaches even at the very bottom of the page, so nothing is left half faded. */
+        .search-section__title,
+        .search-section__lead,
+        .steps .section-title,
+        .step {
+            animation: rise-in linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 80%;
+        }
+
+        .step:nth-child(2) {
+            animation-range: entry 10% entry 90%;
+        }
+
+        .step:nth-child(3) {
+            animation-range: entry 20% entry 100%;
+        }
+    }
+}
+
+@keyframes intro-out {
+    to {
+        opacity: 0;
+        transform: translateY(-56px);
+    }
+}
+
+@keyframes intro-film-closer {
+    to {
+        transform: scale(1.08);
+    }
+}
+
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(32px);
     }
 }
 
@@ -2162,7 +2261,7 @@ html[data-theme="dark"] .scene__grade--night {
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--shadow-sm);
-    transition: box-shadow 150ms ease, border-color 150ms ease;
+    transition: transform 200ms var(--ease-out), box-shadow 150ms ease, border-color 150ms ease;
 }
 
 .trip-card__company { grid-area: company; }
@@ -3518,6 +3617,23 @@ html[data-theme="dark"] .pw-check__icon {
         box-shadow: var(--shadow-md);
     }
 
+    /* A card that leads somewhere lifts a little under the pointer; pressing it settles it again. */
+    .route-card:hover:not(:active),
+    .offer-row:hover:not(:active),
+    .ticket-mini:hover:not(:active),
+    .trip-card:not(.trip-card--full):hover {
+        transform: translateY(-2px);
+    }
+
+    /* A button's arrow leans the way it leads. */
+    .mud-button-root:hover .mud-button-icon-end {
+        transform: translateX(3px);
+    }
+
+    .intro__cta:hover .mud-button-icon-end {
+        transform: translateY(2px);
+    }
+
     .seat-grid .seat:not(:disabled):not(.seat--selected):hover {
         border-color: var(--seat-pick);
         background: var(--ok-soft);
@@ -4000,6 +4116,15 @@ html[data-theme="dark"] .pw-check__icon {
     @keyframes auth-line-in { from { opacity: 0; } }
     @keyframes auth-frame-in { from { opacity: 0; } }
     @keyframes auth-shake { from { opacity: 0; } }
+    @keyframes total-tick { from { opacity: 0.3; } }
+
+    .route-card:hover,
+    .offer-row:hover,
+    .ticket-mini:hover,
+    .trip-card:hover,
+    .mud-button-root:hover .mud-button-icon-end {
+        transform: none !important;
+    }
 
     .pw-check__icon .mud-icon-root,
     .auth-switch.mud-link::after {

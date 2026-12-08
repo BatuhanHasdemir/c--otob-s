@@ -163,6 +163,8 @@
     };
 
     private ThemeMode _mode;
+    private bool _switchingTheme; // between the click and the new theme on screen; further clicks wait
+    private bool _themeSwitched; // the new theme is set; the next render shows it
 
     private string ShellClass
     {
@@ -176,10 +178,36 @@
 
     protected override void OnInitialized() => _mode = Themes.Load();
 
-    private void ToggleTheme()
+    // The page first keeps a picture of the current theme (js/theme.js); the new theme is then rendered under it and,
+    // once it is on screen (OnAfterRender), spreads from the switch.
+    private async Task ToggleTheme()
     {
-        _mode = ThemeModes.Other(_mode);
-        Themes.Save(_mode);
+        if (_switchingTheme)
+        {
+            return;
+        }
+
+        _switchingTheme = true;
+        try
+        {
+            await Themes.BeginSwitchAsync();
+        }
+        finally
+        {
+            _mode = ThemeModes.Other(_mode);
+            Themes.Save(_mode);
+            _themeSwitched = true;
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_themeSwitched)
+        {
+            _themeSwitched = false;
+            _switchingTheme = false;
+            Themes.EndSwitch();
+        }
     }
 
     private async Task LogoutAsync()

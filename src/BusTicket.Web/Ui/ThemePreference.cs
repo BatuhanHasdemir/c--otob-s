@@ -36,6 +36,15 @@ public interface IThemeStore
 
     /// <summary>Remembers <paramref name="mode"/> and applies it to the page's own styles (html[data-theme]).</summary>
     void Save(ThemeMode mode);
+
+    /// <summary>
+    /// Starts the animated switch: completes once the page holds a picture of the current theme, so the new one can
+    /// be rendered under it. Completes at once where there is no animation.
+    /// </summary>
+    Task BeginSwitchAsync();
+
+    /// <summary>The new theme is rendered: the switch's animation may play.</summary>
+    void EndSwitch();
 }
 
 /// <summary>
@@ -68,6 +77,30 @@ public sealed class BrowserThemeStore(IJSRuntime js) : IThemeStore
         catch (JSException)
         {
             // Not remembered; MudBlazor's palette still follows the switch for this visit.
+        }
+    }
+
+    public async Task BeginSwitchAsync()
+    {
+        try
+        {
+            await js.InvokeVoidAsync("busTicketTheme.beginSwitch");
+        }
+        catch (JSException)
+        {
+            // No animation: the theme still switches.
+        }
+    }
+
+    public void EndSwitch()
+    {
+        try
+        {
+            Runtime.InvokeVoid("busTicketTheme.endSwitch");
+        }
+        catch (JSException)
+        {
+            // The page lets the switch play on its own after a moment.
         }
     }
 }
