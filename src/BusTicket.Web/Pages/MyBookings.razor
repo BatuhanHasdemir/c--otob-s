@@ -4,9 +4,9 @@
 
 <PageTitle>Biletlerim - BusTicket</PageTitle>
 
-<header class="mb-6">
-    <span class="eyebrow"><MudIcon Icon="@Icons.Material.Filled.ConfirmationNumber" Style="font-size:1rem" />Yolculuklarınız</span>
-    <h1 class="route-title">Biletlerim</h1>
+<header class="page-head">
+    <h1>Biletlerim</h1>
+    <p>Onaylanan rezervasyonlarınız kalkış saatine göre sıralıdır. Ayrıntı, PDF ve iptal için bir bilete tıklayın.</p>
 </header>
 
 @if (_loading)
@@ -28,18 +28,15 @@ else if (_confirmed.Count == 0 && _unfinished.Count == 0)
     <div class="empty-state">
         <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Large" /></span>
         <p>Henüz biletiniz yok.</p>
-        <MudButton Href="" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search">Sefer ara</MudButton>
+        <MudButton Href="" Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Search">Sefer ara</MudButton>
     </div>
 }
 else
 {
     <div class="ticket-list">
-        @for (var index = 0; index < _confirmed.Count; index++)
+        @foreach (var booking in _confirmed)
         {
-            var booking = _confirmed[index];
-            <a @key="booking.BookingId" href="@($"biletlerim/{booking.Pnr}")" class="ticket-mini" style="@($"--i:{index}")"
-               data-spotlight>
-                <span class="spot" aria-hidden="true"></span>
+            <a @key="booking.BookingId" href="@($"biletlerim/{booking.Pnr}")" class="ticket-mini">
                 <div class="ticket-mini__main">
                     <div class="ticket-mini__head">
                         <CompanyTag Name="@booking.Trip.CompanyName" Sub="@Display.Day(booking.Trip.DepartureUtc)" />

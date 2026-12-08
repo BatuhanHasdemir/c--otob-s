@@ -5,21 +5,18 @@
 
 <PageTitle>Seferler - BusTicket</PageTitle>
 
-<header>
-    <span class="eyebrow"><MudIcon Icon="@Icons.Material.Filled.Route" Style="font-size:1rem" />Seferler</span>
+<header class="page-head">
     @if (_originName is not null && _destinationName is not null)
     {
-        <h1 class="route-title">
-            @_originName<span class="route-title__arrow" aria-hidden="true"></span><span class="visually-hidden"> - </span>@_destinationName
+        <h1>
+            @_originName<MudIcon Icon="@Icons.Material.Filled.ArrowForward" Class="page-head__arrow" aria-hidden="true" /><span class="visually-hidden"> - </span>@_destinationName
             <span class="visually-hidden"> seferleri</span>
         </h1>
-        <div class="route-hero__meta">
-            <span><MudIcon Icon="@Icons.Material.Filled.Event" Style="font-size:1.1rem" />@Display.Day(Date!.Value)</span>
-        </div>
+        <p><MudIcon Icon="@Icons.Material.Outlined.Event" Style="font-size:1.05rem" />@Display.Day(Date!.Value)</p>
     }
     else
     {
-        <h1 class="route-title">Seferler</h1>
+        <h1>Seferler</h1>
     }
 </header>
 
@@ -58,12 +55,10 @@
     {
         <p class="results__count"><b>@_result.TotalCount</b> sefer bulundu</p>
         <div class="trip-list">
-            @for (var index = 0; index < _result.Items.Count; index++)
+            @foreach (var trip in _result.Items)
             {
-                var trip = _result.Items[index];
                 var full = trip.AvailableSeatCount == 0;
-                <article @key="trip.TripId" class="@(full ? "trip-card trip-card--full" : "trip-card")" style="@($"--i:{index}")" data-spotlight>
-                    <span class="spot" aria-hidden="true"></span>
+                <article @key="trip.TripId" class="@(full ? "trip-card trip-card--full" : "trip-card")">
                     <div class="trip-card__company">
                         <CompanyTag Name="@trip.CompanyName" Sub="@($"{trip.OriginCityName} → {trip.DestinationCityName}")" />
                     </div>
@@ -72,12 +67,12 @@
                                    Origin="@trip.OriginCityName" Destination="@trip.DestinationCityName" />
                     </div>
                     <div class="@MeterClass(trip)">
-                        <span class="meter__label"><b>@trip.AvailableSeatCount</b> / @trip.TotalSeatCount boş koltuk</span>
+                        <span class="meter__label">@Display.SeatsLeft(trip.AvailableSeatCount, trip.TotalSeatCount)</span>
                         <span class="meter__bar" aria-hidden="true"><span class="meter__fill" style="@FillStyle(trip)"></span></span>
                     </div>
                     <div class="trip-card__buy">
                         <span class="price">@Display.Money(trip.Price)</span>
-                        <MudButton Href="@($"sefer/{trip.TripId}")" Variant="Variant.Filled" Color="Color.Primary" Disabled="full"
+                        <MudButton Href="@($"sefer/{trip.TripId}")" Variant="Variant.Filled" Color="Color.Secondary" Disabled="full"
                                    EndIcon="@(full ? null : Icons.Material.Filled.ArrowForward)">
                             @(full ? "Dolu" : "Koltuk seç")
                         </MudButton>
@@ -143,10 +138,10 @@
         }
     }
 
-    /// <summary>Few seats left (a quarter or less) turns the bar amber.</summary>
+    /// <summary>Few seats left turns the bar and its text orange.</summary>
     private static string MeterClass(TripSummaryDto trip) =>
         trip.AvailableSeatCount == 0 ? "trip-card__meter meter meter--full"
-        : trip.AvailableSeatCount * 4 <= trip.TotalSeatCount ? "trip-card__meter meter meter--low"
+        : Display.FewSeatsLeft(trip.AvailableSeatCount, trip.TotalSeatCount) ? "trip-card__meter meter meter--low"
         : "trip-card__meter meter";
 
     /// <summary>Share of free seats for the bar, as an invariant number (the UI culture writes a decimal comma).</summary>

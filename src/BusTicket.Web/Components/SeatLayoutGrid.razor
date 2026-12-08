@@ -2,10 +2,7 @@
    clicks pair neighbouring seats. The state and its rules live in SeatLayoutEditor (unit tested). *@
 
 <div class="bus" role="group" aria-label="Koltuk düzeni">
-    <div class="bus__front">
-        <MudIcon Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" />
-        <span>Ön</span>
-    </div>
+    <BusFront />
     <div class="seat-grid" style="@($"grid-template-columns:repeat({Editor.Columns}, var(--seat-size))")">
         @for (var r = 1; r <= Editor.Rows; r++)
         {

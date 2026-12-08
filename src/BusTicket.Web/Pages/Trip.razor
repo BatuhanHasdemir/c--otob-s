@@ -118,14 +118,13 @@ else if (_selection is { } selection)
 
                         <div class="checkout-total">
                             <MudText Typo="Typo.subtitle1">Toplam (@selection.Passengers.Count bilet)</MudText>
-                            @* A new key replaces the element, so its short slide-up plays whenever the total changes. *@
-                            <span class="total" @key="selection.Total">@Display.Money(selection.Total)</span>
+                            <span class="total">@Display.Money(selection.Total)</span>
                         </div>
                         @if (_purchaseError is not null)
                         {
                             <MudAlert Severity="Severity.Error" Class="mb-3">@_purchaseError</MudAlert>
                         }
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="cta"
+                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" FullWidth="true" Size="Size.Large" Class="cta"
                                    Disabled="@(_buying || selection.Passengers.Count == 0)" OnClick="BuyAsync">
                             @if (_buying)
                             {

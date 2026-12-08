@@ -2,8 +2,7 @@
 @inject NavigationManager Navigation
 @inject TimeProvider Time
 
-<div class="search-card" data-spotlight>
-    <span class="spot" aria-hidden="true"></span>
+<div class="search-card">
     @if (_loadError is not null)
     {
         <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
@@ -31,7 +30,7 @@
                            Variant="Variant.Outlined" Culture="Display.Turkish" FirstDayOfWeek="DayOfWeek.Monday" />
         </MudItem>
         <MudItem xs="12" md="2">
-            <MudButton OnClick="Search" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+            <MudButton OnClick="Search" Variant="Variant.Filled" Color="Color.Secondary" FullWidth="true" Size="Size.Large"
                        StartIcon="@Icons.Material.Filled.Search" Class="cta">
                 Sefer ara
             </MudButton>

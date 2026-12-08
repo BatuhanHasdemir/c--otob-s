@@ -1,16 +1,12 @@
 @* The bus seen from above, front at the top. Rows and columns come from the bus type; empty columns are the aisle. *@
 
 <div class="bus" role="group" aria-label="Koltuk haritası">
-    <div class="bus__front">
-        <MudIcon Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" />
-        <span>Ön</span>
-    </div>
+    <BusFront />
     <div class="seat-grid" style="@GridStyle">
         @foreach (var seat in Selection.Map.Seats)
         {
             var view = Selection.Describe(seat);
-            @* --r staggers the seats' entrance row by row, front to back. *@
-            <button type="button" class="seat @view.CssClass" style="@($"grid-row:{seat.Row};grid-column:{seat.Column};--r:{seat.Row}")"
+            <button type="button" class="seat @view.CssClass" style="@($"grid-row:{seat.Row};grid-column:{seat.Column}")"
                     disabled="@(!view.IsClickable)" title="@view.Label" aria-label="@view.Label"
                     aria-pressed="@(view.IsSelected ? "true" : "false")"
                     @onclick="() => OnSeatClick.InvokeAsync(seat.SeatNumber)">

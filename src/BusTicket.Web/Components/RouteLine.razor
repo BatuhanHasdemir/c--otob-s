@@ -1,4 +1,4 @@
-@* Departure and arrival times with their cities, joined by a dashed road; a bus drives in along it. *@
+@* Departure and arrival times with their cities, joined by a line that carries the trip's duration. *@
 
 <div class="@(Large ? "route route--lg" : "route")">
     <div class="route__end">
@@ -7,9 +7,6 @@
     </div>
     <div class="route__track">
         <span class="route__line" aria-hidden="true"></span>
-        <span class="route__mover" aria-hidden="true">
-            <span class="route__bus"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Style="font-size:1rem" /></span>
-        </span>
         <span class="route__duration">@Display.Duration(DepartureUtc, ArrivalUtc)</span>
     </div>
     <div class="route__end route__end--to">

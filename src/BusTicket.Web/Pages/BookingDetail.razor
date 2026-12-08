@@ -25,104 +25,98 @@ else if (_booking is { } booking)
 {
     var now = Time.GetUtcNow().UtcDateTime;
     var tickets = booking.Tickets.OrderBy(t => t.SeatNumber).ToList();
-    <div class="stage">
-        @if (IsNew)
-        {
-            <Confetti />
-            <div class="success-banner" role="status">
-                <span class="success-banner__icon"><MudIcon Icon="@Icons.Material.Filled.Check" /></span>
-                Ödemeniz alındı, biletiniz oluşturuldu. İyi yolculuklar!
+    if (IsNew)
+    {
+        <div class="success-banner" role="status">
+            <span class="success-banner__icon"><MudIcon Icon="@Icons.Material.Filled.Check" /></span>
+            <div>
+                <b>Ödemeniz alındı, biletiniz oluşturuldu.</b>
+                <span>PNR kodunuz ve biletleriniz aşağıda. İyi yolculuklar!</span>
             </div>
-        }
+        </div>
+    }
 
-        @if (booking.Trip.Status == TripStatusDto.Cancelled)
-        {
-            <MudAlert Severity="Severity.Warning" Class="mb-4">
-                Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir; iade durumunu aşağıda görebilirsiniz.
-            </MudAlert>
-        }
+    if (booking.Trip.Status == TripStatusDto.Cancelled)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">
+            Bu sefer firma tarafından iptal edildi. Biletlerinizin ücretinin tamamı iade edilir; iade durumunu aşağıda görebilirsiniz.
+        </MudAlert>
+    }
 
-        <div class="ticket-wrap">
-            @* The ticket leans towards the cursor (js/fx.js); right after a purchase it prints out and gets stamped. *@
-            <article class="@(IsNew ? "ticket ticket--new" : "ticket")" data-tilt>
-                <div class="ticket__main">
-                    <div class="ticket__head">
-                        <CompanyTag Name="@booking.Trip.CompanyName" Sub="@Display.Day(booking.Trip.DepartureUtc)" />
-                        <span class="@StatusClass(booking)">@Display.BookingStatus(booking.Status)</span>
-                    </div>
-                    <RouteLine DepartureUtc="booking.Trip.DepartureUtc" ArrivalUtc="booking.Trip.ArrivalUtc"
-                               Origin="@booking.Trip.OriginCityName" Destination="@booking.Trip.DestinationCityName" Large="true" />
-                    <dl class="ticket__facts">
-                        <div><dt>Kalkış</dt><dd>@Display.DateAndTime(booking.Trip.DepartureUtc)</dd></div>
-                        <div><dt>Varış (tahmini)</dt><dd>@Display.DateAndTime(booking.Trip.ArrivalUtc)</dd></div>
-                        <div><dt>Koltuk</dt><dd>@string.Join(", ", tickets.Select(t => t.SeatNumber))</dd></div>
-                        <div><dt>Toplam</dt><dd>@Display.Money(booking.TotalAmount)</dd></div>
-                    </dl>
+    @* An e-ticket: trip details on the left, the PNR on a stub behind a perforation on the right. *@
+    <div class="ticket-wrap">
+        <article class="ticket">
+            <div class="ticket__main">
+                <div class="ticket__head">
+                    <CompanyTag Name="@booking.Trip.CompanyName" Sub="@Display.Day(booking.Trip.DepartureUtc)" />
+                    <span class="@StatusClass(booking)">@Display.BookingStatus(booking.Status)</span>
                 </div>
-                <div class="ticket__stub">
-                    <h1 class="ticket__pnr"><span class="ticket__pnr-label">PNR</span> <span class="pnr">@booking.Pnr</span></h1>
-                    <span class="ticket__note">@tickets.Count yolcu</span>
-                    <span class="ticket__note">
-                        Satın alma: @(booking.ConfirmedAtUtc is { } confirmed ? Display.DateAndTime(confirmed) : "-")
-                    </span>
-                    @if (IsNew)
+                <RouteLine DepartureUtc="booking.Trip.DepartureUtc" ArrivalUtc="booking.Trip.ArrivalUtc"
+                           Origin="@booking.Trip.OriginCityName" Destination="@booking.Trip.DestinationCityName" Large="true" />
+                <dl class="ticket__facts">
+                    <div><dt>Kalkış</dt><dd>@Display.DateAndTime(booking.Trip.DepartureUtc)</dd></div>
+                    <div><dt>Varış (tahmini)</dt><dd>@Display.DateAndTime(booking.Trip.ArrivalUtc)</dd></div>
+                    <div><dt>Koltuk</dt><dd>@string.Join(", ", tickets.Select(t => t.SeatNumber))</dd></div>
+                    <div><dt>Toplam</dt><dd>@Display.Money(booking.TotalAmount)</dd></div>
+                </dl>
+            </div>
+            <div class="ticket__stub">
+                <h1 class="ticket__pnr"><span class="ticket__pnr-label">PNR</span> <span class="pnr">@booking.Pnr</span></h1>
+                <span class="ticket__note">@tickets.Count yolcu</span>
+                <span class="ticket__note">
+                    Satın alma: @(booking.ConfirmedAtUtc is { } confirmed ? Display.DateAndTime(confirmed) : "-")
+                </span>
+            </div>
+        </article>
+    </div>
+
+    <h2 class="section-title">Yolcular</h2>
+    <div class="passes">
+        @foreach (var ticket in tickets)
+        {
+            <article @key="ticket.TicketId" class="@(ticket.Status == TicketStatusDto.Active ? "pass" : "pass pass--void")">
+                <span class="pass__seat"><small>Koltuk</small><b>@ticket.SeatNumber</b></span>
+                <div>
+                    <span class="pass__name">@ticket.PassengerName</span>
+                    <span class="pass__info">@Display.Gender(ticket.PassengerGender) · @Display.Money(ticket.Price)</span>
+                    <span class="@TicketStatusClass(ticket)">@Display.TicketStatus(ticket.Status)</span>
+                    @if (ticket.Refund is not null || ticket.Status != TicketStatusDto.Active)
                     {
-                        <span class="stamp" aria-hidden="true">ONAYLANDI</span>
+                        <span class="pass__refund">İade: @TicketActions.RefundText(ticket)</span>
                     }
+                    <div class="pass__actions">
+                        @if (TicketActions.CanDownload(ticket))
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="@Busy"
+                                       aria-label="@($"Koltuk {ticket.SeatNumber} biletini PDF olarak indir")"
+                                       OnClick="() => DownloadAsync(ticket)">PDF</MudButton>
+                        }
+                        @if (TicketActions.CanCancel(booking.Trip, ticket, now))
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                                       StartIcon="@Icons.Material.Filled.Cancel" Disabled="@Busy"
+                                       aria-label="@($"Koltuk {ticket.SeatNumber} biletini iptal et")"
+                                       OnClick="() => CancelAsync(ticket)">İptal et</MudButton>
+                        }
+                        @if (_busyTicketId == ticket.TicketId)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ml-2" />
+                        }
+                    </div>
                 </div>
             </article>
-        </div>
+        }
+    </div>
 
-        <h2 class="visually-hidden">Biletler</h2>
-        <div class="passes">
-            @for (var index = 0; index < tickets.Count; index++)
-            {
-                var ticket = tickets[index];
-                <article @key="ticket.TicketId" class="@(ticket.Status == TicketStatusDto.Active ? "pass" : "pass pass--void")"
-                         style="@($"--i:{index}")">
-                    <span class="pass__seat"><small>Koltuk</small><b>@ticket.SeatNumber</b></span>
-                    <div>
-                        <span class="pass__name">@ticket.PassengerName</span>
-                        <span class="pass__info">@Display.Gender(ticket.PassengerGender) · @Display.Money(ticket.Price)</span>
-                        <span class="@TicketStatusClass(ticket)">@Display.TicketStatus(ticket.Status)</span>
-                        @if (ticket.Refund is not null || ticket.Status != TicketStatusDto.Active)
-                        {
-                            <span class="pass__refund">İade: @TicketActions.RefundText(ticket)</span>
-                        }
-                        <div class="pass__actions">
-                            @if (TicketActions.CanDownload(ticket))
-                            {
-                                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
-                                           StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="@Busy"
-                                           aria-label="@($"Koltuk {ticket.SeatNumber} biletini PDF olarak indir")"
-                                           OnClick="() => DownloadAsync(ticket)">PDF</MudButton>
-                            }
-                            @if (TicketActions.CanCancel(booking.Trip, ticket, now))
-                            {
-                                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
-                                           StartIcon="@Icons.Material.Filled.Cancel" Disabled="@Busy"
-                                           aria-label="@($"Koltuk {ticket.SeatNumber} biletini iptal et")"
-                                           OnClick="() => CancelAsync(ticket)">İptal et</MudButton>
-                            }
-                            @if (_busyTicketId == ticket.TicketId)
-                            {
-                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ml-2" />
-                            }
-                        </div>
-                    </div>
-                </article>
-            }
-        </div>
-
-        <div class="booking-footer">
-            @if (tickets.Any(t => TicketActions.CanCancel(booking.Trip, t, now)))
-            {
-                <MudText Typo="Typo.body2">
-                    Biletinizi kalkıştan önce iptal edebilirsiniz. İade tutarı kalkışa kalan süreye göre belirlenir ve iptal onayından önce gösterilir.
-                </MudText>
-            }
-            <MudButton Href="biletlerim" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack">Biletlerim</MudButton>
-        </div>
+    <div class="booking-footer">
+        @if (tickets.Any(t => TicketActions.CanCancel(booking.Trip, t, now)))
+        {
+            <MudText Typo="Typo.body2">
+                Biletinizi kalkıştan önce iptal edebilirsiniz. İade tutarı kalkışa kalan süreye göre belirlenir ve iptal onayından önce gösterilir.
+            </MudText>
+        }
+        <MudButton Href="biletlerim" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack">Biletlerim</MudButton>
     </div>
 }
 

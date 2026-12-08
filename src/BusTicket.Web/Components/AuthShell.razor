@@ -1,23 +1,12 @@
-@* Frame of the sign-in, sign-up and password pages: a decorative scene of floating tickets beside the form card.
-   On narrow screens only the form is shown. *@
+@* Frame of the sign-in, sign-up and password pages: the form card, and beside it a short list of what an account
+   gives. On narrow screens, and when ShowBenefits is off, only the form is shown. *@
 
-<div class="auth stage">
-    <aside class="auth__art" aria-hidden="true">
-        <div class="float-ticket float-ticket--1"><i></i><b>ANK → İST</b><span><span>08:30</span><span>Koltuk 7</span></span></div>
-        <div class="float-ticket float-ticket--2"><i></i><b>İZM → ANK</b><span><span>10:00</span><span>Koltuk 12</span></span></div>
-        <div class="float-ticket float-ticket--3"><i></i><b>ANK → TRB</b><span><span>21:00</span><span>Koltuk 1</span></span></div>
-        <p class="auth__tagline">@Tagline</p>
-    </aside>
+<div class="@(ShowBenefits ? "auth" : "auth auth--single")">
     <section class="auth__panel">
-        <span class="eyebrow"><span class="pulse-dot"></span>@Eyebrow</span>
-        <h1 class="display display--sm">@Title</h1>
+        <h1 class="auth__title">@Title</h1>
         @if (Lead is not null)
         {
             <p class="auth__lead">@Lead</p>
-        }
-        else
-        {
-            <div class="mb-6"></div>
         }
         <div class="auth__card">
             @ChildContent
@@ -27,16 +16,37 @@
             <div class="auth__footer">@Footer</div>
         }
     </section>
+    @if (ShowBenefits)
+    {
+        <aside class="auth__aside">
+            <h2>@Tagline</h2>
+            <ul>
+                <li>
+                    <span class="auth__aside-icon"><MudIcon Icon="@Icons.Material.Outlined.EventSeat" /></span>
+                    <span><b>Koltuk haritası</b>Otobüsün planından yerinizi görerek seçin.</span>
+                </li>
+                <li>
+                    <span class="auth__aside-icon"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></span>
+                    <span><b>Anında PNR</b>Ödeme onaylanınca biletiniz hemen oluşur.</span>
+                </li>
+                <li>
+                    <span class="auth__aside-icon"><MudIcon Icon="@Icons.Material.Outlined.PictureAsPdf" /></span>
+                    <span><b>PDF bilet ve iptal</b>Biletinizi indirin; planınız değişirse kalkıştan önce iptal edin.</span>
+                </li>
+            </ul>
+        </aside>
+    }
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
-    [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
-
     [Parameter] public string? Lead { get; set; }
 
+    /// <summary>Heading of the list beside the form.</summary>
     [Parameter] public string Tagline { get; set; } = "Koltuğunuz sizi bekliyor.";
+
+    [Parameter] public bool ShowBenefits { get; set; } = true;
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

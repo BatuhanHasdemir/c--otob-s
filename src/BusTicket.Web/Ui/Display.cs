@@ -50,6 +50,15 @@ public static class Display
     public static int DaysLater(DateTime departureUtc, DateTime arrivalUtc) =>
         DateOnly.FromDateTime(ToTurkeyTime(arrivalUtc)).DayNumber - DateOnly.FromDateTime(ToTurkeyTime(departureUtc)).DayNumber;
 
+    /// <summary>A quarter of the seats or fewer counts as "few left" (the results list marks it in orange).</summary>
+    public static bool FewSeatsLeft(int available, int total) => available > 0 && available * 4 <= total;
+
+    /// <example>"12 boş koltuk", "Son 3 koltuk", "Boş koltuk yok"</example>
+    public static string SeatsLeft(int available, int total) =>
+        available <= 0 ? "Boş koltuk yok"
+        : FewSeatsLeft(available, total) ? string.Create(Turkish, $"Son {available} koltuk")
+        : string.Create(Turkish, $"{available} boş koltuk");
+
     /// <summary>
     /// Search key that ignores case and Turkish letters, so "istanbul", "ISTANBUL" and "İstanbul" match, and so
     /// do "canakkale" and "Çanakkale" (typed on a keyboard without Turkish letters).
