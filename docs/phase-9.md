@@ -375,26 +375,31 @@ Toplam: **723 test** (1. tur: 706), hepsi yeşil. Derleme uyarısız.
 **Testler:** C# kodu değişmedi, bütün testler yeşil kaldı. Değişiklik CSS, bir betik ve bir video dosyasıdır, tarayıcıda denendi.
 
 
-## 5. tur: daha da yavaş gece videosu
+## 5. tur: sakin, yeni gece videosu
 
-İstek: "gece görünümünde herodaki video çok hızlı yavaşlasın veya farklı bir video".
+İstekler: önce "gece görünümünde herodaki video çok hızlı yavaşlasın veya farklı bir video", sonra "hala hızlı farklı bir video bul sakin olsun".
 
 **Ne yapıldı**
 
-- **Gece videosu artık kaynağın 5 katı yavaş** (4. turdaki 2,5 katın iki katı), `wwwroot/media/hero-night.mp4`.
-  - Aynı Pexels kaynağı, aynı ffmpeg süzgeç zinciri. Yalnızca katsayı değişti: `setpts=5*PTS`, döngü geçişi 5 saniye.
-  - Süre 22,5 saniyeden 45 saniyeye çıktı. Dosya crf 30 ile 3,9 MB (önce 2,56 MB). Yalnızca gece teması açıkken indirilir.
-  - Durağan kare, sabah videosu ve kod değişmedi.
+- **İlk deneme: aynı klip 5 kat yavaş.** Time-lapse 2,5 kat yerine 5 kat yavaşlatıldı (45 saniye, 3,9 MB). Kullanıcı yine hızlı buldu: hızlandırılmış bir çekimde araçlar ne kadar yavaşlatılsa da ışık izi olarak akıyor.
+- **Yeni klip** (`wwwroot/media/hero-night.mp4`, `hero-night.jpg`): Pexels'ten "Drone Shot of the Highway at Night" (çeken K, Pexels Lisansı).
+  - Gerçek zamanlı bir drone çekimi. Kamera turuncu lambalı bir köprünün üstünden yavaşça yükselir, altındaki otoyolda birkaç araç geçer, arkada şehrin ışıkları görünür.
+  - 1080p/24 fps kaynaktan 1280×720, 24 fps, sessiz, crf 26 ile kodlandı. Hafif kontrast ve doygunluk (`eq=contrast=1.06:saturation=1.08`).
+  - Döngü önceki yöntemle: ilk 1,5 saniye atlanır, son 1,5 saniye başa yumuşak geçişle bağlanır. Süre 13,1 saniye, dosya 1,6 MB (öncekinin yarısından az).
+  - Durağan kare videonun ilk karesinden çıkarıldı. Video yüklenmeden ya da "Hareketi azalt" açıkken aynı görüntü görünür.
+  - Kod değişmedi, yalnızca `HeroScene.razor`'daki açıklama yorumu.
 
 **Kararlar ve nedenleri**
 
-- **Yeni video değil, aynı klip daha yavaş.** Altın ışık izli otoyol gece paletine zaten uyuyor ve renk ayarı ona göre yapıldı. Başka bir klip yeni bir indirme, renk ayarı ve lisans kaydı gerektirirdi. Yavaşlatmak isteğin ilk seçeneğini en az değişiklikle karşılıyor.
-- **Yine oynatma hızı değil, kodlama.** 4. turdaki neden geçerli: `playbackRate` saniyedeki kare sayısını düşürür, ışıklar takılarak ilerler.
+- **Time-lapse yerine gerçek zamanlı çekim.** İstek "sakin". Gerçek hızdaki bir drone çekiminde araçlar tek tek seçilir, kamera ağır ilerler. Yavaşlatma ya da ara kare gerekmez, görüntü harmanlanmış karelerle bulanıklaşmaz.
+- **Bu klip.** Sodyum lambaların turuncusu gece temasının altın rengine, siyah gökyüzü zemine uyar. Daha ağır renk ayarı gerekmedi.
+- **24 fps korundu.** Kaynağın kare hızı. 30'a çevirmek kare tekrarlatır ve hareketi takılarak gösterirdi.
+- **1080p kopya indirildi** (8 MB). 4K kaynak gereksizdi, 720p'ye küçültülecekti. İndirme kullanıcının onayıyla yapıldı, dosya oturumun geçici klasöründe kaldı.
 
-**Tarayıcıda doğrulama:** gece temasında hero `hero-night.mp4`'ü oynatıyor, süre 45 saniye.
+**Tarayıcıda doğrulama:** gece temasında hero `hero-night.mp4`'ü oynatıyor (1280 piksel, 13,1 saniye). Başlık ve düğmeler videonun üstünde okunuyor.
 
 **Varsayımlar**
 
-- **5 kat.** Hâlâ hızlı gelirse farklı, gerçek zamanlı bir gece yolu klibi seçilebilir. Bir time-lapse ne kadar yavaşlatılsa da kare harmanı belirginleşir.
+- **Döngü geçişi.** Kamera hareket ettiği için sondan başa dönüş 1,5 saniyelik bir çapraz geçiştir. Hareketsiz bir kesme görünmez, ama dikkatli bakan yumuşak bir sahne değişimi görür.
 
-**Testler:** C# kodu değişmedi. Değişiklik yalnızca bir video dosyası ve belgelerdir.
+**Testler:** C# kodu değişmedi. Değişiklik bir video, bir durağan kare, bir yorum ve belgelerdir.

@@ -314,7 +314,7 @@ Bu bölüm diğerlerinden bağımsızdır, istediğiniz zaman yapılabilir.
 2. **Sefer ara**'ya basın.
    - Beklenen: Sayfa yumuşakça "Nereye gidiyorsunuz?" bölümüne kayar, adres `/#sefer-ara` olur. **Nasıl çalışır?** üç adımın olduğu bölüme kaydırır.
 3. Üst çubuktaki ay simgesine basın.
-   - Beklenen: Bütün sayfa gece temasına geçer: siyah, koyu mor ve altın. Simge güneşe döner, düğmenin adı "Aydınlık temaya geç" olur. Hero'da sabah videosu solar, yerine altın ışık izleriyle kıvrılan bir otoyolun gece videosu gelir. Başlığın ikinci satırı ve **Sefer ara** altın, **Hesap oluştur** lila olur.
+   - Beklenen: Bütün sayfa gece temasına geçer: siyah, koyu mor ve altın. Simge güneşe döner, düğmenin adı "Aydınlık temaya geç" olur. Hero'da sabah videosu solar, yerine turuncu lambalı bir köprünün altından geçen otoyolun sakin gece videosu gelir. Başlığın ikinci satırı ve **Sefer ara** altın, **Hesap oluştur** lila olur.
    - Geliştirici araçlarının Ağ sekmesinde media/hero-night.mp4 yalnızca bu anda istenir. Sayfa ilk açıldığında yalnızca hero-day.mp4 inmiştir.
 4. Sayfayı yenileyin, sonra adres çubuğuna bir bilet adresi yazıp (`/biletlerim/...`) doğrudan açın.
    - Beklenen: İki durumda da sayfa en baştan karanlık açılır, bir an beyaz görünmez. Tarayıcının localStorage'ında `busticket.theme` = `dark` vardır. Tekrar basınca aydınlığa döner.
