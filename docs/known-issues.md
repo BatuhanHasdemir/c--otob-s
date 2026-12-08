@@ -24,6 +24,7 @@ Bu liste, faz raporlarında not edilen ve proje sonunda hâlâ geçerli olan eks
 - **İşlem kayıtları için saklama süresi yok.** Kayıtlar silinemediği için tablo büyür. Arşivleme kapsam dışı (Faz 7).
 - **Tek sunucu varsayımı.** SQLite ve süpürücü tek bir uygulama örneği için tasarlandı. Birden çok örnekte süpürücü her örnekte çalışır, SQLite da tek yazıcıya izin verir (Faz 4).
 - **Saat dilimi verisi.** "Europe/Istanbul" işletim sisteminin saat dilimi verisinden okunur. Bu veri olmayan bir ortamda, örneğin ICU'suz küçük bir Linux imajında, uygulama açılmaz. Windows'ta ve standart .NET imajlarında sorun yoktur (Faz 3).
+- **Demo verisi büyüktür.** 81 ilin her birinden sefer kalkması için 2.338 sefer yüklenir (Faz 12). API'nin boş veritabanıyla ilk açılışı bu yüzden birkaç saniye uzar. Bu yalnızca Development'ta olur.
 - **Demo verisinin tarihleri sabittir.** Demo verisi yüklendiği güne göre yarından itibaren 14 günü kapsar. İki hafta sonra seferler biter. Yenilemek için veritabanı silinip API yeniden başlatılır (Faz 8).
 
 ## Arayüz
@@ -38,6 +39,7 @@ Bu liste, faz raporlarında not edilen ve proje sonunda hâlâ geçerli olan eks
 - **Harita klavyeyle kullanılmaz.** Ana sayfadaki Türkiye haritasının illeri ve etiketleri odak almaz, harita ekran okuyucudan gizlidir. Aynı seçimler arama kutusunda ve haritanın altındaki listede vardır (Faz 11).
 - **Telefonda haritada fiyat yok.** 700 pikselden dar ekranda haritada yalnızca kalkışın ve seçili varışın etiketi görünür, fiyatlar haritanın altındaki listededir. Etiketlerin genişliği yazının harf sayısından tahmin edilir, tarayıcıda ölçülmez (Faz 11).
 - **Harita her zaman bu haftayı gösterir.** Bugün ve sonraki altı gün. Başka bir haftanın rotaları için arama ve gün şeridi kullanılır. Gün şeridi indirimi göstermez, indirim arama sonuçlarında ve sefer sayfasında görünür (Faz 11).
+- **Kalabalık haritada bazı etiketler noktaya döner.** Etiketler önce indirimli, sonra ucuz rotalara verilir. Demo verisinde İstanbul'dan Yalova, Sakarya ve Ankara'nın yalnızca yayı ve noktası görünür. Hepsi haritanın altındaki listede vardır (Faz 12).
 - **İl listeleri 5 dakikaya kadar eski kalabilir.** Arama kutusu satıştaki rotaları 5 dakika önbellekte tutar. Bu arada eklenen bir rota listelere en geç 5 dakika sonra ya da sayfa yenilenince girer. İptal edilen bir rota o süre boyunca listede kalabilir, araması "sefer yok" der. Sunucu her aramayı kendi kuralıyla yapar (Faz 12).
 - **Takvimdeki noktalar ekran okuyucuya okunmaz.** Seferi olan günlerin noktası yalnızca görseldir, MudBlazor'un gün düğmesine metin eklenemiyor. Aynı günler gün şeridinde sefer sayısı ve fiyatıyla, erişilebilir adlarla listelenir. Takvim yalnızca gösterdiği ayın seferli günlerini bilir, iki şehir seçilmeden işaret koymaz (Faz 12).
 - **MudBlazor'un sayılı metinleri İngilizce.** `Ui/TurkishMudLocalizer` düğme adlarını Türkçeleştirir. Sayı taşıyan birkaç metnin (örneğin sayfalayıcının "Page {0}") İngilizce biçimi bilinmediği için onlar İngilizce kalır (Faz 12).

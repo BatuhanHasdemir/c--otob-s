@@ -30,7 +30,7 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
    dotnet run --project src/BusTicket.Web
    ```
 
-   - Beklenen: API penceresinde `Demo data loaded: 3 companies, 252 trips, 5 accounts, 3 bookings` satırı görünür. API, Development ortamında boş veritabanına demo verisini kendisi yükler. `Seed:Demo:Password is not configured` uyarısı görürseniz parola tanımlı değildir. Parolayı tanımlayıp 2. adımdan tekrar başlayın.
+   - Beklenen: API penceresinde `Demo data loaded: 3 companies, 2338 trips, 5 accounts, 3 bookings` satırı görünür. API, Development ortamında boş veritabanına demo verisini kendisi yükler. `Seed:Demo:Password is not configured` uyarısı görürseniz parola tanımlı değildir. Parolayı tanımlayıp 2. adımdan tekrar başlayın.
 
    Senaryonun kullandığı veri (bütün demo verisi [README](../README.md#demo-verisi) içinde):
 
@@ -50,9 +50,9 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 ## 1. Sefer arama
 
 1. Ana sayfada **Nereden** alanına tıklayın.
-   - Beklenen: Listede yalnızca satışta seferi olan dört kalkış ili vardır: Ankara, İstanbul, İzmir, Trabzon. **Tarih** alanında bugünün tarihi yazar ("8 Aralık 2026 Sal" gibi), yanında **Bugün** seçilidir.
+   - Beklenen: Listede 81 ilin hepsi vardır, çünkü demo verisinde her ilden sefer kalkar (bölgesel hatlar, README). **Tarih** alanında bugünün tarihi yazar ("8 Aralık 2026 Sal" gibi), yanında **Bugün** seçilidir.
 2. `ankara` yazıp Ankara'yı seçin, sonra **Nereye** alanına tıklayın.
-   - Beklenen: Yalnızca Ankara'dan seferi olan iller çıkar: Antalya, İstanbul, İzmir, Samsun, Trabzon.
+   - Beklenen: Yalnızca Ankara'dan seferi olan 20 il çıkar: Adana, Afyonkarahisar, Aksaray, Antalya, Çankırı, Çorum, İstanbul, İzmir, Karabük, Kastamonu, Kayseri, Kırıkkale, Kırşehir, Konya, Nevşehir, Samsun, Sivas, Trabzon, Yozgat, Zonguldak. Ankara'nın kendisi, Van ya da Edirne listede yoktur.
    - Büyük/küçük harf ve Türkçe harf fark etmez: `ISTANBUL`, `istanbul` ve `İstanbul` aynı sonucu verir. Listede olmayan bir il yazılırsa (`van`) "Yazdığınıza uyan, seferi olan bir il yok." yazar.
 3. İstanbul'u seçin.
    - Beklenen: Arama kutusunun altında **Seferi olan günler** şeridi açılır. Yarından başlayarak 14 gün listelenir. Her kartta gün ("Yarın", "Per" …), tarih, "3 sefer" ve en düşük fiyat **₺540** yazar. Seferi olmayan gün listede yoktur.
@@ -73,14 +73,15 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 7. Şeritte başka bir güne tıklayın.
    - Beklenen: Sonuçlar hemen o güne geçer (Sefer ara gerekmez). Adres, başlık ve tarih alanı o günü gösterir.
 8. **Nereden** alanındaki yuvarlak **×** düğmesine basın, sonra **Nereden**'e tıklayın.
-   - Beklenen: Alan boşalır. Liste yalnızca İstanbul'a seferi olan illeri gösterir: Ankara, İzmir. Ekran okuyucu × düğmesini "Temizle" diye okur.
+   - Beklenen: Alan boşalır. Liste yalnızca İstanbul'a seferi olan 13 ili gösterir: Ankara, Bolu, Bursa, Çanakkale, Düzce, Edirne, Eskişehir, İzmir, Kırklareli, Kocaeli, Sakarya, Tekirdağ, Yalova. Ekran okuyucu × düğmesini "Temizle" diye okur.
 9. **Nereden**'i boş bırakıp **Sefer ara**'ya basın.
    - Beklenen: Nereden alanının çerçevesi kırmızı olur, altında "Aramak için kalkış ve varış şehrini seçin." yazar. Sayfa değişmez.
 10. **Nereden** İstanbul, **Nereye** Trabzon seçin ve ⇄ ile yerlerini değiştirin.
     - Beklenen: Trabzon'dan İstanbul'a sefer yoktur (listelerden seçilerek bu rota kurulamaz, yer değiştirme ise bu yönü dener): "Önümüzdeki 30 günde bu güzergâhta satışta sefer yok. Sonraki günlere bakabilir ya da başka bir güzergâh deneyebilirsiniz." Yanında **Sonraki 30 gün** kartı vardır.
     - İsterseniz firma yöneticisiyle (14. bölüm) Trabzon → İstanbul için 40 gün sonrasına bir sefer ekleyip **Sonraki 30 gün**'e tıklayın. O gün şeritte belirir ve klavye odağı ona geçer. İl listeleri yeni rotayı en geç 5 dakika sonra ya da sayfa yenilenince gösterir.
 11. **Nereden** ve **Nereye**'yi temizleyip önce **Nereye**'ye tıklayın.
-    - Beklenen: Liste seferi olan dokuz varış ilini gösterir: Ankara, Antalya, Bursa, Çanakkale, Eskişehir, İstanbul, İzmir, Samsun, Trabzon. Trabzon'u seçince **Nereden** listesi yalnızca Ankara ve İstanbul'u gösterir.
+    - Beklenen: Liste 81 ili gösterir, her ile sefer gider. Trabzon'u seçince **Nereden** listesi yalnızca Trabzon'a seferi olan sekiz ili gösterir: Ankara, Artvin, Bayburt, Erzurum, Giresun, Gümüşhane, İstanbul, Rize.
+
 ## 2. Koltuk haritası (giriş yapmadan)
 
 1. 08:30 seferinde **Koltuk seç**'e tıklayın.
@@ -334,21 +335,23 @@ Bu bölüm diğerlerinden bağımsızdır. Oturum gerekmez. Demo seferleri yarı
 1. Ana sayfada **Sefer ara**'ya basın ya da aşağı kaydırın. Arama kutusunu boşaltın.
    - Beklenen: Arama kutusunun altında eğik, kalın bir Türkiye haritası. 81 ilin sınırları görünür, altında levhanın yan yüzü ve gölgesi vardır. Üstünde "Haritadan kalkış şehrinizi seçin" yazar. Altında "Bu hafta nereye gidebilirsiniz?" açıklaması.
 2. Haritada İstanbul'a tıklayın.
-   - Beklenen: **Nereden** alanında "İstanbul" yazar. Haritada İstanbul'dan sekiz şehre yükselen yaylar çizilir, üzerlerinde kalkıştan varışa akan bir ışık döner. Çanakkale, Samsun ve Antalya'nın yayı, ili ve etiketi pembedir (indirimli), diğerleri lagün mavisidir. Her varışta şehir adı ve en düşük fiyat yazar ("Bursa ₺320", "Eskişehir ₺380" …). Kalabalık batıda bazı etiketler noktanın sağında ya da solunda bayrak gibi durur, hiçbiri birbirinin üstüne binmez.
-   - Haritanın altında "İstanbul'dan bu hafta", tarih aralığı ve "8 rota, 3 indirimli". Kartlar en ucuzdan pahalıya: Bursa ₺320, Eskişehir ₺380, Çanakkale ₺480 (üstü çizili ₺560, "%14 indirim") …
-3. Haritada Ankara'nın etiketine ya da altındaki Ankara kartına tıklayın.
+   - Beklenen: **Nereden** alanında "İstanbul" yazar. Haritada İstanbul'dan 16 şehre yükselen yaylar çizilir, üzerlerinde kalkıştan varışa akan bir ışık döner. Kocaeli, Edirne, Çanakkale, Samsun ve Antalya'nın yayı, ili ve etiketi pembedir (indirimli), diğerleri lagün mavisidir. Varışlarda şehir adı ve en düşük fiyat yazar ("Kocaeli ₺250", "Bursa ₺320" …). Kalabalık batıda bazı etiketler noktanın sağında ya da solunda bayrak gibi durur, hiçbiri birbirinin üstüne binmez. Önce indirimliler, sonra ucuzlar yer alır; yer bulamayanların (Yalova, Sakarya, Ankara) yalnızca yayı ve noktası görünür.
+   - Haritanın altında "İstanbul'dan bu hafta", tarih aralığı ve "16 rota, 5 indirimli". Kartlar en ucuzdan pahalıya: Kocaeli ₺250 (üstü çizili ₺300, "%16 indirim"), Tekirdağ ₺280, Yalova ₺280, Sakarya ₺300, Bursa ₺320 …
+3. Haritada Ankara iline ya da altındaki Ankara kartına tıklayın.
    - Beklenen: **Nereye** alanında "Ankara" yazar. Haritada yalnızca İstanbul → Ankara yayı kalır. Listenin başlığı "İstanbul → Ankara", altında "Bu hafta firmaların fiyatları" olur: Anadolu Ekspres, 6 sefer, en uygun seferin günü ve saati, ₺650,00. Arama kutusunun gün şeridi de açılır.
 4. Arama kutusundaki yer değiştirme düğmesine basın.
    - Beklenen: Harita Ankara → İstanbul'u gösterir, yay pembedir. İki firma: Karadeniz Hatları ₺540,00 ve Anadolu Ekspres ₺590,00 (üstü çizili ₺650, "%9 indirim"). İkinci firmanın fiyatı daha yüksek olsa da indirimli bir seferi olduğu için rota indirimli renktedir.
 5. Anadolu Ekspres satırına tıklayın.
    - Beklenen: O günün arama sonuçları açılır (`/seferler?kalkis=6&varis=34&tarih=…`). 23:00 seferinde üstü çizili ₺650 ve "%9 indirim" vardır. Seferi açınca sefer sayfasında da aynı fiyat görünür.
 6. Ana sayfaya dönüp **Tüm rotalar**'a basın.
-   - Beklenen: Ankara'dan beş rota, en ucuzdan pahalıya: İstanbul (pembe, "indirimli sefer var"), Samsun, İzmir, Antalya, Trabzon.
+   - Beklenen: "20 rota, 4 indirimli". Kartlar en ucuzdan pahalıya: Kırıkkale ₺230, Çankırı ₺300 (pembe, üstü çizili ₺360), Kırşehir ₺350 … İstanbul ₺540 (pembe, "indirimli sefer var") … Trabzon ₺850.
 7. Haritada seferi olmayan bir ile, örneğin Van'a tıklayın.
    - Beklenen: Soluk, kesik bir yay ve "Van · sefer yok" etiketi. Listede bu hafta bu rotada boş koltuklu sefer olmadığı yazar. Van'a tekrar tıklayınca bütün rotalara dönülür.
-8. Gece temasına geçin.
+8. Haritada kalkış iline, Ankara'ya yeniden tıklayın (ya da üzerindeki "Kalkış Ankara" etiketine).
+   - Beklenen: Seçim kalkar: **Nereden** ve **Nereye** boşalır, yaylar silinir, harita yeniden "Haritadan kalkış şehrinizi seçin" der. Fare kalkış ilinin üzerindeyken "Ankara · Seçimi kaldırmak için yeniden tıklayın" ipucu görünür. Varış seçiliyken de kalkışa tıklamak ikisini birden kaldırır.
+9. Gece temasına geçin.
    - Beklenen: Harita koyu mor bir levha olur, yaylar lila, indirimli rotalar altındır.
-9. Tarayıcıyı telefon genişliğine getirin.
+10. Tarayıcıyı telefon genişliğine getirin.
    - Beklenen: Harita küçülür, yalnızca kalkışın ve seçili varışın etiketi görünür, yaylar kalınlaşır. Açıklama haritanın altındadır. Fiyatlar haritanın altındaki listededir. Sayfa yana kaymaz.
-10. Klavyeyle gezinin (Tab).
-    - Beklenen: Odak haritaya girmez, arama kutusundan doğrudan rota kartlarına ya da firma satırlarına geçer. Ekran okuyucu kartın adını fiyat, indirim ve boş koltuklarla okur, yükleme sonucu ("İstanbul'dan bu hafta 8 rota, 3 indirimli.") duyurulur.
+11. Klavyeyle gezinin (Tab).
+    - Beklenen: Odak haritaya girmez, arama kutusundan doğrudan rota kartlarına ya da firma satırlarına geçer. Ekran okuyucu kartın adını fiyat, indirim ve boş koltuklarla okur, yükleme sonucu ("İstanbul'dan bu hafta 16 rota, 5 indirimli.") duyurulur.

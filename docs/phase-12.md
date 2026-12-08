@@ -33,7 +33,7 @@ Neden böyle:
 - **Seçimden önce süzmek:** Seferi olmayan bir rotayı seçip boş sonuçla karşılaşmayı baştan önler.
 - **Tek uç, istemcide süzme:** Rotaların hepsi bir istekte gelir (demo verisinde 4 kalkış, 16 rota; en kötü durumda 81 × 80 çift, kalkışa göre gruplanmış). Böylece harf yazdıkça sunucuya gidilmez, iki yönlü süzme de aynı veriden yapılır.
 - **Aramayla aynı kural:** Uç aramanın `BookableTrips` kuralını kullanır. Böylece listede görünen her rota en az bir günde aramada sefer verir. Gün sınırı ve boş koltuk şartı yoktur, çünkü arama da dolu seferleri gösterir.
-- **Süzme yalnızca arayüz kolaylığı:** Sunucu her aramayı yine kendi kuralıyla yapar. Rotalar yüklenemezse listeler 81 ili gösterir, arama çalışmaya devam eder.
+- **Süzme yalnızca arayüz kolaylığı:** Sunucu her aramayı yine kendi kuralıyla yapar. Rotalar yüklenemezse listeler boş kalır ve bunu yazar (2. turda değişti, ilk sürümde 81 il gösteriliyordu).
 
 ## Ne yapıldı
 
@@ -171,12 +171,12 @@ Toplam 912 test, hepsi yeşil (önceki 874 + 38). Derleme uyarısız.
 ## Varsayımlar
 
 - **Önbellek:** Rotalar istemcide 5 dakika saklanır.
-- **Yüklenemeyen rotalar:** Listeler sessizce 81 ili gösterir. Arama yine çalışır.
+- **Yüklenemeyen rotalar:** İlk sürümde listeler sessizce 81 ili gösteriyordu. 2. turda bu kaldırıldı, bkz. aşağıda.
 - **Formun ilk günü:** Adresteki gün geçmişse ya da takvimin dışındaysa form bugünle açılır. Sonuç sayfasının başlığı adresteki günü göstermeye devam eder.
 - **Takvimin sınırı:** Takvim bugünden gün şeridinin sınırı olan 360. güne kadardır.
 - **Alanın biçimi:** "16 Aralık 2026 Çar". Yıl yazılır, çünkü takvim bir yıla kadar ileri gider.
 - **Önce gelen il listesi kuralı:** Bir alan doluyken öbür listede yalnızca ona bağlı iller çıkar. Başka bir kalkış seçmek için önce varış × ile temizlenir.
-- **Harita seçimleri değişmedi:** Haritada seferi olmayan bir ile tıklamak onu yine kalkış yapar (Faz 11). Varış listesi o zaman "…'dan satışta sefer yok." der.
+- **Harita seçimleri değişmedi:** Haritada seferi olmayan bir ile tıklamak onu yine kalkış yapar (Faz 11). Varış listesi o zaman "…'dan satışta sefer yok." der. (2. turdan sonra demo verisinde her ilin seferi var. Kalkışa yeniden tıklamak artık seçimi kaldırır.)
 - **Yer değiştirme:** ⇄ seferi olmayan yönü de kurabilir. Gün şeridi bunu söyler.
 
 ## Bilinen eksikler ve notlar
@@ -186,3 +186,78 @@ Toplam 912 test, hepsi yeşil (önceki 874 + 38). Derleme uyarısız.
 - **Sayılı metinler:** MudBlazor'un sayı taşıyan birkaç metni (sayfalayıcının "Page {0}") İngilizce kalır.
 - **Büyük veri:** `GET api/trips/connections` gün sınırı olmadan `DISTINCT` sorgusu yapar. Büyük bir sefer tablosunda indeks ya da sunucu önbelleği gerekebilir.
 - **Gizli tarayıcı paneli:** Doğrulama sırasında tarayıcı paneli gizliydi. Açılır kutuların konumu ve geçişleri orada donar. Takvimin görüntüsü panel ekranda değilken yarı saydam yakalandı, bu bir test ortamı durumudur.
+
+## 2. tur: her ile sefer, boş liste ve haritada seçimi kaldırma
+
+İki istek geldi:
+
+- "her ile en az birtane sefer koy ve sana diyorum ki eğer sefer yoksa nereye bölümünde o iller listelenmesin"
+- "bir de haritada ilk tıkladığım alanın üstüne bir daha tıklarsam seçimi iptal etmeli"
+
+### Neden seferi olmayan iller görünmüştü
+
+Kullanıcının sekmesi, web sunucusu Faz 12 için yeniden başlatılmadan önce yüklenmişti. Bu eski sürüm `GET api/trips/connections` hiç çağırmıyor ve 81 ili listeliyordu. Sayfa yenilenince yeni sürüm gelir. Bunun dışında yeni sürümde iki açık bulundu ve kapatıldı:
+
+1. Rotalar yüklenemezse listeler 81 ili gösteriyordu.
+2. Bir liste açık kalırken öbür alanın ili değişirse (tarayıcı panelinde Nereye listesi açıkken Nereden'den Van seçildi), açık liste eski illeri göstermeye devam ediyordu. Kapatılıp açılınca doğru listeyi gösteriyordu.
+
+### Ne yapıldı
+
+- **Demo verisi (`Infrastructure/Persistence/Seed/DemoCatalog.cs`):**
+  - Ana güzergâhların tek yönlü uçlarına dönüş eklendi: Eskişehir → İstanbul, Antalya → Ankara, Bursa → İstanbul, Çanakkale → İstanbul, Samsun → Ankara. Hepsi gidişi yapan otobüsle, aynı gün döner.
+  - **Bölgesel hatlar:** Ana güzergâhlarda olmayan 72 ilin her biri en yakın merkeze bağlandı (`RegionalLine(Hub, Province, Minutes)`). Merkezler: Ankara, İstanbul, İzmir, Bursa, Eskişehir, Antalya, Samsun, Trabzon ve zincirle Konya, Kayseri, Malatya, Elazığ, Adana, Gaziantep, Diyarbakır, Zonguldak, Erzurum, Kars, Van. Hatlar bölgeye göre üç firmaya dağıtıldı: Anadolu Ekspres 32, Ege Yıldızı 18, Karadeniz Hatları 22 hat. Tam liste README'de.
+  - Her hatta bir otobüs var. Merkezden 07:00, 08:30, 10:00, 11:30 ya da 13:00'te (sırayla) kalkar, varıştan bir saat çeyrek sonra sonraki çeyrek saatte döner (`ReturnAfter`). En uzun hat 7 saat (Ankara → Adana) olduğu için dönüş sonraki günün kalkışından önce biter, çakışma olmaz.
+  - Fiyat ₺150 artı dakika başına ₺1,10, ona yuvarlanır (`RegionalFare`). Her firmanın her altıncı hattında merkezden kalkan sefer indirimlidir, indirimsiz fiyat %20 yüksektir. Böylece haritada ana güzergâhlardan uzakta da indirim görünür.
+  - Toplam: 87 otobüs, günde 167 sefer, 14 günde 2.338 sefer. 17 günlük sefer indirimli. Firma, otobüs tipi ve hesap sayısı değişmedi.
+- **Boş liste (`Components/SearchForm.razor`, `Ui/RouteNetwork.cs`):** Rotalar yüklenemezse liste boş döner ve `RouteNetwork.UnavailableNote` yazar: "Seferi olan iller yüklenemedi. Listeyi yeniden açın ya da sayfayı yenileyin." Önbellek hatayı tutmadığı için listenin sonraki açılışı yeniden sorar.
+- **Açık listenin yenilenmesi (`SearchForm.razor`):** İki listenin açık olup olmadığı `OpenChanged` ile izlenir. `OnAfterRenderAsync` kalkış ya da varışın değiştiğini görünce öbür alanın açık listesini MudBlazor'ın `OpenMenuAsync` yöntemiyle yeniler ("açıksa listeyi yeniler"). Yalnızca öbür alanın listesi yenilenir, çünkü seçim yapılan liste o anda kapanmaktadır.
+- **Haritada seçimi kaldırma (`Ui/MapClick.cs` yeni, `Components/RouteExplorer.razor`, `Components/TurkeyMap.razor`, `app.css`):**
+  - `MapClick.OnProvince`: kalkış yoksa tıklanan il kalkış olur. Kalkışa yeniden tıklamak seçimi tamamen kaldırır (`RoutePick(null, null)`), varış da gider. Seçili varışa yeniden tıklamak bütün rotalara döner (Faz 11'deki gibi). Başka bir il varış olur.
+  - `MapClick.OnPin`: "Kalkış" etiketine tıklamak da seçimi kaldırır. Seçili varışın etiketi bir şey yapmaz, fiyatı okumak için tıklayan seçimini kaybetmez.
+  - Kalkış ilinin üzerinde "… · Seçimi kaldırmak için yeniden tıklayın" ipucu (SVG `title`) ve kalkış etiketinde aynı ipucu görünür, etiketin imleci artık el işaretidir.
+
+### Uçtan uca iz: haritada kalkışa yeniden tıklamak
+
+1. `TurkeyMap.razor`: ilin `<path>` öğesi `@onclick` ile `OnProvinceClick`'i il kimliğiyle çağırır.
+2. `RouteExplorer.PickProvinceAsync`: `MapClick.OnProvince(OriginCityId, DestinationCityId, city)` sonucunu `RouteChanged` ile bildirir. Kalkışa tıklandığı için sonuç `RoutePick(null, null)`.
+3. `Pages/Home.razor` `SetRoute`: `_route`'u boşaltır ve iki bileşene yeni parametreleri verir.
+4. `SearchForm.OnParametersSetAsync`: yeni rota sayfanınkinden farklı olduğu için iki alanı boşaltır.
+5. `RouteExplorer.OnParametersSetAsync`: kalkış yok, rota ve fiyat isteklerini sıfırlar. `RouteMapView.Build` boş görünüm üretir. Harita yayları siler ve "Haritadan kalkış şehrinizi seçin" der, liste "Bu hafta nereye gidebilirsiniz?" açıklamasına döner.
+6. Sunucuya istek gitmez.
+
+### Kararlar ve nedenleri
+
+- **Merkezli ağ:** Her ili büyük şehirlere bağlamak yerine en yakın merkeze bağlandı. Süreler kısa kalır, tek otobüs her gün gidip dönebilir. İstanbul ve Ankara'nın haritası da 81 yaya boğulmaz (İstanbul 16, Ankara 20 varış).
+- **Mevcut firmalar:** Yeni bir firma eklenmedi. Bölgesel hatlar bölgeye göre üç firmaya dağıtıldı. Böylece demo hesapları ve belgelerdeki firma listesi aynı kaldı.
+- **Mevcut otobüs tipleri:** Bölgesel hatlar firmanın mevcut tipini kullanır (Suit, Standart, Ekonomi). Yeni tip, testlerdeki tip listesini ve koltuk düzeni anlatımını gereksiz yere değiştirirdi.
+- **Her gün:** Bölgesel hatlar da her gün çalışır. Böylece her il haritada "bu hafta" görünür ve gün şeridi her gün sefer gösterir.
+- **Kalkışa tıklamak her şeyi kaldırır:** Kalkış olmadan varışın haritada anlamı yoktur. Arama kutusunda yalnızca varışı tutmak isteyen kullanıcı Nereden'in × düğmesini kullanır.
+
+### Testler
+
+Toplam 917 test, hepsi yeşil (önceki 912 + 5). Derleme uyarısız.
+
+- **Entegrasyon (`DemoSeedTests`):**
+  - Yeni test: `GET api/trips/connections` 81 ilin hepsini hem kalkış hem varış olarak döner.
+  - Sayılar güncellendi: 87 otobüs, `(23 + 2 × 72) × 14` sefer, `(4 + 13) × 14` indirimli sefer, Anadolu Ekspres'in kendi seferleri `(8 + 2 × 32) × 14`.
+  - Otobüs çakışması testi yeni hatları da kapsar.
+- **Web birim (`SearchBoxTests.cs`, `MapClickTests`, 4 test):** ilk il kalkış, sonraki varış; kalkışa yeniden tıklamak (il ve etiket) seçimi kaldırır; seçili varışa yeniden tıklamak bütün rotalara döner; varışın etiketi onu seçer, seçili varışın etiketi bir şey yapmaz.
+- **`TurkeyMapTests`:** İstanbul'un demo haftası testi ana güzergâhların listesiyle kaldı. Açıklaması, bölgesel hatların etiketlerinin noktaya dönebileceğini söyleyecek şekilde düzeltildi.
+- **Tarayıcıda (yeni seed, http profili):**
+  - Nereden 81 il gösterdi. Van seçilince Nereye yalnızca Bitlis, Erzurum ve Hakkari'yi gösterdi.
+  - Nereye listesi açıkken Nereden'den Van seçildi: açık liste hemen Bitlis, Erzurum, Hakkari'ye indi. Nereden'in listesi seçimden sonra kapandı, yeniden açılmadı.
+  - Haritada Van seçiliyken Van'a tıklamak seçimi kaldırdı. Ankara → İstanbul seçiliyken Ankara'ya tıklamak ikisini de kaldırdı. "Kalkış Ankara" etiketine tıklamak da kaldırdı.
+  - 1280 piksel genişlikte Ankara (20 rota, 4 indirimli) ve İstanbul (16 rota, 5 indirimli) haritaları denetlendi. Etiketler üst üste binmedi.
+
+### Varsayımlar
+
+- **Süreler ve fiyatlar yaklaşıktır.** Süreler kara yolu sürelerinden yuvarlanarak yazıldı, fiyatlar süreden hesaplandı.
+- **Plakalar:** Bölgesel hattın otobüsü bağlı ilin plaka koduyla başlar (`18 ABC 401`). Uydurmadır.
+- **Zincirleme merkezler:** Bazı merkezler kendileri de bir merkezin hattıdır (Adana Ankara'ya, Gaziantep Adana'ya, Diyarbakır Gaziantep'e, Van Erzurum'a bağlı). Arama yalnızca doğrudan seferi bulduğu için Van'dan İstanbul'a sefer yoktur.
+- **İndirim seçimi:** Her firmanın 1., 7., 13. … hattı. Hangi hatların indirimli olduğu README'de kalınla gösterildi.
+
+### Bilinen eksikler ve notlar
+
+- **Demo verisi büyüdü:** 2.338 sefer ve her seferin koltuk kayıtları. Demo verisi testleri (yükleme dahil) bu makinede 15 saniyeden 24 saniyeye çıktı. API'nin ilk açılışındaki yükleme de o kadar uzar. Bu yalnızca Development'ta ve boş veritabanında bir kez olur.
+- **Kalabalık haritalarda etiketler:** Etiketler önce indirimlilere, sonra ucuzlara verilir. İstanbul'dan Yalova, Sakarya ve Ankara'nın etiketi yer bulamaz, yalnızca yayı ve noktası görünür. İle ya da alttaki karta tıklanarak yine seçilir.
+- **Açık liste yenilemesi:** Gerçek bir tarayıcıda bir alana tıklamak öbür listeyi zaten kapatır. Yenileme, listenin açık kaldığı durumlar (örneğin gizli tarayıcı paneli) için bir güvencedir.
