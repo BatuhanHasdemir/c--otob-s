@@ -1,0 +1,148 @@
+@inject BusTicketApi Api
+@inject TimeProvider Time
+
+@* The search box's day (phase 12): a date field that opens a calendar, and beside it Bugün and Yarın. With both cities
+   chosen, the calendar marks the days that have trips (GET api/trips/dates, one request per month shown); any day from
+   today to SearchDate.LastDay can still be picked. *@
+
+<div class="day-picker">
+    <MudDatePicker Label="Tarih" Date="@AsDateTime(Value)" DateChanged="PickAsync" Variant="Variant.Outlined"
+                   PickerVariant="PickerVariant.Inline" AutoClose="true" ShowToolbar="false"
+                   DateFormat="@SearchDate.FieldFormat" Culture="Display.Turkish" FirstDayOfWeek="DayOfWeek.Monday"
+                   MinDate="@AsDateTime(_today)" MaxDate="@AsDateTime(SearchDate.LastDay(_today))"
+                   AdornmentIcon="@Icons.Material.Outlined.CalendarMonth" Adornment="Adornment.Start"
+                   PickerOpened="ShowSelectedMonthAsync" PickerMonthChanged="ShowMonthAsync"
+                   AdditionalDateClassesFunc="DayClass" Class="day-picker__field">
+        <PickerActions>
+            <p class="day-picker__note" role="status">
+                @if (_route is null)
+                {
+                    <span>Seferi olan günleri görmek için kalkış ve varış şehrini seçin.</span>
+                }
+                else if (_pending > 0)
+                {
+                    <span>Seferi olan günler yükleniyor…</span>
+                }
+                else if (_error is not null)
+                {
+                    <span class="day-picker__note--error">@_error</span>
+                }
+                else
+                {
+                    <span class="day-picker__key"><span class="day-picker__dot" aria-hidden="true"></span>Seferi olan gün</span>
+                    <span class="day-picker__key"><span class="day-picker__dot day-picker__dot--full" aria-hidden="true"></span>Hepsi dolu</span>
+                }
+            </p>
+        </PickerActions>
+    </MudDatePicker>
+    <div class="day-picker__quick" role="group" aria-label="Hızlı tarih">
+        <button type="button" class="day-chip" aria-pressed="@Pressed(_today)" @onclick="() => PickDayAsync(_today)">Bugün</button>
+        <button type="button" class="day-chip" aria-pressed="@Pressed(_today.AddDays(1))"
+                @onclick="() => PickDayAsync(_today.AddDays(1))">Yarın</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly Value { get; set; }
+
+    [Parameter] public EventCallback<DateOnly> ValueChanged { get; set; }
+
+    [Parameter] public int? OriginCityId { get; set; }
+
+    [Parameter] public int? DestinationCityId { get; set; }
+
+    private readonly Dictionary<DateOnly, TripDateDto> _tripDays = [];
+    private readonly HashSet<DateOnly> _askedMonths = [];
+    private DateOnly _today;
+    private (int Origin, int Destination)? _route;
+    private DateOnly? _shownMonth;
+    private int _version;
+    private int _pending;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = Display.TodayInTurkey(Time);
+
+        (int, int)? route = OriginCityId is { } origin && DestinationCityId is { } destination && origin != destination
+            ? (origin, destination)
+            : null;
+        if (route != _route)
+        {
+            // A new route: the marks of the old one go, and the month on screen (if the calendar is open) is asked again.
+            _route = route;
+            _version++;
+            _tripDays.Clear();
+            _askedMonths.Clear();
+            _pending = 0;
+            _error = null;
+            if (_shownMonth is { } month)
+            {
+                await LoadMonthAsync(month);
+            }
+        }
+    }
+
+    private Task ShowSelectedMonthAsync() => ShowMonthAsync(AsDateTime(Value));
+
+    private Task ShowMonthAsync(DateTime? month)
+    {
+        if (month is not { } shown)
+        {
+            return Task.CompletedTask;
+        }
+
+        _shownMonth = new DateOnly(shown.Year, shown.Month, 1);
+        return LoadMonthAsync(_shownMonth.Value);
+    }
+
+    private async Task LoadMonthAsync(DateOnly month)
+    {
+        if (_route is not { } route || SearchDate.MonthRequest(month, _today) is not { } request || !_askedMonths.Add(month))
+        {
+            return;
+        }
+
+        // A newer route may be chosen while this month loads; its answer is then dropped.
+        var version = _version;
+        _pending++;
+        _error = null;
+        try
+        {
+            var days = await Api.GetTripDatesAsync(route.Origin, route.Destination, request.From, request.Days);
+            if (version == _version)
+            {
+                foreach (var day in days)
+                {
+                    _tripDays[day.Date] = day;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (version == _version)
+            {
+                _askedMonths.Remove(month);
+                _error = ErrorMessages.ForException(exception);
+            }
+        }
+        finally
+        {
+            if (version == _version)
+            {
+                _pending--;
+            }
+        }
+    }
+
+    private Task PickAsync(DateTime? date) =>
+        date is { } picked ? PickDayAsync(DateOnly.FromDateTime(picked)) : Task.CompletedTask;
+
+    private Task PickDayAsync(DateOnly day) => ValueChanged.InvokeAsync(day);
+
+    private string DayClass(DateTime day) => SearchDate.DayClass(DateOnly.FromDateTime(day), _tripDays);
+
+    private string Pressed(DateOnly day) => day == Value ? "true" : "false";
+
+    private static DateTime AsDateTime(DateOnly day) => day.ToDateTime(TimeOnly.MinValue);
+}

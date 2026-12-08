@@ -34,6 +34,7 @@ builder.Services.AddSingleton(services => new BusTicketApi(
         BaseAddress = apiAddress,
     }));
 builder.Services.AddSingleton<CityCache>();
+builder.Services.AddSingleton<RouteNetworkCache>();
 
 // The home page's map (phase 11) is a static file of this app, not an API call.
 builder.Services.AddSingleton(new TurkeyMapSource(new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }));
@@ -46,5 +47,6 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddSingleton<AuthenticationStateProvider, JwtAuthenticationStateProvider>();
 
 builder.Services.AddMudServices();
+builder.Services.AddTransient<MudBlazor.MudLocalizer, TurkishMudLocalizer>();
 
 await builder.Build().RunAsync();

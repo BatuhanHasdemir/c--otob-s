@@ -35,6 +35,10 @@ public sealed partial class BusTicketApi(HttpClient http)
                 $"api/trips/dates?originCityId={originCityId}&destinationCityId={destinationCityId}&from={from:yyyy-MM-dd}&days={days}"),
             cancellationToken);
 
+    /// <summary>Every origin with bookable trips and where they go (any future day): the routes the search can find.</summary>
+    public Task<List<RouteConnectionDto>> GetRouteConnectionsAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<List<RouteConnectionDto>>("api/trips/connections", cancellationToken);
+
     /// <summary>This week's destinations of the origin (today in Turkey and six more days), cheapest first.</summary>
     public Task<TripWeekDto<RouteOfferDto>> GetWeekRoutesAsync(int originCityId, CancellationToken cancellationToken = default) =>
         GetAsync<TripWeekDto<RouteOfferDto>>(
