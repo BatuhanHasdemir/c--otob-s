@@ -1368,7 +1368,6 @@ html[data-theme="dark"] .scene__grade--night {
     border-color: transparent;
     background: var(--map-origin);
     color: var(--on-brand);
-    cursor: default;
 }
 
 .tmap-pin__kicker {

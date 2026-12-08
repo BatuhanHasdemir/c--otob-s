@@ -229,3 +229,41 @@ public sealed class RouteNetworkCacheTests
 
     private static BusTicketApi Api(RecordingHandler handler) => new(new HttpClient(handler) { BaseAddress = new Uri("https://api.test/") });
 }
+
+/// <summary>Clicks on the home page's map: the first province is the origin, a second click on a choice undoes it.</summary>
+public sealed class MapClickTests
+{
+    private const int Ankara = 6;
+    private const int Istanbul = 34;
+    private const int Izmir = 35;
+
+    [Fact]
+    public void The_first_province_is_the_origin_and_the_next_one_the_destination()
+    {
+        Assert.Equal(new RoutePick(Ankara, null), MapClick.OnProvince(null, null, Ankara));
+        Assert.Equal(new RoutePick(Ankara, Istanbul), MapClick.OnProvince(Ankara, null, Istanbul));
+        Assert.Equal(new RoutePick(Ankara, Izmir), MapClick.OnProvince(Ankara, Istanbul, Izmir));
+    }
+
+    [Fact]
+    public void A_second_click_on_the_origin_cancels_the_whole_choice()
+    {
+        Assert.Equal(new RoutePick(null, null), MapClick.OnProvince(Ankara, null, Ankara));
+        Assert.Equal(new RoutePick(null, null), MapClick.OnProvince(Ankara, Istanbul, Ankara));
+        Assert.Equal(new RoutePick(null, null), MapClick.OnPin(Ankara, Istanbul, Ankara));
+    }
+
+    [Fact]
+    public void A_second_click_on_the_destination_province_goes_back_to_all_routes()
+    {
+        Assert.Equal(new RoutePick(Ankara, null), MapClick.OnProvince(Ankara, Istanbul, Istanbul));
+    }
+
+    [Fact]
+    public void A_destinations_pin_picks_it_and_the_chosen_ones_pin_does_nothing()
+    {
+        Assert.Equal(new RoutePick(Ankara, Istanbul), MapClick.OnPin(Ankara, null, Istanbul));
+        Assert.Null(MapClick.OnPin(Ankara, Istanbul, Istanbul));
+        Assert.Null(MapClick.OnPin(null, null, Istanbul));
+    }
+}

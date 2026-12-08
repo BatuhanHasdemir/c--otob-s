@@ -342,27 +342,13 @@
 
     /// <summary>
     /// A province on the map: the origin when there is none yet, otherwise the destination (a second click on the chosen
-    /// destination goes back to all routes). The origin itself does nothing.
+    /// destination goes back to all routes). A second click on the origin cancels the choice, destination included.
     /// </summary>
-    private Task PickProvinceAsync(int city)
-    {
-        if (OriginCityId is not { } origin)
-        {
-            return RouteChanged.InvokeAsync(new RoutePick(city, null));
-        }
+    private Task PickProvinceAsync(int city) => RouteChanged.InvokeAsync(MapClick.OnProvince(OriginCityId, DestinationCityId, city));
 
-        if (city == origin)
-        {
-            return Task.CompletedTask;
-        }
-
-        return RouteChanged.InvokeAsync(new RoutePick(origin, city == DestinationCityId ? null : city));
-    }
-
+    /// <summary>A pin's label: the origin's cancels the choice like its province, another one picks the destination.</summary>
     private Task PickDestinationAsync(int city) =>
-        OriginCityId is { } origin && city != origin && city != DestinationCityId
-            ? RouteChanged.InvokeAsync(new RoutePick(origin, city))
-            : Task.CompletedTask;
+        MapClick.OnPin(OriginCityId, DestinationCityId, city) is { } pick ? RouteChanged.InvokeAsync(pick) : Task.CompletedTask;
 
     private Task ShowAllRoutesAsync() => RouteChanged.InvokeAsync(new RoutePick(OriginCityId, null));
 

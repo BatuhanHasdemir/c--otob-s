@@ -34,7 +34,7 @@
             {
                 var province = id;
                 <path @key="province" d="@path" class="@ProvinceClass(province)" @onclick="() => OnProvinceClick.InvokeAsync(province)">
-                    <title>@CityName(province)</title>
+                    <title>@ProvinceTitle(province)</title>
                 </path>
             }
         </g>
@@ -77,7 +77,7 @@
         {
             var city = pin.CityId;
             <span @key="(OriginCityId, city)" class="@LabelClass(pin)" style="@LabelStyle(pin, index)"
-                  @onclick="() => OnPinClick.InvokeAsync(city)">
+                  title="@(pin.IsOrigin ? CancelHint : null)" @onclick="() => OnPinClick.InvokeAsync(city)">
                 @if (pin.IsOrigin)
                 {
                     <span class="tmap-pin__kicker">Kalkış</span>
@@ -127,6 +127,10 @@
         var box = Scene.Box;
         _shadow = new ScreenPoint(box.X + box.Width / 2, box.Y + box.Height - MapScene.BottomRoom * 0.85);
     }
+
+    private const string CancelHint = "Seçimi kaldırmak için yeniden tıklayın";
+
+    private string ProvinceTitle(int id) => id == OriginCityId ? $"{CityName(id)} · {CancelHint}" : CityName(id);
 
     private string ProvinceClass(int id) => View.StateOf(id) switch
     {
