@@ -139,7 +139,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
 ### Görseller
 
-Hero videoları [Pexels](https://www.pexels.com)'ten alındı. [Pexels Lisansı](https://www.pexels.com/license/) ücretsiz kullanıma ve düzenlemeye izin verir, kaynak belirtmek zorunlu değildir. Videolar web için küçültüldü (1280×720, 30 fps, sessiz) ve her birinden durağan bir kare çıkarıldı. Gece videosu göz yormasın diye 2,5 kat yavaşlatıldı, ara kareler komşu karelerin harmanıyla dolduruldu. Dosyalar `src/BusTicket.Web/wwwroot/media/` içindedir.
+Hero videoları [Pexels](https://www.pexels.com)'ten alındı. [Pexels Lisansı](https://www.pexels.com/license/) ücretsiz kullanıma ve düzenlemeye izin verir, kaynak belirtmek zorunlu değildir. Videolar web için küçültüldü (1280×720, 30 fps, sessiz) ve her birinden durağan bir kare çıkarıldı. Gece videosu göz yormasın diye 5 kat yavaşlatıldı, ara kareler komşu karelerin harmanıyla dolduruldu. Dosyalar `src/BusTicket.Web/wwwroot/media/` içindedir.
 
 | Dosya | Kaynak | Çeken |
 |---|---|---|

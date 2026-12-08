@@ -374,3 +374,27 @@ Toplam: **723 test** (1. tur: 706), hepsi yeşil. Derleme uyarısız.
 
 **Testler:** C# kodu değişmedi, bütün testler yeşil kaldı. Değişiklik CSS, bir betik ve bir video dosyasıdır, tarayıcıda denendi.
 
+
+## 5. tur: daha da yavaş gece videosu
+
+İstek: "gece görünümünde herodaki video çok hızlı yavaşlasın veya farklı bir video".
+
+**Ne yapıldı**
+
+- **Gece videosu artık kaynağın 5 katı yavaş** (4. turdaki 2,5 katın iki katı), `wwwroot/media/hero-night.mp4`.
+  - Aynı Pexels kaynağı, aynı ffmpeg süzgeç zinciri. Yalnızca katsayı değişti: `setpts=5*PTS`, döngü geçişi 5 saniye.
+  - Süre 22,5 saniyeden 45 saniyeye çıktı. Dosya crf 30 ile 3,9 MB (önce 2,56 MB). Yalnızca gece teması açıkken indirilir.
+  - Durağan kare, sabah videosu ve kod değişmedi.
+
+**Kararlar ve nedenleri**
+
+- **Yeni video değil, aynı klip daha yavaş.** Altın ışık izli otoyol gece paletine zaten uyuyor ve renk ayarı ona göre yapıldı. Başka bir klip yeni bir indirme, renk ayarı ve lisans kaydı gerektirirdi. Yavaşlatmak isteğin ilk seçeneğini en az değişiklikle karşılıyor.
+- **Yine oynatma hızı değil, kodlama.** 4. turdaki neden geçerli: `playbackRate` saniyedeki kare sayısını düşürür, ışıklar takılarak ilerler.
+
+**Tarayıcıda doğrulama:** gece temasında hero `hero-night.mp4`'ü oynatıyor, süre 45 saniye.
+
+**Varsayımlar**
+
+- **5 kat.** Hâlâ hızlı gelirse farklı, gerçek zamanlı bir gece yolu klibi seçilebilir. Bir time-lapse ne kadar yavaşlatılsa da kare harmanı belirginleşir.
+
+**Testler:** C# kodu değişmedi. Değişiklik yalnızca bir video dosyası ve belgelerdir.
