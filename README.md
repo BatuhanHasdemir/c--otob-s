@@ -15,7 +15,7 @@ Belgeler:
 - [`docs/known-issues.md`](docs/known-issues.md): bilinen eksikler ve sınırlamalar
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**, **Faz 9 — Görsel yenileme**, **Faz 10 — Sefer tarihleri**.
+> Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**, **Faz 9 — Görsel yenileme**, **Faz 10 — Sefer tarihleri**, **Faz 11 — 3B Türkiye haritası ve indirimli seferler**.
 
 ## Gereksinimler
 
@@ -94,9 +94,11 @@ API, Development ortamında açılırken boş veritabanına demo verisini kendis
 
 | Firma | Firma yöneticisi | Otobüs tipleri ve otobüsler | Her gün çalışan seferler (yarından itibaren 14 gün) |
 |---|---|---|---|
-| Anadolu Ekspres | `firma.yonetici@example.com` | 2+1 Suit (30 koltuk): 06 ABC 101, 06 ABC 102 | Ankara → İstanbul 08:30 (₺650) ve 23:00 (₺590), İstanbul → Ankara 16:00 (₺650) |
-| Ege Yıldızı Turizm | `ege.yonetici@example.com` | 2+2 Standart (40 koltuk): 35 EGE 201, 35 EGE 202 | İzmir → İstanbul 09:30 ve İstanbul → İzmir 22:00 (₺720), İzmir → Ankara 10:00 ve Ankara → İzmir 22:30 (₺680) |
-| Karadeniz Hatları | `karadeniz.yonetici@example.com` | 2+1 Konfor (39 koltuk): 61 KRD 301, 61 KRD 302. 2+2 Ekonomi (44 koltuk): 06 KRD 303 | Ankara → Trabzon 21:00 ve Trabzon → Ankara 20:00 (₺850), Ankara → İstanbul 12:00 (₺540) |
+| Anadolu Ekspres | `firma.yonetici@example.com` | 2+1 Suit (30 koltuk): 06 ABC 101 … 06 ABC 105 | Ankara → İstanbul 08:30 (₺650) ve 23:00 (**₺590**, indirimsiz ₺650), İstanbul → Ankara 16:00 (₺650), İstanbul → Antalya 21:30 (**₺890**, indirimsiz ₺1.050), İstanbul → Eskişehir 09:00 (₺380), Ankara → Antalya 22:00 (₺690) |
+| Ege Yıldızı Turizm | `ege.yonetici@example.com` | 2+2 Standart (40 koltuk): 35 EGE 201 … 35 EGE 204 | İzmir → İstanbul 09:30 ve İstanbul → İzmir 22:00 (₺720), İzmir → Ankara 10:00 ve Ankara → İzmir 22:30 (₺680), İstanbul → Bursa 10:00 (₺320), İstanbul → Çanakkale 08:00 (**₺480**, indirimsiz ₺560) |
+| Karadeniz Hatları | `karadeniz.yonetici@example.com` | 2+1 Konfor (39 koltuk): 61 KRD 301, 61 KRD 302, 61 KRD 304. 2+2 Ekonomi (44 koltuk): 06 KRD 303, 55 KRD 305, 06 KRD 306 | Ankara → Trabzon 21:00 ve Trabzon → Ankara 20:00 (₺850), Ankara → İstanbul 12:00 (₺540), İstanbul → Trabzon 18:00 (₺1.150), İstanbul → Samsun 21:00 (**₺790**, indirimsiz ₺920), Ankara → Samsun 09:00 (₺560) |
+
+Toplam 15 otobüs, günde 18 sefer, 14 günde 252 sefer. Dört günlük sefer indirimlidir (Faz 11): ana sayfadaki haritada vurgu renginde, arama sonuçlarında üstü çizili indirimsiz fiyat ve "%N indirim" rozetiyle görünür.
 
 | Yolcu hesabı | Biletleri |
 |---|---|
@@ -111,7 +113,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
 | Adres | Sayfa | Kim |
 |---|---|---|
-| `/` | Sefer arama: kalkış ve varış seçilince seferi olan günler sefer sayısı ve en düşük fiyatla listelenir | Herkes |
+| `/` | Sefer arama: kalkış ve varış seçilince seferi olan günler sefer sayısı ve en düşük fiyatla listelenir. Altında Türkiye haritası: kalkıştan bu haftaki varışlara yaylar (indirimliler vurgu renginde) ve en düşük fiyatlar, varış da seçilince firmaların fiyat listesi | Herkes |
 | `/seferler` | Arama sonuçları. Üstteki gün şeridinden başka bir gün seçilebilir | Herkes |
 | `/sefer/{id}` | Koltuk haritası, yolcu bilgileri, test kartı seçimi ve satın alma | Harita herkese, satın alma yolcuya |
 | `/biletlerim`, `/biletlerim/{pnr}` | Yolcunun biletleri ve tamamlanmayan işlemleri. Bilet ayrıntısında her bilet için PDF indirme ve iptal (iade tutarı onaydan önce gösterilir) | Yolcu |
@@ -131,6 +133,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 - Görünüm: iki tema var. Sabah (aydınlık, varsayılan) lagün mavisi, beyaz ve pembedir. Gece (karanlık) siyah, koyu mor ve altın sarısıdır. Üst çubuktaki düğmeyle değiştirilir, seçim tarayıcının localStorage'ında (`busticket.theme`) saklanır.
 - Ana sayfa bütün ekranı kaplayan bir hero ile açılır. Arkada kısa, sessiz, döngüdeki bir video oynar: sabahta turkuaz kıyıda kıvrılan bir yol, gecede altın ışık izleriyle bir otoyol. Önünde kısa yazılar sırayla gelir. Tema değişince videolar yumuşakça birbirine geçer. **Sefer ara** düğmesi hemen alttaki arama alanına kaydırır.
 - Yalnızca açık temanın videosu indirilir. Hero ekrandan çıkınca video durur. "Hareketi azalt" ya da veri tasarrufu açıksa video hiç yüklenmez, yerinde durağan bir kare görünür.
+- Hero'nun altında, arama kutusunun hemen altında eğik, kalın bir Türkiye haritası durur (Faz 11). 81 ilin sınırları görünür. Kalkış şehri **Nereden** alanından ya da haritada ile tıklanarak seçilir. Seçilince kalkıştan bu hafta (bugün ve sonraki altı gün) boş koltuklu seferi olan her şehre yükselen bir yay çizilir, ucunda şehir ve en düşük fiyat yazar. Haftada indirimli seferi olan rotalar sabahta pembe, gecede altındır. Varış da seçilince yalnızca o rota kalır ve altında firmaların fiyat listesi görünür. Her firma satırı en uygun seferin gününü açar. Harita ekran okuyucudan gizlidir, aynı bilgiler ve seçimler haritanın altındaki listededir.
 - Diğer sayfalarda hareket az ve işlevseldir: basılan düğme, açılan menü, seçilen koltuk, ödeme sonrası başarı şeridi. Panellerde içerik animasyonu yoktur. Ek paket ya da web fontu yoktur.
 
 ### Görseller
@@ -141,6 +144,12 @@ Hero videoları [Pexels](https://www.pexels.com)'ten alındı. [Pexels Lisansı]
 |---|---|---|
 | `hero-day.mp4`, `hero-day.jpg` | [Aerial View of Curvy Coastal Road and Beach](https://www.pexels.com/video/aerial-view-of-curvy-coastal-road-and-beach-29525846/) | Kenan Turguç |
 | `hero-night.mp4`, `hero-night.jpg` | [Time-Lapse of Light Trails](https://www.pexels.com/video/time-lapse-of-light-trails-7437432/) | Timo Volz |
+
+Haritanın il sınırları [Natural Earth](https://www.naturalearthdata.com)'ün 1:10m "Admin 1 – States, Provinces" verisinden alındı. Natural Earth verisi kamu malıdır, kaynak belirtmek zorunlu değildir. Veri `tools/TurkeyMap/build-turkey-map.cs` ile Türkiye'nin 81 iline indirgenip sadeleştirildi ve `src/BusTicket.Web/wwwroot/data/turkey.json` (67 KiB) olarak kaydedildi. Yeniden üretmek için GeoJSON dosyasını indirip:
+
+```powershell
+dotnet run tools/TurkeyMap/build-turkey-map.cs -- ne_10m_admin_1_states_provinces.geojson src/BusTicket.Web/wwwroot/data/turkey.json
+```
 
 ## Veritabanı
 
@@ -166,7 +175,7 @@ dotnet test
 
 - **Birim testleri** (`tests/BusTicket.UnitTests`): Domain ve Application katmanını test eder.
 - **Entegrasyon testleri** (`tests/BusTicket.IntegrationTests`): API'yi gerçek HTTP hattıyla ve geçici klasördeki gerçek bir SQLite dosyasıyla çalıştırır. In-memory veritabanı kullanılmaz.
-- **Web testleri** (`tests/BusTicket.Web.Tests`): Blazor istemcisinin bileşen dışındaki mantığını test eder: oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF düğmelerinin kuralları ve metinleri, koltuk düzeni editörü (ürettiği her düzen sunucunun doğrulamasından geçer), sefer formları, işlem kayıtlarının Türkçe metni, hata mesajları, biçimlendirme. Blazor arayüzü için otomatik test yoktur, arayüz [`docs/demo.md`](docs/demo.md) ile elle denenir.
+- **Web testleri** (`tests/BusTicket.Web.Tests`): Blazor istemcisinin bileşen dışındaki mantığını test eder: oturum yenileme, 401 sonrası tekrar, idempotency anahtarı, koltuk seçimi, bilet iptali ve PDF düğmelerinin kuralları ve metinleri, koltuk düzeni editörü (ürettiği her düzen sunucunun doğrulamasından geçer), sefer formları, işlem kayıtlarının Türkçe metni, hata mesajları, biçimlendirme, haritanın izdüşümü, yayları, etiket yerleşimi ve gerçek harita verisi. Blazor arayüzü için otomatik test yoktur, arayüz [`docs/demo.md`](docs/demo.md) ile elle denenir.
 
 Tek bir projeyi çalıştırmak için:
 
@@ -255,7 +264,7 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 | `GET/POST /api/company/bus-types`, `GET/PUT/DELETE /api/company/bus-types/{id}` | Otobüs tipleri ve koltuk şablonları. Kullanılan tip silinemez |
 | `GET/POST /api/company/buses`, `GET/PUT/DELETE /api/company/buses/{id}` | Otobüsler. Plaka normalize edilir (`34 abc 123` → `34 ABC 123`) ve tüm sistemde tekildir. Seferi olan otobüs silinemez, pasifleştirilir |
 | `GET /api/company/trips`, `GET /api/company/trips/{id}` | Firmanın seferleri. İstanbul tarihine göre filtrelenir ve sayfalanır |
-| `POST /api/company/trips` | Tek sefer. Kalkış İstanbul tarihi ve saatiyle (`"departureDate": "2027-01-04"`, `"localDepartureTime": "09:30"`), süre dakika olarak girilir |
+| `POST /api/company/trips` | Tek sefer. Kalkış İstanbul tarihi ve saatiyle (`"departureDate": "2027-01-04"`, `"localDepartureTime": "09:30"`), süre dakika olarak girilir. İsteğe bağlı `listPrice` (Faz 11): indirimsiz fiyat, `price`'tan yüksek olmalı. Varsa sefer indirimli görünür, bilet yine `price`'a satılır |
 | `POST /api/company/trips/bulk` | Toplu sefer: seçilen haftanın günlerinde (`["Monday","Friday"]`), en fazla 90 günlük aralıkta. Hepsi ya da hiçbiri: otobüs çakışmasında hiç sefer oluşmaz ve çakışan tarihler döner |
 | `PUT /api/company/trips/{id}`, `DELETE /api/company/trips/{id}` | Yalnızca hiç koltuğu alınmamış sefer için. Düzenlemede koltuklar yeni otobüse göre yeniden kopyalanır |
 | `POST /api/company/trips/{id}/cancel` | Seferi iptal eder. Geçerli biletlerin hepsi iptal edilir ve ücretlerinin %100'ü iade edilir. Cevap: iptal edilen bilet sayısı, iade toplamı, başarısız iade sayısı. Kalkmış sefer 422 `trip_departed`, zaten iptal edilmiş sefer 409 `trip_already_cancelled` |
@@ -267,6 +276,8 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 | `GET /api/cities` | 81 il, Türkçe alfabe sırasıyla. `id` ilin plaka kodudur |
 | `GET /api/trips?originCityId=34&destinationCityId=6&date=2027-01-04&page=1&size=20` | Sefer arama. `date` bir İstanbul günüdür. Yalnızca aktif firmaların, kalkışı gelecekte olan seferleri gelir, en erken kalkış önce. `size` en fazla 50 |
 | `GET /api/trips/dates?originCityId=34&destinationCityId=6&from=2027-01-04&days=30` | Güzergâhın seferi olan günleri (Faz 10). Aramayla aynı kural: aktif firma, iptal edilmemiş, kalkışı gelecekte. Her gün için `date` (İstanbul günü), `tripCount`, `lowestPrice` ve `availableSeatCount` (o günün seferlerindeki boş koltuklar; 0 ise hepsi dolu). Seferi olmayan gün listelenmez. `from` verilmezse bugün, `days` 1–60, varsayılan 30 |
+| `GET /api/trips/routes?originCityId=34` | Kalkışın bu haftaki varışları (Faz 11). Hafta bugün ve sonraki altı gündür (İstanbul günü). Yalnızca en az bir boş koltuğu olan, aramayla aynı kurala uyan seferler sayılır. Cevap `from`, `to` ve her varış için `destinationCityId`, `destinationCityName`, `tripCount`, `availableSeatCount`, `lowestPrice`, `listPrice` (en ucuz seferin indirimsiz fiyatı, yoksa `null`) ve `discountedTripCount`. En ucuz varış önce |
+| `GET /api/trips/offers?originCityId=34&destinationCityId=6` | Rotanın bu haftaki fiyat listesi (Faz 11): firma başına `companyName`, `tripCount`, `availableSeatCount`, `lowestPrice`, `listPrice`, `lowestPriceDepartureUtc` (en ucuz seferin kalkışı) ve `discountedTripCount`. En ucuz firma önce |
 | `GET /api/trips/{id}/seats` | Koltuk haritası: koltuk no, satır, sütun, yan koltuk, `Available`/`Unavailable`. Dolu koltukta yalnızca cinsiyet görünür, kişisel veri yoktur. Boş koltukta `restrictedToGender`: yan koltuk doluysa bu koltuğa oturabilecek tek cinsiyet, yoksa `null` |
 
 Saatler API'de UTC olarak döner (`...Z`), arayüz İstanbul saatine çevirir.

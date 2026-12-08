@@ -5,6 +5,7 @@ Bu senaryo Blazor arayüzünü uçtan uca gösterir:
 - **Firma paneli:** sefer iptali, otobüs tipi editörü, otobüsler, tek ve toplu sefer, işlem kayıtları.
 - **Platform paneli:** firmalar, firma yöneticileri, bütün kayıtlar.
 - **Görünüm, tema ve hareket:** aydınlık ve karanlık tema, hareketli hero, animasyonlar ve "hareketi azalt" ayarı (19. bölüm).
+- **Türkiye haritası ve indirimler:** bu haftanın rotaları, indirimli seferler ve firmaların fiyat listesi (20. bölüm).
 
 Blazor için otomatik arayüz testi kapsam dışıdır (PLAN.md §11). Arayüzün arkasındaki mantık `tests/BusTicket.Web.Tests` içinde birim testleriyle, API ise entegrasyon testleriyle doğrulanır.
 
@@ -29,7 +30,7 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
    dotnet run --project src/BusTicket.Web
    ```
 
-   - Beklenen: API penceresinde `Demo data loaded: 3 companies, 140 trips, 5 accounts, 3 bookings` satırı görünür. API, Development ortamında boş veritabanına demo verisini kendisi yükler. `Seed:Demo:Password is not configured` uyarısı görürseniz parola tanımlı değildir. Parolayı tanımlayıp 2. adımdan tekrar başlayın.
+   - Beklenen: API penceresinde `Demo data loaded: 3 companies, 252 trips, 5 accounts, 3 bookings` satırı görünür. API, Development ortamında boş veritabanına demo verisini kendisi yükler. `Seed:Demo:Password is not configured` uyarısı görürseniz parola tanımlı değildir. Parolayı tanımlayıp 2. adımdan tekrar başlayın.
 
    Senaryonun kullandığı veri (bütün demo verisi [README](../README.md#demo-verisi) içinde):
 
@@ -57,7 +58,7 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
    - Beklenen: Sonuç sayfası açılır. Başlık "Ankara → İstanbul", altında tarih. Şeritte yarın lagün mavisi çerçeveyle seçili görünür. İki firmanın üç seferi kalkış saatine göre listelenir:
      - Anadolu Ekspres, 08:30 - 14:00, "5 sa 30 dk", **27 / 30 boş koltuk**, ₺650,00
      - Karadeniz Hatları, 12:00 - 17:30, "5 sa 30 dk", 44 / 44 boş koltuk, ₺540,00
-     - Anadolu Ekspres, 23:00 - 04:30, "5 sa 30 dk (+1 gün)", 30 / 30 boş koltuk, ₺590,00
+     - Anadolu Ekspres, 23:00 - 04:30, "5 sa 30 dk (+1 gün)", 30 / 30 boş koltuk, ₺590,00. Bu sefer indirimlidir: fiyatın üstünde üstü çizili ₺650 ve "%9 indirim" rozeti vardır.
    - Saatler İstanbul saatidir. API UTC döner, arayüz çevirir.
 3. Şeritte başka bir güne tıklayın.
    - Beklenen: Adres ve başlık o güne geçer, seçili kart değişir, liste yenilenir.
@@ -228,6 +229,8 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
    - Beklenen: "Sefer oluşturuldu ve satışa açıldı." Liste açılır. Liste bugünden başlar ve sayfada 20 sefer gösterir. Yeni seferi görmek için **Başlangıç**'ı o güne ayarlayıp **Göster**'e basın. Sefer "0 / 41" ile görünür.
 3. Bu seferde düzenleme düğmesine tıklayın. Fiyatı 750 yapıp **Kaydet**'e basın.
    - Beklenen: "Sefer kaydedildi." Form, kalkışı İstanbul saatiyle (10:00) gösterir. Satışı başlamış bir seferin düzenleme sayfasında ise form kilitlidir ve nedeni yazar.
+   - Aynı formda **İndirimsiz fiyat** alanına 700 yazıp **Kaydet**'e basın. Beklenen: İstek gönderilmez, "İndirimsiz fiyat, satış fiyatından yüksek olmalı." yazar.
+   - 850 yapıp kaydedin. Beklenen: Listede fiyatın üstünde üstü çizili ₺850 ve "%11 indirim" görünür. Yolcu aramasında da sefer böyle görünür, bilet yine ₺750'ye satılır. **Kayıt geçmişi**'nde "İndirimsiz fiyat: — → ₺850,00" satırı vardır. Alanı boşaltıp kaydedince indirim kalkar.
 4. **Toplu sefer**:
    - İzmir → Ankara, 34 DMO 41, 10:00, 8 saat, 700 TL.
    - **İlk gün:** iki hafta sonrası. **Son gün:** dört hafta sonrası.
@@ -310,3 +313,29 @@ Bu bölüm diğerlerinden bağımsızdır, istediğiniz zaman yapılabilir.
    - Beklenen: Panel sayfaları animasyonsuz açılır. Sık kullanılan ekranlar beklemez. Sayfa aşağı kaydırılınca sekme çubuğu üst çubuğun altında kalır, arkasından içerik görünmez.
 8. İşletim sisteminde hareketi azaltın (Windows: **Ayarlar → Erişilebilirlik → Görsel efektler → Animasyon efektleri** kapalı) ve sayfayı yenileyin.
    - Beklenen: Hiçbir şey kaymaz ya da büyüyüp küçülmez. Sayfalar, pencereler, başarı şeridi ve hero yazıları yalnızca solarak gelir. Hero'da video hiç yüklenmez, yerinde videonun durağan karesi görünür (Ağ sekmesinde .mp4 isteği yoktur). **Sefer ara** kaydırmadan atlar.
+
+## 20. Türkiye haritası ve indirimli seferler
+
+Bu bölüm diğerlerinden bağımsızdır. Oturum gerekmez. Demo seferleri yarından başladığı için "bu hafta" yarından itibaren altı gündür.
+
+1. Ana sayfada **Sefer ara**'ya basın ya da aşağı kaydırın. Arama kutusunu boşaltın.
+   - Beklenen: Arama kutusunun altında eğik, kalın bir Türkiye haritası. 81 ilin sınırları görünür, altında levhanın yan yüzü ve gölgesi vardır. Üstünde "Haritadan kalkış şehrinizi seçin" yazar. Altında "Bu hafta nereye gidebilirsiniz?" açıklaması.
+2. Haritada İstanbul'a tıklayın.
+   - Beklenen: **Nereden** alanında "İstanbul" yazar. Haritada İstanbul'dan sekiz şehre yükselen yaylar çizilir, üzerlerinde kalkıştan varışa akan bir ışık döner. Çanakkale, Samsun ve Antalya'nın yayı, ili ve etiketi pembedir (indirimli), diğerleri lagün mavisidir. Her varışta şehir adı ve en düşük fiyat yazar ("Bursa ₺320", "Eskişehir ₺380" …). Kalabalık batıda bazı etiketler noktanın sağında ya da solunda bayrak gibi durur, hiçbiri birbirinin üstüne binmez.
+   - Haritanın altında "İstanbul'dan bu hafta", tarih aralığı ve "8 rota, 3 indirimli". Kartlar en ucuzdan pahalıya: Bursa ₺320, Eskişehir ₺380, Çanakkale ₺480 (üstü çizili ₺560, "%14 indirim") …
+3. Haritada Ankara'nın etiketine ya da altındaki Ankara kartına tıklayın.
+   - Beklenen: **Nereye** alanında "Ankara" yazar. Haritada yalnızca İstanbul → Ankara yayı kalır. Listenin başlığı "İstanbul → Ankara", altında "Bu hafta firmaların fiyatları" olur: Anadolu Ekspres, 6 sefer, en uygun seferin günü ve saati, ₺650,00. Arama kutusunun gün şeridi de açılır.
+4. Arama kutusundaki yer değiştirme düğmesine basın.
+   - Beklenen: Harita Ankara → İstanbul'u gösterir, yay pembedir. İki firma: Karadeniz Hatları ₺540,00 ve Anadolu Ekspres ₺590,00 (üstü çizili ₺650, "%9 indirim"). İkinci firmanın fiyatı daha yüksek olsa da indirimli bir seferi olduğu için rota indirimli renktedir.
+5. Anadolu Ekspres satırına tıklayın.
+   - Beklenen: O günün arama sonuçları açılır (`/seferler?kalkis=6&varis=34&tarih=…`). 23:00 seferinde üstü çizili ₺650 ve "%9 indirim" vardır. Seferi açınca sefer sayfasında da aynı fiyat görünür.
+6. Ana sayfaya dönüp **Tüm rotalar**'a basın.
+   - Beklenen: Ankara'dan beş rota, en ucuzdan pahalıya: İstanbul (pembe, "indirimli sefer var"), Samsun, İzmir, Antalya, Trabzon.
+7. Haritada seferi olmayan bir ile, örneğin Van'a tıklayın.
+   - Beklenen: Soluk, kesik bir yay ve "Van · sefer yok" etiketi. Listede bu hafta bu rotada boş koltuklu sefer olmadığı yazar. Van'a tekrar tıklayınca bütün rotalara dönülür.
+8. Gece temasına geçin.
+   - Beklenen: Harita koyu mor bir levha olur, yaylar lila, indirimli rotalar altındır.
+9. Tarayıcıyı telefon genişliğine getirin.
+   - Beklenen: Harita küçülür, yalnızca kalkışın ve seçili varışın etiketi görünür, yaylar kalınlaşır. Açıklama haritanın altındadır. Fiyatlar haritanın altındaki listededir. Sayfa yana kaymaz.
+10. Klavyeyle gezinin (Tab).
+    - Beklenen: Odak haritaya girmez, arama kutusundan doğrudan rota kartlarına ya da firma satırlarına geçer. Ekran okuyucu kartın adını fiyat, indirim ve boş koltuklarla okur, yükleme sonucu ("İstanbul'dan bu hafta 8 rota, 3 indirimli.") duyurulur.

@@ -9,6 +9,7 @@
 | Faz 2 | `Company`, `BusType` + `BusTypeSeat`, `Bus`. `ApplicationUser.CompanyId` → `Company` yabancı anahtarı |
 | Faz 3 | `City` (81 il, migration ile seed), `Trip`, `TripSeat` (snapshot) |
 | Faz 4 | `Booking` (+ `FailureCode`), `Ticket`, `Payment`, `Refund` (tazminat). `TripSeat.BookingId` yabancı anahtarı. Koltuk durum geçişleri |
+| Faz 11 | `Trip.ListPrice`: isteğe bağlı indirimsiz fiyat ve `CK_Trips_ListPriceAbovePrice` kontrol kısıtı |
 
 ## Genel kurallar
 
@@ -94,6 +95,7 @@ erDiagram
         datetime DepartureUtc
         datetime ArrivalUtc "kalkıştan sonra"
         decimal Price "kuruş olarak saklanır"
+        decimal ListPrice "isteğe bağlı, Price'tan yüksek"
         TripStatus Status "Scheduled, Cancelled"
         datetime CreatedAtUtc
     }
@@ -205,6 +207,7 @@ erDiagram
   - Aynı otobüste zaman aralığı çakışan iki `Scheduled` sefer olamaz. Kural serviste yazma kilidi altında kontrol edilir, eşzamanlı isteklerle test edilir.
   - Kalkış ve varış şehri farklı olmalı, varış kalkıştan sonra olmalı. Bu ikisi DB'de check constraint olarak da tanımlı.
   - Fiyat 0,01–100.000 TL arasında, en fazla iki ondalıklı olmalı.
+  - İndirimsiz fiyat (`ListPrice`, Faz 11) isteğe bağlıdır. Varsa satış fiyatından yüksek, en çok 100.000 TL ve en fazla iki ondalıklı olmalı (`422 invalid_list_price`). Kural DB'de de check constraint'tir. Varsa sefer indirimlidir (`IsDiscounted`, eşlenmez). Bilet her zaman satış fiyatına satılır, iade de onun üzerinden hesaplanır.
   - Pasif otobüse yeni sefer atanamaz. Seferi olan otobüs silinemez (`409 bus_has_trips`).
   - Koltuğu alınmamış sefer düzenlenebilir ve silinebilir. İlk satıştan sonra tek yol iptaldir (Faz 6).
 - **TripSeat:** Şablondan kopyalanır (snapshot). Şablon sonradan değişse de mevcut seferler etkilenmez.
