@@ -1,0 +1,43 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@inject NavigationManager Navigation
+
+@* Sign-in and sign-up (phase 13): the form on the left; on the right the home page's film in a rounded frame, with
+   what an account gives. A layout rather than a component inside each page, so switching between the two pages keeps
+   the frame and its film playing; only the form side changes. Narrow screens show a short strip of the frame above
+   the form. The film is decorative; the list beside it is read as an aside. *@
+<div class="auth">
+    <div class="auth__panel">
+        @Body
+    </div>
+    <aside class="auth__media" aria-labelledby="auth-media-title">
+        <HeroScene />
+        <div class="auth__media-copy">
+            @* Keyed by the page, so the line fades in again when the visitor switches between the two pages. *@
+            <p id="auth-media-title" @key="IsRegister" class="auth__media-title">@Tagline</p>
+            <ul class="auth__benefits">
+                @foreach (var (benefit, index) in Benefits.Select((benefit, index) => (benefit, index)))
+                {
+                    <li class="auth__benefit" style="@($"--i:{index}")">
+                        <span class="auth__benefit-icon"><MudIcon Icon="@benefit.Icon" /></span>
+                        <span><b>@benefit.Title</b>@benefit.Text</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </aside>
+</div>
+
+@code {
+    private static readonly (string Icon, string Title, string Text)[] Benefits =
+    [
+        (Icons.Material.Outlined.EventSeat, "Koltuk haritası", "Otobüsün planından yerinizi görerek seçin."),
+        (Icons.Material.Outlined.ConfirmationNumber, "Anında PNR", "Ödeme onaylanınca biletiniz hemen oluşur."),
+        (Icons.Material.Outlined.PictureAsPdf, "PDF bilet ve iptal", "Biletinizi indirin; planınız değişirse kalkıştan önce iptal edin."),
+    ];
+
+    private bool IsRegister =>
+        Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("kayit", StringComparison.Ordinal);
+
+    private string Tagline => IsRegister ? "Bir hesap, bütün biletleriniz." : "Koltuğunuz sizi bekliyor.";
+}

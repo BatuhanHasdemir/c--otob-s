@@ -1,38 +1,48 @@
 @page "/kayit"
 @inject SessionManager Session
 @inject NavigationManager Navigation
+@layout AuthLayout
 
 <PageTitle>Hesap oluştur - BusTicket</PageTitle>
 
-<AuthShell Title="Hesap oluşturun"Tagline="Bir hesap, bütün biletleriniz."
-           Lead="Birkaç bilgiyle hesabınızı oluşturun; biletleriniz ve PNR kodlarınız tek yerde dursun.">
+<AuthShell Title="Hesap oluşturun"
+           Lead="Birkaç bilgiyle hesabınızı açın; biletleriniz ve PNR kodlarınız tek yerde dursun.">
     <ChildContent>
         <EditForm Model="_form" OnValidSubmit="RegisterAsync">
             <DataAnnotationsValidator />
             <MudStack Spacing="3">
                 <MudTextField T="string" Label="Ad soyad" @bind-Value="_form.FullName" For="@(() => _form.FullName)"
-                              Variant="Variant.Outlined" Disabled="_busy" />
+                              Variant="Variant.Outlined" Disabled="_busy" autocomplete="name" />
                 <MudTextField T="string" Label="E-posta" @bind-Value="_form.Email" For="@(() => _form.Email)"
-                              InputType="InputType.Email" Variant="Variant.Outlined" Disabled="_busy" />
-                <MudTextField T="string" Label="Parola" @bind-Value="_form.Password" For="@(() => _form.Password)"
-                              InputType="InputType.Password" Variant="Variant.Outlined" Disabled="_busy"
-                              HelperText="@($"En az {ContractLimits.PasswordMinLength} karakter.")" />
-                <MudTextField T="string" Label="Parola (tekrar)" @bind-Value="_form.ConfirmPassword"
-                              For="@(() => _form.ConfirmPassword)" InputType="InputType.Password" Variant="Variant.Outlined"
-                              Disabled="_busy" />
+                              InputType="InputType.Email" Variant="Variant.Outlined" Disabled="_busy"
+                              autocomplete="email" spellcheck="false" autocapitalize="off" />
+                <PasswordField Label="Parola" @bind-Value="_form.Password" For="@(() => _form.Password)" Disabled="_busy"
+                               AutoComplete="new-password" Immediate="true" />
+                <PasswordField Label="Parola (tekrar)" @bind-Value="_form.ConfirmPassword" For="@(() => _form.ConfirmPassword)"
+                               Disabled="_busy" AutoComplete="new-password" Immediate="true" />
+                <PasswordChecklist Password="@_form.Password" Confirmation="@_form.ConfirmPassword" />
                 @if (_error is not null)
                 {
-                    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                    <MudAlert @key="_attempts" Severity="Severity.Error" Class="auth-error">@_error</MudAlert>
                 }
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
-                           Size="Size.Large" Disabled="_busy" Class="cta">
-                    Hesap oluştur
+                           Size="Size.Large" Disabled="_busy" Class="cta auth-submit">
+                    @if (_busy)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                        <span>Hesap oluşturuluyor…</span>
+                    }
+                    else
+                    {
+                        <span>Hesap oluştur</span>
+                    }
                 </MudButton>
             </MudStack>
         </EditForm>
     </ChildContent>
     <Footer>
-        Hesabınız var mı?<MudLink Href="@($"giris?returnUrl={Uri.EscapeDataString(Target)}")">Giriş yapın</MudLink>
+        Hesabınız var mı?
+        <MudLink Href="@($"giris?returnUrl={Uri.EscapeDataString(Target)}")" Class="auth-switch">Giriş yapın</MudLink>
     </Footer>
 </AuthShell>
 
@@ -44,6 +54,7 @@
     private readonly RegisterForm _form = new();
     private bool _busy;
     private string? _error;
+    private int _attempts;
 
     private string Target => ReturnUrl.Sanitize(ReturnUrlParameter);
 
@@ -67,6 +78,7 @@
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             _error = ErrorMessages.ForException(exception);
+            _attempts++;
         }
         finally
         {

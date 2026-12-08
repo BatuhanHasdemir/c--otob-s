@@ -1,52 +1,26 @@
-@* Frame of the sign-in, sign-up and password pages: the form card, and beside it a short list of what an account
-   gives. On narrow screens, and when ShowBenefits is off, only the form is shown. *@
+@* The form side of the sign-in, sign-up and password pages: title, lead, the form and a line under it. Sign-in and
+   sign-up put it beside the film of Layout/AuthLayout.razor, without a card; the password page shows it alone, in a
+   card. Its parts arrive one after another (--i orders them). *@
 
-<div class="@(ShowBenefits ? "auth" : "auth auth--single")">
-    <section class="auth__panel">
-        <h1 class="auth__title">@Title</h1>
-        @if (Lead is not null)
-        {
-            <p class="auth__lead">@Lead</p>
-        }
-        <div class="auth__card">
-            @ChildContent
-        </div>
-        @if (Footer is not null)
-        {
-            <div class="auth__footer">@Footer</div>
-        }
-    </section>
-    @if (ShowBenefits)
+<section class="auth-form">
+    <h1 class="auth-form__title auth-enter" style="--i:0">@Title</h1>
+    @if (Lead is not null)
     {
-        <aside class="auth__aside">
-            <h2>@Tagline</h2>
-            <ul>
-                <li>
-                    <span class="auth__aside-icon"><MudIcon Icon="@Icons.Material.Outlined.EventSeat" /></span>
-                    <span><b>Koltuk haritası</b>Otobüsün planından yerinizi görerek seçin.</span>
-                </li>
-                <li>
-                    <span class="auth__aside-icon"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></span>
-                    <span><b>Anında PNR</b>Ödeme onaylanınca biletiniz hemen oluşur.</span>
-                </li>
-                <li>
-                    <span class="auth__aside-icon"><MudIcon Icon="@Icons.Material.Outlined.PictureAsPdf" /></span>
-                    <span><b>PDF bilet ve iptal</b>Biletinizi indirin; planınız değişirse kalkıştan önce iptal edin.</span>
-                </li>
-            </ul>
-        </aside>
+        <p class="auth-form__lead auth-enter" style="--i:1">@Lead</p>
     }
-</div>
+    <div class="auth-form__body auth-enter" style="--i:2">
+        @ChildContent
+    </div>
+    @if (Footer is not null)
+    {
+        <div class="auth-form__footer auth-enter" style="--i:3">@Footer</div>
+    }
+</section>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
     [Parameter] public string? Lead { get; set; }
-
-    /// <summary>Heading of the list beside the form.</summary>
-    [Parameter] public string Tagline { get; set; } = "Koltuğunuz sizi bekliyor.";
-
-    [Parameter] public bool ShowBenefits { get; set; } = true;
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

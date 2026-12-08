@@ -1,7 +1,8 @@
-// The home hero's film (Components/HeroScene.razor). Two muted, looping clips, one per theme; only the one for the
-// current theme is downloaded (its src is set on first use) and played. Switching the theme pauses the old clip and
-// starts the other; CSS crossfades them. Off screen the clip pauses. With prefers-reduced-motion or data saver no clip
-// is loaded at all: the still frame behind them (the CSS background of .scene) stays.
+// The film of Components/HeroScene.razor (the home hero, and the frame beside sign-in and sign-up). Two muted,
+// looping clips, one per theme; only the one for the current theme is downloaded (its src is set on first use) and
+// played. Switching the theme pauses the old clip and starts the other; CSS crossfades them. Off screen the clip
+// pauses. A clip the CSS hides (the sign-in frame on a narrow screen) is not loaded. With prefers-reduced-motion or
+// data saver no clip is loaded at all: the still frame behind them (the CSS background of .scene) stays.
 
 export function start(scene) {
     if (!scene) {
@@ -23,7 +24,8 @@ export function start(scene) {
         const theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
 
         for (const film of films) {
-            const wanted = !still && inView && film.dataset.themeName === theme;
+            const shown = film.getClientRects().length > 0;
+            const wanted = !still && inView && shown && film.dataset.themeName === theme;
 
             if (!wanted) {
                 film.pause();
@@ -46,6 +48,10 @@ export function start(scene) {
 
     const themeWatch = new MutationObserver(sync);
 
+    // The breakpoint where the sign-in frame hides its film (css/app.css, "Narrow screens").
+    const narrow = window.matchMedia('(max-width: 959.98px)');
+    narrow.addEventListener('change', sync);
+
     visibility.observe(scene);
     themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     sync();
@@ -54,6 +60,7 @@ export function start(scene) {
         dispose() {
             visibility.disconnect();
             themeWatch.disconnect();
+            narrow.removeEventListener('change', sync);
             films.forEach(film => film.pause());
         },
     };

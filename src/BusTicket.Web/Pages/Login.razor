@@ -1,31 +1,43 @@
 @page "/giris"
 @inject SessionManager Session
 @inject NavigationManager Navigation
+@layout AuthLayout
 
 <PageTitle>Giriş yap - BusTicket</PageTitle>
 
-<AuthShell Title="Giriş yapın" Lead="Biletlerinize ulaşmak ve koltuk seçmek için hesabınızla giriş yapın.">
+<AuthShell Title="Tekrar hoş geldiniz" Lead="Biletlerinize ulaşmak ve koltuk seçmek için hesabınızla giriş yapın.">
     <ChildContent>
         <EditForm Model="_form" OnValidSubmit="LoginAsync">
             <DataAnnotationsValidator />
             <MudStack Spacing="3">
                 <MudTextField T="string" Label="E-posta" @bind-Value="_form.Email" For="@(() => _form.Email)"
-                              InputType="InputType.Email" Variant="Variant.Outlined" Disabled="_busy" />
-                <MudTextField T="string" Label="Parola" @bind-Value="_form.Password" For="@(() => _form.Password)"
-                              InputType="InputType.Password" Variant="Variant.Outlined" Disabled="_busy" />
+                              InputType="InputType.Email" Variant="Variant.Outlined" Disabled="_busy"
+                              autocomplete="username" spellcheck="false" autocapitalize="off" />
+                <PasswordField Label="Parola" @bind-Value="_form.Password" For="@(() => _form.Password)" Disabled="_busy"
+                               AutoComplete="current-password" />
                 @if (_error is not null)
                 {
-                    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                    @* Keyed by the attempt, so every failed attempt plays the shake again. *@
+                    <MudAlert @key="_attempts" Severity="Severity.Error" Class="auth-error">@_error</MudAlert>
                 }
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
-                           Size="Size.Large" Disabled="_busy" Class="cta">
-                    Giriş yap
+                           Size="Size.Large" Disabled="_busy" Class="cta auth-submit">
+                    @if (_busy)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                        <span>Giriş yapılıyor…</span>
+                    }
+                    else
+                    {
+                        <span>Giriş yap</span>
+                    }
                 </MudButton>
             </MudStack>
         </EditForm>
     </ChildContent>
     <Footer>
-        Hesabınız yok mu? <MudLink Href="@($"kayit?returnUrl={Uri.EscapeDataString(Target)}")">Hesap oluşturun</MudLink>
+        Hesabınız yok mu?
+        <MudLink Href="@($"kayit?returnUrl={Uri.EscapeDataString(Target)}")" Class="auth-switch">Hesap oluşturun</MudLink>
     </Footer>
 </AuthShell>
 
@@ -37,6 +49,7 @@
     private LoginForm _form = new();
     private bool _busy;
     private string? _error;
+    private int _attempts;
 
     private string Target => ReturnUrl.Sanitize(ReturnUrlParameter);
 
@@ -60,6 +73,7 @@
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             _error = ErrorMessages.ForException(exception);
+            _attempts++;
             // A new model (new EditContext) clears the password without flagging the emptied field as invalid.
             _form = new LoginForm { Email = _form.Email };
         }

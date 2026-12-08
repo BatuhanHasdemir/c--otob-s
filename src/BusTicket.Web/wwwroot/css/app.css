@@ -2842,93 +2842,317 @@ html[data-theme="dark"] .scene__grade--night {
 
 /* ------------------------------------------------------------------ Sign-in, sign-up, password */
 
+/* Phase 13: the form beside a rounded frame that plays the home page's film (Layout/AuthLayout.razor). The frame
+   stays put while the visitor switches between sign-in and sign-up; only the form side changes. */
+.page-shell:has(> .auth) {
+    padding-bottom: 1.5rem;
+}
+
 .auth {
     display: grid;
-    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: stretch;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    min-height: calc(100dvh - var(--mud-appbar-height, 64px) - 3.25rem);
+}
+
+.auth__panel {
+    display: flex;
+    flex-direction: column;
     justify-content: center;
-    gap: clamp(1.5rem, 5vw, 4rem);
-    padding-top: clamp(0rem, 3vw, 2rem);
+    padding-block: clamp(1rem, 4vh, 3rem);
 }
 
-.auth--single {
-    grid-template-columns: minmax(0, 28rem);
+    .auth__panel .auth-form {
+        width: min(100%, 26rem);
+        margin-inline: auto;
+    }
+
+/* The frame: the film (Components/HeroScene.razor) under a grade that darkens towards the words at the bottom. */
+.auth__media {
+    position: sticky;
+    top: calc(var(--mud-appbar-height, 64px) + 1rem);
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    height: calc(100dvh - var(--mud-appbar-height, 64px) - 3.25rem);
+    min-height: 32rem;
+    max-height: 54rem;
+    padding: clamp(1.5rem, 3vw, 2.75rem);
+    border-radius: 28px;
+    color: #ffffff;
+    box-shadow: var(--shadow-lg);
+    animation: auth-frame-in 900ms var(--ease-out) both;
 }
 
-.auth__title {
-    margin: 0;
-    font: 700 clamp(1.6rem, 3vw, 2rem)/1.2 var(--font-display);
-    letter-spacing: -0.015em;
+.auth__media .scene__veil {
+    display: none;
 }
 
-.auth__lead {
-    margin: 0.5rem 0 1.25rem;
-    color: var(--ink-2);
-    line-height: 1.55;
-}
-
-.auth__card {
-    padding: 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-md);
-}
-
-.auth__footer {
-    margin-top: 1rem;
-    color: var(--ink-2);
-}
-
-.auth__aside {
-    align-self: stretch;
-    padding: clamp(1.5rem, 3vw, 2.25rem);
-    border-radius: 16px;
+.auth__media .scene__grade--day {
     background:
-        radial-gradient(70% 90% at 100% 0%, var(--hero-glow), transparent 70%),
-        linear-gradient(135deg, var(--hero) 0%, var(--hero-2) 100%);
-    color: var(--on-hero);
+        radial-gradient(70% 55% at 100% 0%, rgba(255, 126, 182, 0.42) 0%, rgba(255, 126, 182, 0) 70%),
+        linear-gradient(180deg, rgba(6, 46, 56, 0.05) 0%, rgba(6, 46, 56, 0.28) 45%, rgba(4, 30, 38, 0.9) 100%);
 }
 
-html[data-theme="dark"] .auth__aside {
-    border: 1px solid var(--line);
+.auth__media .scene__grade--night {
+    background:
+        radial-gradient(70% 50% at 85% 100%, rgba(247, 184, 68, 0.22) 0%, rgba(247, 184, 68, 0) 70%),
+        linear-gradient(180deg, rgba(11, 8, 17, 0.2) 0%, rgba(23, 12, 43, 0.45) 45%, rgba(11, 8, 17, 0.93) 100%);
 }
 
-    .auth__aside h2 {
-        margin: 0 0 1.5rem;
-        font: 700 1.5rem/1.25 var(--font-display);
-        letter-spacing: -0.015em;
-    }
+.auth__media-copy {
+    position: relative;
+    display: grid;
+    gap: 1.5rem;
+    max-width: 30rem;
+}
 
-    .auth__aside ul {
-        display: grid;
-        gap: 1.25rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
+.auth__media-title {
+    margin: 0;
+    font: 750 clamp(1.8rem, 2.8vw, 2.6rem)/1.08 var(--font-display);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    animation: auth-line-in 700ms var(--ease-out) 250ms both;
+}
 
-    .auth__aside li {
-        display: flex;
-        gap: 0.9rem;
-        color: var(--on-hero-2);
-        line-height: 1.5;
-    }
+.auth__benefits {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
 
-    .auth__aside b {
+/* Glass over the film: a hairline, a lighter top edge and a blur of what is behind. */
+.auth__benefit {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    animation: auth-line-in 700ms var(--ease-out) both;
+    animation-delay: calc(420ms + var(--i, 0) * 90ms);
+}
+
+    .auth__benefit b {
         display: block;
-        color: var(--on-hero);
+        color: #ffffff;
+        font-weight: 650;
     }
 
-.auth__aside-icon {
+.auth__benefit-icon {
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--on-hero);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .auth__benefit {
+        background: rgba(6, 28, 36, 0.88);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* The form side: no card beside the frame, a card when the page stands alone (password). */
+.auth-form {
+    width: 100%;
+}
+
+.auth-form__title {
+    margin: 0;
+    font: 750 clamp(1.9rem, 3.2vw, 2.5rem)/1.1 var(--font-display);
+    letter-spacing: -0.03em;
+}
+
+.auth-form__lead {
+    max-width: 36ch;
+    margin: 0.6rem 0 1.75rem;
+    color: var(--ink-2);
+    line-height: 1.6;
+}
+
+.auth-form__footer {
+    margin-top: 1.5rem;
+    color: var(--ink-2);
+}
+
+.auth-switch.mud-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: 0.2rem;
+    font-weight: 650;
+}
+
+    .auth-switch.mud-link::after {
+        content: "→";
+        transition: transform 180ms var(--ease-out);
+    }
+
+.auth-single {
+    max-width: 28rem;
+    margin: clamp(0rem, 3vw, 2rem) auto 0;
+}
+
+    .auth-single .auth-form__body {
+        padding: 1.5rem;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow-md);
+    }
+
+/* The main button carries a soft shadow in the brand colour, so it reads as the way forward. */
+.auth-submit.mud-button-filled,
+.auth-submit.mud-button-filled:hover {
+    box-shadow: 0 14px 28px -14px color-mix(in oklab, var(--brand) 70%, transparent);
+}
+
+/* The form's parts arrive one after another; a refused attempt shakes its message once. */
+.auth-enter {
+    animation: auth-enter 560ms var(--ease-out) both;
+    animation-delay: calc(60ms + var(--i, 0) * 70ms);
+}
+
+.auth-error {
+    animation: auth-shake 420ms var(--ease-out);
+}
+
+@keyframes auth-enter {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+        filter: blur(4px);
+    }
+}
+
+@keyframes auth-line-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+        filter: blur(6px);
+    }
+}
+
+@keyframes auth-frame-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+        clip-path: inset(3% 3% 3% 3% round 28px);
+    }
+
+    to {
+        clip-path: inset(0 round 28px);
+    }
+}
+
+@keyframes auth-shake {
+    0% {
+        opacity: 0;
+        transform: translateX(0);
+    }
+
+    20% {
+        opacity: 1;
+        transform: translateX(-6px);
+    }
+
+    40% {
+        transform: translateX(5px);
+    }
+
+    60% {
+        transform: translateX(-3px);
+    }
+
+    80% {
+        transform: translateX(2px);
+    }
+}
+
+/* A new password's checklist (Components/PasswordChecklist.razor): each line turns green with a check that pops in. */
+.pw-checks {
+    display: grid;
+    gap: 0.35rem;
+    margin: -0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-3);
+    font-size: 0.85rem;
+}
+
+.pw-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: color 200ms ease;
+}
+
+.pw-check__icon {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+    color: #ffffff;
+    transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+    .pw-check__icon .mud-icon-root {
+        font-size: 13px;
+        opacity: 0;
+        transform: scale(0.4);
+        transition: transform 250ms var(--ease-out), opacity 150ms ease;
+    }
+
+.pw-check.is-met {
+    color: var(--ok);
+}
+
+    .pw-check.is-met .pw-check__icon {
+        border-color: var(--ok-bar);
+        background: var(--ok-bar);
+    }
+
+        .pw-check.is-met .pw-check__icon .mud-icon-root {
+            opacity: 1;
+            transform: none;
+        }
+
+html[data-theme="dark"] .pw-check__icon {
+    color: #0b0811;
+}
+
+/* A live password field (PasswordField with Immediate) does not shout while the user is still typing: the checklist
+   under it already says what is missing. Its error comes back once focus leaves the field, and a submit click does
+   that. (MudBlazor sets the helper's display and the error colours with !important, so these must too.) */
+.pw-field--live:focus-within .mud-input-helper-text.mud-input-error {
+    display: none !important;
+}
+
+.pw-field--live:focus-within .mud-input-label.mud-input-error {
+    color: var(--mud-palette-primary) !important;
+}
+
+.pw-field--live .mud-input-error:focus-within .mud-input-outlined-border {
+    border-color: var(--mud-palette-primary) !important;
 }
 
 /* ------------------------------------------------------------------ Not found */
@@ -3247,12 +3471,35 @@ html[data-theme="dark"] .auth__aside {
             grid-row: 2;
         }
 
+    /* Sign-in and sign-up: the frame becomes a short strip above the form, with its still frame only (no film to
+       download on a phone) and the line without the list. */
     .auth {
-        grid-template-columns: minmax(0, 28rem);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+        min-height: 0;
     }
 
-    .auth__aside {
-        display: none;
+    .auth__media {
+        order: -1;
+        position: relative;
+        top: auto;
+        height: 9.5rem;
+        min-height: 0;
+        padding: 1.25rem 1.4rem;
+        border-radius: 20px;
+    }
+
+        .auth__media .scene__film,
+        .auth__benefits {
+            display: none;
+        }
+
+    .auth__media-title {
+        font-size: 1.55rem;
+    }
+
+    .auth__panel {
+        padding-block: 0;
     }
 
     .steps__list {
@@ -3600,4 +3847,13 @@ html[data-theme="dark"] .auth__aside {
     @keyframes banner-in { from { opacity: 0; } }
     @keyframes check-in { from { opacity: 0; } }
     @keyframes intro-in { from { opacity: 0; } }
+    @keyframes auth-enter { from { opacity: 0; } }
+    @keyframes auth-line-in { from { opacity: 0; } }
+    @keyframes auth-frame-in { from { opacity: 0; } }
+    @keyframes auth-shake { from { opacity: 0; } }
+
+    .pw-check__icon .mud-icon-root,
+    .auth-switch.mud-link::after {
+        transform: none !important;
+    }
 }
