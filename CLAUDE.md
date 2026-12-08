@@ -44,5 +44,6 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 - [x] Faz 9 — Görsel yenileme (`docs/phase-9.md`, etiket `phase-9`; plan dışı, sonradan istendi; 2. turda aydınlık tema, karanlık seçici ve fotoğraflı hero; 3. turda tam ekran videolu hero, sabah lagün-beyaz-pembe ve gece siyah-mor-altın paleti, "Hesap oluştur"; 4. turda yavaşlatılmış gece videosu ve hero ile birleşen, kaydırınca cama dönen üst çubuk; 5. turda gece videosu 5 kat yavaş)
 - [x] Faz 10 — Sefer tarihleri (`docs/phase-10.md`, etiket `phase-10`; plan dışı, sonradan istendi; `GET api/trips/dates` ve arama kutusunda gün şeridi; 2. turda "Sonraki 30 gün" ve her cihazda oklar)
 - [x] Faz 11 — 3B Türkiye haritası ve indirimli seferler (`docs/phase-11.md`, etiket `phase-11`; plan dışı, sonradan istendi; `Trip.ListPrice`, `GET api/trips/routes` ve `GET api/trips/offers`, ana sayfada eğik il haritası ve firmaların haftalık fiyat listesi)
+- [x] Faz 12 — Arama kutusu (`docs/phase-12.md`, etiket `phase-12`; plan dışı, sonradan istendi; `GET api/trips/connections`, il listelerinde yalnızca seferi olan iller, görünür ×, takvimli tarih alanı, Bugün/Yarın ve "Sefer ara")
 
-Mevcut faz: Faz 11 tamamlandı; planlanan sekiz faz ve sonradan eklenen görsel yenileme, sefer tarihleri, Türkiye haritası ve indirimli seferler bitti
+Mevcut faz: Faz 12 tamamlandı; planlanan sekiz faz ve sonradan eklenen görsel yenileme, sefer tarihleri, Türkiye haritası, indirimli seferler ve yeni arama kutusu bitti

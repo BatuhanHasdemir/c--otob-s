@@ -49,25 +49,38 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 
 ## 1. Sefer arama
 
-1. Ana sayfada **Nereden** alanına `ankara`, **Nereye** alanına `ISTANBUL` yazın ve önerilen şehri seçin.
-   - Beklenen: Büyük/küçük harf ve Türkçe harf fark etmez. `istanbul`, `ISTANBUL` ve `İstanbul` aynı sonucu verir, `canakkale` de "Çanakkale"yi bulur.
-   - İki şehir seçilince arama kutusunun altında **Seferi olan günler** şeridi açılır. Yarından başlayarak 14 gün listelenir. Her kartta gün ("Yarın", "Per" …), tarih, "3 sefer" ve en düşük fiyat **₺540** yazar. Seferi olmayan gün listede yoktur.
+1. Ana sayfada **Nereden** alanına tıklayın.
+   - Beklenen: Listede yalnızca satışta seferi olan dört kalkış ili vardır: Ankara, İstanbul, İzmir, Trabzon. **Tarih** alanında bugünün tarihi yazar ("8 Aralık 2026 Sal" gibi), yanında **Bugün** seçilidir.
+2. `ankara` yazıp Ankara'yı seçin, sonra **Nereye** alanına tıklayın.
+   - Beklenen: Yalnızca Ankara'dan seferi olan iller çıkar: Antalya, İstanbul, İzmir, Samsun, Trabzon.
+   - Büyük/küçük harf ve Türkçe harf fark etmez: `ISTANBUL`, `istanbul` ve `İstanbul` aynı sonucu verir. Listede olmayan bir il yazılırsa (`van`) "Yazdığınıza uyan, seferi olan bir il yok." yazar.
+3. İstanbul'u seçin.
+   - Beklenen: Arama kutusunun altında **Seferi olan günler** şeridi açılır. Yarından başlayarak 14 gün listelenir. Her kartta gün ("Yarın", "Per" …), tarih, "3 sefer" ve en düşük fiyat **₺540** yazar. Seferi olmayan gün listede yoktur.
    - Şerit yana kayar. İki uçta ok düğmeleri vardır, telefonda da görünür ve parmakla kaydırmak da mümkündür. Klavyede bir karta Tab ile gelince sol/sağ ok tuşları, Home ve End kartlar arasında gezdirir.
    - Şeridin sonunda kesik çerçeveli **Sonraki 30 gün** kartı vardır ("7 Oca – 5 Şub", "Göster"). Demo seferleri 14 gün sürdüğü için tıklayınca şeridin altında "… arasında da satışta sefer yok." yazar, başlıktaki aralık "Önümüzdeki 60 gün" olur.
-2. Şeritte **Yarın** kartına tıklayın.
-   - Beklenen: Sonuç sayfası açılır. Başlık "Ankara → İstanbul", altında tarih. Şeritte yarın lagün mavisi çerçeveyle seçili görünür. İki firmanın üç seferi kalkış saatine göre listelenir:
+4. **Tarih** alanına tıklayın.
+   - Beklenen: Takvim açılır, hafta pazartesiyle başlar. Bugünden önceki günler seçilemez. Seferi olan günlerin altında yeşil bir nokta vardır, altta "Seferi olan gün" ve "Hepsi dolu" açıklaması durur. Bugün boştur, çünkü demo seferleri yarından başlar.
+   - Bir sonraki aya geçin: noktalar o ayın seferli günlerinde de belirir (ay başına bir istek).
+   - Bir güne tıklayın: takvim kapanır, alan o günü gösterir, şeritte aynı gün çerçeveyle işaretlenir. O gün bugün ya da yarınsa yandaki düğme de seçili görünür.
+5. **Bugün**'e, sonra **Sefer ara**'ya basın.
+   - Beklenen: Sonuç sayfası açılır ve "Seçtiğiniz tarihte bu güzergâhta satışta sefer yok." yazar.
+6. **Yarın**'a, sonra **Sefer ara**'ya basın.
+   - Beklenen: Başlık "Ankara → İstanbul", altında tarih. Şeritte yarın çerçeveyle seçili görünür. İki firmanın üç seferi kalkış saatine göre listelenir:
      - Anadolu Ekspres, 08:30 - 14:00, "5 sa 30 dk", **27 / 30 boş koltuk**, ₺650,00
      - Karadeniz Hatları, 12:00 - 17:30, "5 sa 30 dk", 44 / 44 boş koltuk, ₺540,00
      - Anadolu Ekspres, 23:00 - 04:30, "5 sa 30 dk (+1 gün)", 30 / 30 boş koltuk, ₺590,00. Bu sefer indirimlidir: fiyatın üstünde üstü çizili ₺650 ve "%9 indirim" rozeti vardır.
    - Saatler İstanbul saatidir. API UTC döner, arayüz çevirir.
-3. Şeritte başka bir güne tıklayın.
-   - Beklenen: Adres ve başlık o güne geçer, seçili kart değişir, liste yenilenir.
-4. Kalkış ve varışı aynı şehir yapın.
-   - Beklenen: Şerit yerine "Kalkış ve varış şehri aynı olamaz." yazar.
-5. **Nereden** `Adıyaman`, **Nereye** `Ağrı` seçin.
-   - Beklenen: "Önümüzdeki 30 günde bu güzergâhta satışta sefer yok. Sonraki günlere bakabilir ya da başka bir güzergâh deneyebilirsiniz." Yanında **Sonraki 30 gün** kartı vardır.
-   - İsterseniz firma yöneticisiyle (14. bölüm) bu güzergâha 40 gün sonrası için bir sefer ekleyip **Sonraki 30 gün**'e tıklayın. O gün şeritte belirir ve klavye odağı ona geçer.
-
+7. Şeritte başka bir güne tıklayın.
+   - Beklenen: Sonuçlar hemen o güne geçer (Sefer ara gerekmez). Adres, başlık ve tarih alanı o günü gösterir.
+8. **Nereden** alanındaki yuvarlak **×** düğmesine basın, sonra **Nereden**'e tıklayın.
+   - Beklenen: Alan boşalır. Liste yalnızca İstanbul'a seferi olan illeri gösterir: Ankara, İzmir. Ekran okuyucu × düğmesini "Temizle" diye okur.
+9. **Nereden**'i boş bırakıp **Sefer ara**'ya basın.
+   - Beklenen: Nereden alanının çerçevesi kırmızı olur, altında "Aramak için kalkış ve varış şehrini seçin." yazar. Sayfa değişmez.
+10. **Nereden** İstanbul, **Nereye** Trabzon seçin ve ⇄ ile yerlerini değiştirin.
+    - Beklenen: Trabzon'dan İstanbul'a sefer yoktur (listelerden seçilerek bu rota kurulamaz, yer değiştirme ise bu yönü dener): "Önümüzdeki 30 günde bu güzergâhta satışta sefer yok. Sonraki günlere bakabilir ya da başka bir güzergâh deneyebilirsiniz." Yanında **Sonraki 30 gün** kartı vardır.
+    - İsterseniz firma yöneticisiyle (14. bölüm) Trabzon → İstanbul için 40 gün sonrasına bir sefer ekleyip **Sonraki 30 gün**'e tıklayın. O gün şeritte belirir ve klavye odağı ona geçer. İl listeleri yeni rotayı en geç 5 dakika sonra ya da sayfa yenilenince gösterir.
+11. **Nereden** ve **Nereye**'yi temizleyip önce **Nereye**'ye tıklayın.
+    - Beklenen: Liste seferi olan dokuz varış ilini gösterir: Ankara, Antalya, Bursa, Çanakkale, Eskişehir, İstanbul, İzmir, Samsun, Trabzon. Trabzon'u seçince **Nereden** listesi yalnızca Ankara ve İstanbul'u gösterir.
 ## 2. Koltuk haritası (giriş yapmadan)
 
 1. 08:30 seferinde **Koltuk seç**'e tıklayın.
@@ -280,7 +293,7 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 ## 17. Dar ekran
 
 1. Tarayıcının geliştirici araçlarında (F12) cihaz görünümünü açın (`Ctrl+Shift+M`) ve 375 piksel genişliğinde bir telefon seçin. Platform yöneticisi oturumuyla **Yönetim → Firmalar**'a ve bir firmanın ayrıntısına bakın.
-   - Beklenen: Sayfa yana kaymaz. Tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir, düğmeler kartın sağ altındadır. Üst çubukta yalnızca simgeler görünür.
+   - Beklenen: Sayfa yana kaymaz. Ana sayfanın arama kutusunda Nereden ile Nereye alt alta, ⇄ sağdadır. Tarih alanı tam satırdır, altında **Bugün | Yarın** ve **Sefer ara** yan yanadır. Tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir, düğmeler kartın sağ altındadır. Üst çubukta yalnızca simgeler görünür.
 2. Firma yöneticisi ile **Seferler** ve **İşlem kayıtları**'na, ilk yolcu hesabıyla bir rezervasyonun ayrıntısına bakın.
    - Beklenen: Aynı kart görünümü. Bilet kartında **PDF** ve **İptal et** düğmeleri görünür, yana kaydırmak gerekmez.
 3. Cihaz görünümünü kapatın.
