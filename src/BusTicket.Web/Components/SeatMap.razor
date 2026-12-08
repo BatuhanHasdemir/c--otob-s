@@ -1,28 +1,35 @@
-@* The bus seen from above, front at the top. Rows and columns come from the bus type; empty columns are the aisle. *@
+@* The bus seen from above. Rows and columns come from the bus type; empty columns are the aisle. On a narrow screen the
+   front is at the top. Where there is room (a container query on .seat-stage) a bus of up to
+   SeatMapShape.MaxTurnedRows rows is turned a quarter to the left: the front is on the left, the driver's side at the
+   bottom, and the map is about as tall as five seats instead of a whole bus. Positions are CSS variables (--r, --c and
+   the turned line --cr) so the stylesheet can swap rows and columns. *@
 
-<div class="bus" role="group" aria-label="Koltuk haritası">
-    <BusFront />
-    <div class="seat-grid" style="@GridStyle">
-        @foreach (var seat in Selection.Map.Seats)
-        {
-            var view = Selection.Describe(seat);
-            <button type="button" class="seat @view.CssClass" style="@($"grid-row:{seat.Row};grid-column:{seat.Column}")"
-                    disabled="@(!view.IsClickable)" title="@view.Label" aria-label="@view.Label"
-                    aria-pressed="@(view.IsSelected ? "true" : "false")"
-                    @onclick="() => OnSeatClick.InvokeAsync(seat.SeatNumber)">
-                @seat.SeatNumber
-            </button>
-        }
+<div class="@(SeatMapShape.CanTurn(Selection.Map) ? "seat-map seat-map--turns" : "seat-map")" style="@MapStyle">
+    <div class="bus" role="group" aria-label="Koltuk haritası">
+        <BusFront />
+        <div class="seat-grid">
+            @foreach (var seat in Selection.Map.Seats)
+            {
+                var view = Selection.Describe(seat);
+                <button type="button" class="seat @view.CssClass"
+                        style="@($"--r:{seat.Row};--c:{seat.Column};--cr:{SeatMapShape.TurnedLine(seat.Column, _columns)}")"
+                        disabled="@(!view.IsClickable)" title="@view.Label" aria-label="@view.Label"
+                        aria-pressed="@(view.IsSelected ? "true" : "false")"
+                        @onclick="() => OnSeatClick.InvokeAsync(seat.SeatNumber)">
+                    @seat.SeatNumber
+                </button>
+            }
+        </div>
     </div>
-</div>
 
-<div class="seat-legend" aria-hidden="true">
-    <span><i class="seat seat--free"></i>Boş</span>
-    <span><i class="seat seat--selected"></i>Seçili</span>
-    <span><i class="seat seat--taken-female"></i>Dolu (kadın)</span>
-    <span><i class="seat seat--taken-male"></i>Dolu (erkek)</span>
-    <span><i class="seat seat--only-female"></i>Yalnızca kadın</span>
-    <span><i class="seat seat--only-male"></i>Yalnızca erkek</span>
+    <div class="seat-legend" aria-hidden="true">
+        <span><i class="seat seat--free"></i>Boş</span>
+        <span><i class="seat seat--selected"></i>Seçili</span>
+        <span><i class="seat seat--taken-female"></i>Dolu (kadın)</span>
+        <span><i class="seat seat--taken-male"></i>Dolu (erkek)</span>
+        <span><i class="seat seat--only-female"></i>Yalnızca kadın</span>
+        <span><i class="seat seat--only-male"></i>Yalnızca erkek</span>
+    </div>
 </div>
 
 @code {
@@ -30,12 +37,14 @@
 
     [Parameter] public EventCallback<int> OnSeatClick { get; set; }
 
-    private string GridStyle
+    private int _rows = 1;
+    private int _columns = 1;
+
+    private string MapStyle => $"--rows:{_rows};--cols:{_columns}";
+
+    protected override void OnParametersSet()
     {
-        get
-        {
-            var columns = Selection.Map.Seats.Count == 0 ? 1 : Selection.Map.Seats.Max(s => s.Column);
-            return $"grid-template-columns:repeat({columns}, var(--seat-size))";
-        }
+        _rows = SeatMapShape.Rows(Selection.Map);
+        _columns = SeatMapShape.Columns(Selection.Map);
     }
 }

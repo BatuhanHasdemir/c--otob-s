@@ -2294,11 +2294,26 @@ html[data-theme="dark"] .scene__grade--night {
     line-height: 1.55;
 }
 
+/* The seat map's box: its width, not the window's, decides whether the bus is turned (see the container queries after
+   the legend). */
 .seat-stage {
+    container: seat-stage / inline-size;
+}
+
+.seat-map {
     display: flex;
     flex-direction: column;
     align-items: center;
 }
+
+    .seat-map .seat-grid {
+        grid-template-columns: repeat(var(--cols), var(--seat-size));
+    }
+
+        .seat-map .seat-grid .seat {
+            grid-row: var(--r);
+            grid-column: var(--c);
+        }
 
 /* The bus seen from above: a rounded nose with the windscreen, the driver's wheel, then the seats. */
 .bus {
@@ -2360,11 +2375,12 @@ html[data-theme="dark"] .scene__grade--night {
     justify-content: center;
     width: var(--seat-size);
     height: var(--seat-size);
+    --back: 0 -4px;
     padding: 0 0 3px;
     border: 1.5px solid var(--seat-free-line);
     border-radius: 7px 7px 10px 10px;
     background: var(--seat-free);
-    box-shadow: inset 0 -4px 0 var(--seat-cushion);
+    box-shadow: inset var(--back) 0 var(--seat-cushion);
     color: var(--ink);
     font: 600 0.875rem/1 var(--font-display);
     cursor: pointer;
@@ -2387,7 +2403,7 @@ html[data-theme="dark"] .scene__grade--night {
 .seat--selected {
     border-color: var(--seat-pick);
     background: var(--seat-pick);
-    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2);
+    box-shadow: inset var(--back) 0 rgba(0, 0, 0, 0.2);
     color: var(--seat-pick-ink);
 }
 
@@ -2458,6 +2474,85 @@ html[data-theme="dark"] .scene__grade--night {
         cursor: default;
         animation: none;
     }
+
+/* Room for a turned bus (Components/SeatMap.razor, at most MaxTurnedRows rows): the front goes to the left and the
+   driver's side to the bottom, so a row of seats becomes a column. The nose, the windscreen bar, the dashed line behind
+   the driver and each seat's back rest turn with it. From 44rem (a tablet) the seats are a little smaller so a bus of
+   SeatMapShape.MaxTurnedRows rows (about 43.75rem) still fits; from 48rem they have their full size. */
+@container seat-stage (min-width: 44rem) {
+    .seat-map--turns .bus {
+        --seat-size: 2.3rem;
+        display: inline-flex;
+        align-items: stretch;
+        padding: 1rem 1.25rem 1rem 1rem;
+        border-radius: 2.25rem 1rem 1rem 2.25rem;
+    }
+
+        .seat-map--turns .bus::before {
+            top: 22%;
+            right: auto;
+            bottom: 22%;
+            left: -2px;
+            width: 5px;
+            height: auto;
+            border-radius: 0 6px 6px 0;
+        }
+
+    .seat-map--turns .bus__front {
+        flex-direction: column-reverse;
+        margin: 0 0.9rem 0 0;
+        padding: 0.2rem 0.8rem 0.2rem 0.25rem;
+        border-bottom: 0;
+        border-right: 1px dashed var(--line-strong);
+    }
+
+    .seat-map--turns .bus__direction .mud-icon-root {
+        transform: rotate(-90deg);
+    }
+
+    .seat-map--turns .seat-grid {
+        grid-template-columns: repeat(var(--rows), var(--seat-size));
+        grid-template-rows: repeat(var(--cols), var(--seat-size));
+        gap: 0.35rem;
+    }
+
+        .seat-map--turns .seat-grid .seat {
+            --back: -4px 0;
+            grid-row: var(--cr);
+            grid-column: var(--r);
+            padding: 0 3px 0 0;
+            border-radius: 7px 10px 10px 7px;
+        }
+
+    .seat-map--turns .seat-legend .seat {
+        border-radius: 3px 4px 4px 3px;
+    }
+}
+
+@container seat-stage (min-width: 48rem) {
+    .seat-map--turns .bus {
+        --seat-size: 2.6rem;
+    }
+
+    .seat-map--turns .seat-grid {
+        gap: 0.4rem;
+    }
+}
+
+/* Wider still: the legend stands beside the bus instead of under it. */
+@container seat-stage (min-width: 60rem) {
+    .seat-map--turns {
+        flex-direction: row;
+        justify-content: center;
+        gap: 2.5rem;
+    }
+
+        .seat-map--turns .seat-legend {
+            flex-direction: column;
+            flex-wrap: nowrap;
+            margin-top: 0;
+        }
+}
 
 .passenger {
     margin-bottom: 0.75rem;
@@ -2537,11 +2632,65 @@ html[data-theme="dark"] .scene__grade--night {
     font-variant-numeric: tabular-nums;
 }
 
+/* The checkout's total is keyed on its value (Pages/Trip.razor): a new amount drops into place. */
+.checkout-total .total {
+    display: inline-block;
+    animation: total-tick 320ms var(--ease-out);
+}
+
+@keyframes total-tick {
+    from {
+        opacity: 0.3;
+        transform: translateY(-8px);
+    }
+}
+
 .lock-card {
     display: grid;
     align-content: start;
     justify-items: start;
     gap: 0.75rem;
+}
+
+.lock-card__text {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.lock-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* Under a turned bus the checkout has the full width: passengers on the left, payment and the total on the right. */
+.checkout__pay {
+    margin-top: 1.75rem;
+}
+
+@media (min-width: 960px) {
+    .checkout--split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        align-items: start;
+    }
+
+        .checkout--split .checkout__people {
+            padding-right: 2rem;
+        }
+
+        .checkout--split .checkout__pay {
+            align-self: stretch;
+            margin-top: 0;
+            padding-left: 2rem;
+            border-left: 1px solid var(--line);
+        }
+
+    .lock-card--wide {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 1.25rem;
+    }
 }
 
 /* ------------------------------------------------------------------ Tickets */
