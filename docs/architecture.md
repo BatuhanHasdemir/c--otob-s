@@ -327,7 +327,7 @@ flowchart LR
     - `wwwroot/js/theme.js` `<head>` içinde, Blazor'dan önce çalışır. Kayıtlı temayı (`localStorage` `busticket.theme`) ilk boyamadan önce uygular. Böylece karanlık temada bir an beyaz ekran görünmez.
     - `Ui/ThemePreference.cs` içindeki `BrowserThemeStore` aynı betiği `IJSInProcessRuntime` ile eşzamanlı çağırır. `MainLayout`'un ilk çizimi doğru temayla yapılır.
     - Betik yüklenemezse uygulama aydınlık temada çalışmaya devam eder.
-  - **Renkler:** Mavi marka ve kontrol rengidir. Turuncu yalnızca yolcunun ana eylemlerindedir: Sefer ara, Koltuk seç, Satın al.
+  - **Renkler:** Mavi marka ve kontrol rengidir. Turuncu yalnızca yolcunun ana eylemlerinde (Koltuk seç, Satın al, Biletlerim boşken Sefer ara) ve gün şeridindeki en düşük fiyatlarda.
   - **Hareket az ve işlevseldir:**
     - Basılan düğme küçülür. Menü ve pencere 150–200 ms'de açılır. Yolcu sayfaları bir kez solarak gelir. Seçilen koltuk yerine oturur. Ödeme sonrası başarı şeridi belirir.
     - Panellerde (`/firma`, `/yonetim`) içerik animasyonu yoktur.
@@ -336,6 +336,12 @@ flowchart LR
   - **Firma rozeti:** Harfleri ve rengi firma adından türetilir (`Ui/CompanyMark`, FNV-1a). Hiçbir şey saklanmadan her sayfada aynı görünür.
   - **Hero fotoğrafı:** `wwwroot/img` içinde iki boyutta yerel dosyadır (`srcset`). CSP `img-src 'self' data:` başka siteden görsele izin vermez. Kaynak ve lisans README'nin "Görseller" bölümünde.
   - **Fontlar:** CSP `font-src` web fontuna izin vermediği için sistem fontları (Segoe UI Variable) kullanılır.
+- **Sefer tarihleri (Faz 10):**
+  - `SearchForm`'da tarih alanı yoktur. İki şehir seçilince `TripDateStrip`, `GET /api/trips/dates` ile önümüzdeki 30 günün seferi olan günlerini yükler. Her gün bir bağlantıdır (`seferler?kalkis=…&varis=…&tarih=…`).
+  - Kartın metni (gün adı, "Bugün"/"Yarın", sefer sayısı, en düşük fiyat, ekran okuyucu adı) `Ui/TripDateCard` içinde, test edilebilir düz bir sınıftadır.
+  - Şerit tek satırdır ve yana kayar. `wwwroot/js/dates.js` (ilk kullanımda modül olarak yüklenir) seçili günü ortalar ve ok düğmelerini kaydırma konumuna göre gizler. Betik yüklenemezse şerit yine kaydırılır.
+  - Rota hızla değişirse yalnızca son isteğin cevabı gösterilir.
+  - Sunucu günleri İstanbul takvimine göre bellekte gruplar, çünkü UTC zamanın Türkiye günü saat dilimi kurallarına bağlıdır ve SQLite bunları bilmez. Aramayla aynı "satışta" kuralı (`BookableTrips`) kullanılır, böylece şeritteki her gün aramada aynı sayıda sefer verir.
 - **Hata metni:** `ErrorMessages` sabit hata kodunu Türkçe metne çevirir. Cevaptaki `seatNumbers` ("Koltuk: 3, 5") ve `conflictingDates`/`pastDates` ("Tarih: …", en çok 10 gün) metnin sonuna eklenir.
 - **Kültür ve zaman:** Varsayılan kültür `tr-TR`. API'den gelen UTC zamanlar Europe/Istanbul saatine çevrilerek gösterilir, para ₺ ile biçimlenir.
 - **Bilet indirme:** PDF, token gerektirdiği için doğrudan bağlantıyla açılamaz. `BusTicketApi` dosyayı `fetch` ile alır, `wwwroot/js/download.js` onu blob adresine koyup geçici bir `<a download>` ile kaydettirir. Bağlantıya tıklamak `connect-src` kuralına tabi olmadığı için CSP gevşetilmedi.

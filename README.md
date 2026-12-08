@@ -15,7 +15,7 @@ Belgeler:
 - [`docs/known-issues.md`](docs/known-issues.md): bilinen eksikler ve sınırlamalar
 - `docs/phase-N.md`: her fazın raporu
 
-> Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**, **Faz 9 — Görsel yenileme**.
+> Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**, **Faz 9 — Görsel yenileme**, **Faz 10 — Sefer tarihleri**.
 
 ## Gereksinimler
 
@@ -111,8 +111,8 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
 | Adres | Sayfa | Kim |
 |---|---|---|
-| `/` | Sefer arama | Herkes |
-| `/seferler` | Arama sonuçları | Herkes |
+| `/` | Sefer arama: kalkış ve varış seçilince seferi olan günler sefer sayısı ve en düşük fiyatla listelenir | Herkes |
+| `/seferler` | Arama sonuçları. Üstteki gün şeridinden başka bir gün seçilebilir | Herkes |
 | `/sefer/{id}` | Koltuk haritası, yolcu bilgileri, test kartı seçimi ve satın alma | Harita herkese, satın alma yolcuya |
 | `/biletlerim`, `/biletlerim/{pnr}` | Yolcunun biletleri ve tamamlanmayan işlemleri. Bilet ayrıntısında her bilet için PDF indirme ve iptal (iade tutarı onaydan önce gösterilir) | Yolcu |
 | `/giris`, `/kayit` | Giriş, yolcu kaydı | Herkes |
@@ -262,6 +262,7 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 |---|---|
 | `GET /api/cities` | 81 il, Türkçe alfabe sırasıyla. `id` ilin plaka kodudur |
 | `GET /api/trips?originCityId=34&destinationCityId=6&date=2027-01-04&page=1&size=20` | Sefer arama. `date` bir İstanbul günüdür. Yalnızca aktif firmaların, kalkışı gelecekte olan seferleri gelir, en erken kalkış önce. `size` en fazla 50 |
+| `GET /api/trips/dates?originCityId=34&destinationCityId=6&from=2027-01-04&days=30` | Güzergâhın seferi olan günleri (Faz 10). Aramayla aynı kural: aktif firma, iptal edilmemiş, kalkışı gelecekte. Her gün için `date` (İstanbul günü), `tripCount`, `lowestPrice` ve `availableSeatCount` (o günün seferlerindeki boş koltuklar; 0 ise hepsi dolu). Seferi olmayan gün listelenmez. `from` verilmezse bugün, `days` 1–60, varsayılan 30 |
 | `GET /api/trips/{id}/seats` | Koltuk haritası: koltuk no, satır, sütun, yan koltuk, `Available`/`Unavailable`. Dolu koltukta yalnızca cinsiyet görünür, kişisel veri yoktur. Boş koltukta `restrictedToGender`: yan koltuk doluysa bu koltuğa oturabilecek tek cinsiyet, yoksa `null` |
 
 Saatler API'de UTC olarak döner (`...Z`), arayüz İstanbul saatine çevirir.

@@ -50,16 +50,20 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 
 1. Ana sayfada **Nereden** alanına `ankara`, **Nereye** alanına `ISTANBUL` yazın ve önerilen şehri seçin.
    - Beklenen: Büyük/küçük harf ve Türkçe harf fark etmez. `istanbul`, `ISTANBUL` ve `İstanbul` aynı sonucu verir, `canakkale` de "Çanakkale"yi bulur.
-2. **Tarih** alanından yarını seçin.
-   - Beklenen: Takvim Türkçedir, hafta pazartesi başlar, geçmiş günler seçilemez.
-3. **Sefer ara**'ya tıklayın.
-   - Beklenen: Başlık "Ankara - İstanbul, <tarih> seferleri". İki firmanın üç seferi kalkış saatine göre listelenir:
+   - İki şehir seçilince arama kutusunun altında **Seferi olan günler** şeridi açılır. Yarından başlayarak 14 gün listelenir. Her kartta gün ("Yarın", "Per" …), tarih, "3 sefer" ve en düşük fiyat **₺540** yazar. Seferi olmayan gün listede yoktur.
+   - Şerit yana kayar. Farenin olduğu ekranda iki uçta ok düğmeleri vardır, telefonda parmakla kaydırılır.
+2. Şeritte **Yarın** kartına tıklayın.
+   - Beklenen: Sonuç sayfası açılır. Başlık "Ankara → İstanbul", altında tarih. Şeritte yarın mavi çerçeveyle seçili görünür. İki firmanın üç seferi kalkış saatine göre listelenir:
      - Anadolu Ekspres, 08:30 - 14:00, "5 sa 30 dk", **27 / 30 boş koltuk**, ₺650,00
      - Karadeniz Hatları, 12:00 - 17:30, "5 sa 30 dk", 44 / 44 boş koltuk, ₺540,00
      - Anadolu Ekspres, 23:00 - 04:30, "5 sa 30 dk (+1 gün)", 30 / 30 boş koltuk, ₺590,00
    - Saatler İstanbul saatidir. API UTC döner, arayüz çevirir.
-4. Kalkış ve varışı aynı şehir yapıp aramayı deneyin.
-   - Beklenen: "Kalkış ve varış şehri aynı olamaz."
+3. Şeritte başka bir güne tıklayın.
+   - Beklenen: Adres ve başlık o güne geçer, seçili kart değişir, liste yenilenir.
+4. Kalkış ve varışı aynı şehir yapın.
+   - Beklenen: Şerit yerine "Kalkış ve varış şehri aynı olamaz." yazar.
+5. **Nereden** `Adıyaman`, **Nereye** `Ağrı` seçin.
+   - Beklenen: "Önümüzdeki 30 günde bu güzergâhta satışta sefer yok. Başka bir güzergâh deneyin."
 
 ## 2. Koltuk haritası (giriş yapmadan)
 
@@ -287,14 +291,14 @@ Normal penceredeki ilk hesapla devam edin. Bu bölümdeki iade oranı, yarınki 
 Bu bölüm diğerlerinden bağımsızdır, istediğiniz zaman yapılabilir.
 
 1. Ana sayfayı açın.
-   - Beklenen: Aydınlık tema. Üstte yeşil tepeler arasındaki yolda bir otobüs fotoğrafı, solunda başlık ve arama kutusu. "Sefer ara" turuncu. Sağ altta küçük bir fotoğraf kaynağı notu.
+   - Beklenen: Aydınlık tema. Üstte yeşil tepeler arasındaki yolda bir otobüs fotoğrafı, solunda başlık ve arama kutusu. Sağ altta küçük bir fotoğraf kaynağı notu.
 2. Üst çubuktaki ay simgesine basın.
    - Beklenen: Bütün sayfa karanlık temaya geçer, simge güneşe döner. Düğmenin adı "Aydınlık temaya geç" olur.
 3. Sayfayı yenileyin, sonra adres çubuğuna bir bilet adresi yazıp (`/biletlerim/...`) doğrudan açın.
    - Beklenen: İki durumda da sayfa en baştan karanlık açılır, bir an beyaz görünmez. Tarayıcının localStorage'ında `busticket.theme` = `dark` vardır. Tekrar basınca aydınlığa döner.
 4. Tarayıcıyı telefon genişliğine getirin (geliştirici araçlarında cihaz görünümü).
    - Beklenen: Fotoğraf üstte bir şerit olur ve hero rengine doğru solar, otobüs görünür kalır. Arama kutusu altında düz renk zeminde durur. Sayfa yana kaymaz.
-5. Bir arama yapın, bir sefer açın, koltuk seçin ve satın alın (6. bölüm).
+5. Bir güzergâh ve gün seçin, bir sefer açın, koltuk seçin ve satın alın (6. bölüm).
    - Beklenen: Sayfalar bir kez hafifçe solarak gelir. Seçilen koltuk yeşil olur ve hafifçe yerine oturur. Basılan düğmeler bir an küçülür. Satın almadan sonra yeşil başarı şeridi ve onay simgesi belirir. Hareket yalnızca bunlardır.
 6. Firma ya da platform panelini açın.
    - Beklenen: Panel sayfaları animasyonsuz açılır. Sık kullanılan ekranlar beklemez. Sayfa aşağı kaydırılınca sekme çubuğu üst çubuğun altında kalır, arkasından içerik görünmez.
