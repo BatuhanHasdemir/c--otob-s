@@ -1,0 +1,66 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The home hero's background (phase 9, third round): a short, looping film behind the headline. Morning shows a
+   drone shot of a coastal road by the turquoise sea, night a time-lapse of a highway drawn in gold light. Both are
+   Pexels clips, kept in wwwroot/media and compressed for the web (README, "Görseller").
+
+   Only the clip of the current theme is downloaded and played; js/intro.js starts it, crossfades to the other one
+   when the theme switches, pauses it off screen and leaves the still frame (the CSS background of .scene) for
+   prefers-reduced-motion and data saver. The grade and the veil colour the film for the theme and keep the
+   headline readable. Purely decorative, so hidden from screen readers. *@
+
+<div class="scene" aria-hidden="true" @ref="_scene">
+    <video class="scene__film scene__film--day" data-theme-name="light" data-src="media/hero-day.mp4"
+           muted loop playsinline disablepictureinpicture preload="none" tabindex="-1"></video>
+    <video class="scene__film scene__film--night" data-theme-name="dark" data-src="media/hero-night.mp4"
+           muted loop playsinline disablepictureinpicture preload="none" tabindex="-1"></video>
+    <div class="scene__grade scene__grade--day"></div>
+    <div class="scene__grade scene__grade--night"></div>
+    <div class="scene__veil"></div>
+</div>
+
+@code {
+    private ElementReference _scene;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _player;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/intro.js");
+            _player = await _module.InvokeAsync<IJSObjectReference>("start", _scene);
+        }
+        catch (JSException)
+        {
+            // Without the script the hero keeps its still frame.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_player is not null)
+            {
+                await _player.InvokeVoidAsync("dispose");
+                await _player.DisposeAsync();
+            }
+        }
+        catch (JSException)
+        {
+            // The page is going away; nothing left to stop.
+        }
+
+        if (_module is not null)
+        {
+            await _module.DisposeAsync();
+        }
+    }
+}

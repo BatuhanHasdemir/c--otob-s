@@ -4,7 +4,7 @@
 // BusTicket.Web.Ui.BrowserThemeStore; the words "light" and "dark" match Ui/ThemeModes.
 (() => {
     const storageKey = 'busticket.theme';
-    const barColours = { light: '#ffffff', dark: '#151b27' };
+    const barColours = { light: '#ffffff', dark: '#151020' };
 
     function read() {
         try {

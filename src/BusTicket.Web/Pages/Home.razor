@@ -13,32 +13,54 @@
     </MudAlert>
 </AuthorizeView>
 
-@* The photo is decorative (empty alt); the browser picks the copy that fits the screen. Photo: thecurlyone, Unsplash
-   License (README "Görseller"). *@
-<section class="hero">
-    <img class="hero__photo" src="img/hero-2400.jpg" srcset="img/hero-1200.jpg 1200w, img/hero-2400.jpg 2400w"
-         sizes="(max-width: 1280px) 100vw, 1280px" alt="" fetchpriority="high" />
-    <div class="hero__copy">
-        <span class="hero__kicker">81 ilde otobüs bileti</span>
-        <h1 class="hero__title">Otobüs biletinizi koltuğunu görerek alın</h1>
-        <p class="hero__lead">
-            Seferleri karşılaştırın, otobüsün planından yerinizi seçin; ödeme onaylanınca biletiniz PNR koduyla hazır.
+@* The first screen (phase 9, third round): the whole window, a short film behind short lines that arrive one after
+   another (--i orders them). The button leads to the search right below; the address keeps "#sefer-ara". *@
+<section class="intro" aria-labelledby="intro-title">
+    <HeroScene />
+    <div class="intro__copy">
+        <p class="intro__kicker intro__glass intro__enter" style="--i:0">
+            <MudIcon Icon="@Icons.Material.Filled.VerifiedUser" Style="font-size:1rem" />
+            BusTicket · 81 ilde otobüs bileti
         </p>
-    </div>
-    <div class="hero__search">
-        <SearchForm />
-        <div class="hero__foot">
-            <ul class="hero__facts">
-                <li><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Style="font-size:1.1rem" />Yan koltuk kuralına uygun koltuk seçimi</li>
-                <li><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Style="font-size:1.1rem" />QR kodlu PDF bilet</li>
-                <li><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Style="font-size:1.1rem" />Kalkıştan önce iptal, iade tutarı önceden belli</li>
-            </ul>
-            <span class="hero__credit">Fotoğraf: thecurlyone / Unsplash</span>
+        <h1 id="intro-title" class="intro__title">
+            <span class="intro__enter" style="--i:1">Türkiye'yi BusTicket ile</span>
+            <span class="intro__title-accent intro__enter" style="--i:2">güvenle gezin.</span>
+        </h1>
+        <p class="intro__lead intro__enter" style="--i:3">
+            Güvenilir firmaların seferleri tek ekranda. Koltuğunuzu otobüsün planından seçin, ödeme onaylanınca biletiniz
+            hazır.
+        </p>
+        <ul class="intro__claims">
+            @foreach (var (claim, index) in Claims.Select((claim, index) => (claim, index)))
+            {
+                <li class="intro__claim intro__glass intro__enter" style="@($"--i:{index + 4}")">
+                    <MudIcon Icon="@claim.Icon" Style="font-size:1.1rem" />
+                    @claim.Text
+                </li>
+            }
+        </ul>
+        <div class="intro__actions intro__enter" style="--i:8">
+            <MudButton Href="#sefer-ara" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large"
+                       EndIcon="@Icons.Material.Filled.ArrowDownward" Class="cta intro__cta">
+                Sefer ara
+            </MudButton>
+            <MudButton Href="#nasil-calisir" Variant="Variant.Text" Color="Color.Inherit" Size="Size.Large" Class="intro__more intro__glass">
+                Nasıl çalışır?
+            </MudButton>
         </div>
     </div>
+    <a class="intro__scroll intro__glass" href="#sefer-ara" tabindex="-1" aria-hidden="true">
+        <MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" />
+    </a>
 </section>
 
-<section class="steps" aria-labelledby="steps-title">
+<section id="sefer-ara" class="search-section" aria-labelledby="search-title">
+    <h2 id="search-title" class="search-section__title">Nereye gidiyorsunuz?</h2>
+    <p class="search-section__lead">Kalkış ve varış şehrini seçin, seferi olan günler en düşük fiyatlarıyla gelsin.</p>
+    <SearchForm />
+</section>
+
+<section id="nasil-calisir" class="steps" aria-labelledby="steps-title">
     <h2 id="steps-title" class="section-title">Nasıl çalışır?</h2>
     <ol class="steps__list">
         <li class="step">
@@ -64,3 +86,14 @@
         </li>
     </ol>
 </section>
+
+@code {
+    // Each one is something the platform really does (companies are added by the platform's administrators).
+    private static readonly (string Icon, string Text)[] Claims =
+    [
+        (Icons.Material.Outlined.Verified, "Platformca onaylı firmalar"),
+        (Icons.Material.Outlined.EventSeat, "Koltuğunuzu planda seçin"),
+        (Icons.Material.Outlined.QrCode2, "Anında PNR'li, QR kodlu bilet"),
+        (Icons.Material.Outlined.Undo, "Kalkışa kadar iptal ve iade"),
+    ];
+}

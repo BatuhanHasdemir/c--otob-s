@@ -2,9 +2,9 @@
 @inject SessionManager Session
 @inject NavigationManager Navigation
 
-<PageTitle>Üye ol - BusTicket</PageTitle>
+<PageTitle>Hesap oluştur - BusTicket</PageTitle>
 
-<AuthShell Title="Üye olun" Tagline="Bir hesap, bütün biletleriniz."
+<AuthShell Title="Hesap oluşturun"Tagline="Bir hesap, bütün biletleriniz."
            Lead="Birkaç bilgiyle hesabınızı oluşturun; biletleriniz ve PNR kodlarınız tek yerde dursun.">
     <ChildContent>
         <EditForm Model="_form" OnValidSubmit="RegisterAsync">
@@ -26,13 +26,13 @@
                 }
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
                            Size="Size.Large" Disabled="_busy" Class="cta">
-                    Üye ol
+                    Hesap oluştur
                 </MudButton>
             </MudStack>
         </EditForm>
     </ChildContent>
     <Footer>
-        Zaten üye misiniz? <MudLink Href="@($"giris?returnUrl={Uri.EscapeDataString(Target)}")">Giriş yapın</MudLink>
+        Hesabınız var mı?<MudLink Href="@($"giris?returnUrl={Uri.EscapeDataString(Target)}")">Giriş yapın</MudLink>
     </Footer>
 </AuthShell>
 

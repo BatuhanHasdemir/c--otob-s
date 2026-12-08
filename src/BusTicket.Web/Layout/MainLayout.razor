@@ -54,8 +54,11 @@
                     </MudMenu>
                 </Authorized>
                 <NotAuthorized>
-                    <MudButton Href="giris" Color="Color.Inherit" Class="appbar-action">Giriş yap</MudButton>
-                    <MudButton Href="kayit" Color="Color.Primary" Variant="Variant.Filled" Class="ml-2">Üye ol</MudButton>
+                    @* Both stay as words on a phone too; they are the only way in for a new visitor. *@
+                    <MudButton Href="giris" Color="Color.Inherit" Variant="Variant.Text" Class="appbar-auth">Giriş yap</MudButton>
+                    <MudButton Href="kayit" Color="Color.Primary" Variant="Variant.Filled" Class="appbar-auth appbar-auth--primary">
+                        Hesap oluştur
+                    </MudButton>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -76,75 +79,76 @@
         ["Segoe UI Variable Display", "Segoe UI", "system-ui", "-apple-system", "Helvetica Neue", "Arial", "sans-serif"];
 
     // The values match the tokens at the top of wwwroot/css/app.css (:root and html[data-theme="dark"]).
-    // Primary (blue) is for controls and ordinary buttons; Secondary (orange) only for the passenger's main actions.
+    // Morning: Primary (lagoon blue) is for controls and ordinary buttons; Secondary (bubblegum pink) only for the
+    // passenger's main actions. Night: lilac controls and sun gold main actions on black and deep purple.
     private static readonly MudTheme Theme = new()
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#1D4ED8",
+            Primary = "#0A7C91",
             PrimaryContrastText = "#FFFFFF",
-            Secondary = "#CF4A0A",
-            SecondaryContrastText = "#FFFFFF",
-            Tertiary = "#0E7490",
-            Info = "#2563EB",
+            Secondary = "#FF7EB6",
+            SecondaryContrastText = "#3A0820",
+            Tertiary = "#0D7285",
+            Info = "#0E7490",
             Success = "#067647",
             Warning = "#B54708",
             Error = "#D92D20",
-            Dark = "#344054",
-            Black = "#101828",
-            Background = "#F3F5F9",
-            BackgroundGray = "#EEF1F6",
+            Dark = "#2B3F48",
+            Black = "#0F1F2A",
+            Background = "#F4F9FA",
+            BackgroundGray = "#EAF3F5",
             Surface = "#FFFFFF",
             DrawerBackground = "#FFFFFF",
             AppbarBackground = "#FFFFFF",
-            AppbarText = "#101828",
-            TextPrimary = "#101828",
-            TextSecondary = "#475467",
-            TextDisabled = "rgba(16,24,40,0.38)",
-            ActionDefault = "#475467",
-            ActionDisabled = "rgba(16,24,40,0.3)",
-            ActionDisabledBackground = "rgba(16,24,40,0.08)",
-            LinesDefault = "#E4E7EC",
-            LinesInputs = "#D0D5DD",
-            TableLines = "#EAECF0",
-            TableHover = "#F8FAFC",
-            TableStriped = "#F9FAFB",
-            Divider = "#E4E7EC",
-            DividerLight = "#F2F4F7",
-            OverlayDark = "rgba(16,24,40,0.5)",
-            Skeleton = "rgba(16,24,40,0.06)",
+            AppbarText = "#0F1F2A",
+            TextPrimary = "#0F1F2A",
+            TextSecondary = "#46606B",
+            TextDisabled = "rgba(15,31,42,0.38)",
+            ActionDefault = "#46606B",
+            ActionDisabled = "rgba(15,31,42,0.3)",
+            ActionDisabledBackground = "rgba(15,31,42,0.08)",
+            LinesDefault = "#DCE9EC",
+            LinesInputs = "#C2D6DB",
+            TableLines = "#E3EEF0",
+            TableHover = "#F3F9FA",
+            TableStriped = "#F7FBFC",
+            Divider = "#DCE9EC",
+            DividerLight = "#EEF5F7",
+            OverlayDark = "rgba(15,31,42,0.5)",
+            Skeleton = "rgba(15,31,42,0.06)",
         },
         PaletteDark = new PaletteDark
         {
-            Primary = "#6F9BFF",
-            PrimaryContrastText = "#0B1530",
-            Secondary = "#CF4A0A",
-            SecondaryContrastText = "#FFFFFF",
-            Tertiary = "#22D3EE",
-            Info = "#60A5FA",
+            Primary = "#B89CFF",
+            PrimaryContrastText = "#160C2B",
+            Secondary = "#F7B844",
+            SecondaryContrastText = "#1F1302",
+            Tertiary = "#FFC75A",
+            Info = "#A5B4FC",
             Success = "#4ADE80",
             Warning = "#FDB022",
             Error = "#F97066",
-            Background = "#0C111B",
-            BackgroundGray = "#111827",
-            Surface = "#151B27",
-            DrawerBackground = "#151B27",
-            AppbarBackground = "#151B27",
-            AppbarText = "#F2F4F7",
-            TextPrimary = "#F2F4F7",
-            TextSecondary = "#A9B4C6",
-            TextDisabled = "rgba(242,244,247,0.38)",
-            ActionDefault = "#A9B4C6",
-            ActionDisabled = "rgba(242,244,247,0.3)",
-            ActionDisabledBackground = "rgba(242,244,247,0.08)",
-            LinesDefault = "#263042",
-            LinesInputs = "#3A4559",
-            TableLines = "#232C3D",
-            TableHover = "#1A2130",
-            TableStriped = "#182030",
-            Divider = "#263042",
-            DividerLight = "#1F2836",
-            OverlayDark = "rgba(5,8,14,0.7)",
+            Background = "#0B0811",
+            BackgroundGray = "#120D1B",
+            Surface = "#151020",
+            DrawerBackground = "#151020",
+            AppbarBackground = "#151020",
+            AppbarText = "#F6F2FB",
+            TextPrimary = "#F6F2FB",
+            TextSecondary = "#B9AFCB",
+            TextDisabled = "rgba(246,242,251,0.38)",
+            ActionDefault = "#B9AFCB",
+            ActionDisabled = "rgba(246,242,251,0.3)",
+            ActionDisabledBackground = "rgba(246,242,251,0.08)",
+            LinesDefault = "#2A2139",
+            LinesInputs = "#3B2F50",
+            TableLines = "#251D33",
+            TableHover = "#1C1529",
+            TableStriped = "#1A1426",
+            Divider = "#2A2139",
+            DividerLight = "#201930",
+            OverlayDark = "rgba(5,3,10,0.72)",
             Skeleton = "rgba(255,255,255,0.06)",
         },
         Typography = new Typography
