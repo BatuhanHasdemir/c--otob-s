@@ -131,6 +131,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 - Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
 - Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Giriş yapmış kullanıcının üst çubuk düğmelerinde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder. Giriş yapmamış ziyaretçi telefonda da **Giriş yap** ve **Hesap oluştur** yazılarını görür.
 - Görünüm: iki tema var. Sabah (aydınlık, varsayılan) lagün mavisi, beyaz ve pembedir. Gece (karanlık) siyah, koyu mor ve altın sarısıdır. Üst çubuktaki düğmeyle değiştirilir, seçim tarayıcının localStorage'ında (`busticket.theme`) saklanır.
+- Üst çubuk yarı saydam, buzlu bir camdır ve sayfa kaydırılınca yerinde kalır. Ana sayfanın en üstünde tamamen şeffaftır, hero'nun videosu arkasından devam eder.
 - Ana sayfa bütün ekranı kaplayan bir hero ile açılır. Arkada kısa, sessiz, döngüdeki bir video oynar: sabahta turkuaz kıyıda kıvrılan bir yol, gecede altın ışık izleriyle bir otoyol. Önünde kısa yazılar sırayla gelir. Tema değişince videolar yumuşakça birbirine geçer. **Sefer ara** düğmesi hemen alttaki arama alanına kaydırır.
 - Yalnızca açık temanın videosu indirilir. Hero ekrandan çıkınca video durur. "Hareketi azalt" ya da veri tasarrufu açıksa video hiç yüklenmez, yerinde durağan bir kare görünür.
 - Hero'nun altında, arama kutusunun hemen altında eğik, kalın bir Türkiye haritası durur (Faz 11). 81 ilin sınırları görünür. Kalkış şehri **Nereden** alanından ya da haritada ile tıklanarak seçilir. Seçilince kalkıştan bu hafta (bugün ve sonraki altı gün) boş koltuklu seferi olan her şehre yükselen bir yay çizilir, ucunda şehir ve en düşük fiyat yazar. Haftada indirimli seferi olan rotalar sabahta pembe, gecede altındır. Varış da seçilince yalnızca o rota kalır ve altında firmaların fiyat listesi görünür. Her firma satırı en uygun seferin gününü açar. Harita ekran okuyucudan gizlidir, aynı bilgiler ve seçimler haritanın altındaki listededir.
@@ -138,7 +139,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
 ### Görseller
 
-Hero videoları [Pexels](https://www.pexels.com)'ten alındı. [Pexels Lisansı](https://www.pexels.com/license/) ücretsiz kullanıma ve düzenlemeye izin verir, kaynak belirtmek zorunlu değildir. Videolar web için küçültüldü (1280×720, 30 fps, sessiz) ve her birinden durağan bir kare çıkarıldı. Dosyalar `src/BusTicket.Web/wwwroot/media/` içindedir.
+Hero videoları [Pexels](https://www.pexels.com)'ten alındı. [Pexels Lisansı](https://www.pexels.com/license/) ücretsiz kullanıma ve düzenlemeye izin verir, kaynak belirtmek zorunlu değildir. Videolar web için küçültüldü (1280×720, 30 fps, sessiz) ve her birinden durağan bir kare çıkarıldı. Gece videosu göz yormasın diye 2,5 kat yavaşlatıldı, ara kareler komşu karelerin harmanıyla dolduruldu. Dosyalar `src/BusTicket.Web/wwwroot/media/` içindedir.
 
 | Dosya | Kaynak | Çeken |
 |---|---|---|

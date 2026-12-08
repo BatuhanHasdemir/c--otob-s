@@ -41,7 +41,7 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 - [x] Faz 6 — İptal/iade (`docs/phase-6.md`, etiket `phase-6`)
 - [x] Faz 7 — Yönetici arayüzü ve audit (`docs/phase-7.md`, etiket `phase-7`)
 - [x] Faz 8 — Cila (`docs/phase-8.md`, etiket `phase-8`)
-- [x] Faz 9 — Görsel yenileme (`docs/phase-9.md`, etiket `phase-9`; plan dışı, sonradan istendi; 2. turda aydınlık tema, karanlık seçici ve fotoğraflı hero; 3. turda tam ekran videolu hero, sabah lagün-beyaz-pembe ve gece siyah-mor-altın paleti, "Hesap oluştur")
+- [x] Faz 9 — Görsel yenileme (`docs/phase-9.md`, etiket `phase-9`; plan dışı, sonradan istendi; 2. turda aydınlık tema, karanlık seçici ve fotoğraflı hero; 3. turda tam ekran videolu hero, sabah lagün-beyaz-pembe ve gece siyah-mor-altın paleti, "Hesap oluştur"; 4. turda 2,5 kat yavaş gece videosu ve hero ile birleşen, kaydırınca cama dönen üst çubuk)
 - [x] Faz 10 — Sefer tarihleri (`docs/phase-10.md`, etiket `phase-10`; plan dışı, sonradan istendi; `GET api/trips/dates` ve arama kutusunda gün şeridi; 2. turda "Sonraki 30 gün" ve her cihazda oklar)
 - [x] Faz 11 — 3B Türkiye haritası ve indirimli seferler (`docs/phase-11.md`, etiket `phase-11`; plan dışı, sonradan istendi; `Trip.ListPrice`, `GET api/trips/routes` ve `GET api/trips/offers`, ana sayfada eğik il haritası ve firmaların haftalık fiyat listesi)
 

@@ -81,6 +81,10 @@
     --intro-glass: rgba(255, 255, 255, 0.7);
     --intro-glass-line: rgba(10, 124, 145, 0.2);
     --intro-kicker: #086273;
+    /* The app bar's frosted glass, and the soft wash at the top of the hero that keeps the clear bar readable. */
+    --appbar-glass: rgba(255, 255, 255, 0.72);
+    --appbar-line: rgba(10, 124, 145, 0.14);
+    --appbar-scrim: rgba(255, 255, 255, 0.6);
     /* The map of this week's routes (Components/TurkeyMap.razor): a white land on a lagoon slab, lagoon arcs and pink
        for discounted trips. */
     --map-land: #ffffff;
@@ -157,6 +161,9 @@ html[data-theme="dark"] {
     --intro-glass: rgba(21, 16, 32, 0.55);
     --intro-glass-line: rgba(247, 184, 68, 0.28);
     --intro-kicker: #ffc75a;
+    --appbar-glass: rgba(21, 16, 32, 0.62);
+    --appbar-line: rgba(184, 156, 255, 0.16);
+    --appbar-scrim: rgba(11, 8, 17, 0.62);
     /* The map at night: a dark purple land on a black slab, lilac arcs and sun gold for discounted trips. */
     --map-land: #1d1630;
     --map-land-hover: #281f40;
@@ -300,11 +307,28 @@ button:focus-visible {
 
 /* ------------------------------------------------------------------ App bar */
 
+/* Frosted glass that stays on top: the page shows through it, blurred, as it scrolls under. On the home page, at the
+   very top (html[data-at-top], js/appbar.js), it is clear and sits on the hero's film, so the two read as one; it
+   turns to glass as soon as the page moves. */
 .appbar.mud-appbar {
-    background: var(--surface);
+    background-color: var(--appbar-glass);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    backdrop-filter: blur(16px) saturate(1.5);
     color: var(--ink);
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--appbar-line);
     box-shadow: none;
+    transition:
+        background-color 240ms ease,
+        border-color 240ms ease,
+        -webkit-backdrop-filter 240ms ease,
+        backdrop-filter 240ms ease;
+}
+
+html[data-at-top]:has(.intro) .appbar.mud-appbar {
+    background-color: transparent;
+    border-bottom-color: transparent;
+    -webkit-backdrop-filter: blur(0px) saturate(1);
+    backdrop-filter: blur(0px) saturate(1);
 }
 
 .appbar-actions {
@@ -760,11 +784,17 @@ html[data-theme="dark"] .company__badge {
 
 /* ------------------------------------------------------------------ Home */
 
-/* The first screen fills the window below the app bar, edge to edge: it steps out of the page container, and the
-   main area clips what reaches past the window so nothing scrolls sideways. Behind everything runs a short film
+/* The first screen fills the whole window, edge to edge and up under the clear app bar: it steps out of the page
+   container, and the main area clips what reaches past the window so nothing scrolls sideways. Behind everything runs a short film
    (Components/HeroScene.razor); a grade colours it for the theme and keeps the headline readable. */
 .mud-main-content {
     overflow-x: clip;
+}
+
+/* MudBlazor keeps the content below the fixed app bar, whose height changes with the screen; the home page lets the
+   hero run up under it instead. */
+html:has(.intro) .mud-main-content {
+    padding-top: 0;
 }
 
 html:has(.intro) {
@@ -777,9 +807,9 @@ html:has(.intro) {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: calc(100svh - var(--mud-appbar-height, 64px));
+    min-height: 100svh;
     margin-inline: calc(50% - 50vw);
-    padding: clamp(2.5rem, 8vh, 6rem) max(1.5rem, calc(50vw - 640px + 1.5rem)) 6rem;
+    padding: calc(var(--mud-appbar-height, 64px) + clamp(2.5rem, 8vh, 6rem)) max(1.5rem, calc(50vw - 640px + 1.5rem)) 6rem;
     overflow: hidden;
     color: var(--ink);
 }
@@ -849,9 +879,12 @@ html[data-theme="dark"] .scene__grade--night {
         linear-gradient(100deg, rgba(11, 8, 17, 0.95) 0%, rgba(23, 12, 43, 0.84) 34%, rgba(45, 24, 86, 0.45) 62%, rgba(45, 24, 86, 0.22) 100%);
 }
 
-/* The film runs into the page's own colour at the bottom, where the search begins. */
+/* A soft wash at the top keeps the clear app bar readable over the film; at the bottom the film runs into the page's
+   own colour, where the search begins. */
 .scene__veil {
-    background: linear-gradient(180deg, transparent 0%, transparent 74%, var(--bg) 100%);
+    background:
+        linear-gradient(180deg, var(--appbar-scrim) 0, transparent calc(var(--mud-appbar-height, 64px) + 3rem)),
+        linear-gradient(180deg, transparent 0%, transparent 74%, var(--bg) 100%);
 }
 
 .intro__copy {
@@ -3173,7 +3206,7 @@ html[data-theme="dark"] .auth__aside {
     /* On a phone the words cover the whole width, so the wash runs from the top down instead of from the left. */
     .intro {
         justify-content: flex-start;
-        padding: 2.25rem 1.25rem 5rem;
+        padding: calc(var(--mud-appbar-height, 64px) + 2.25rem) 1.25rem 5rem;
     }
 
     /* The lower half holds the chips and buttons, which bring their own glass, so the film shows through there. */

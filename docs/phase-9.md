@@ -330,3 +330,47 @@ Toplam: **723 test** (1. tur: 706), hepsi yeşil. Derleme uyarısız.
 - **Otomatik oynatmayı kapatan tarayıcılar.** Bazı tarayıcılar sessiz videoyu da otomatik oynatmaz, örneğin pil tasarrufu modu. O zaman yalnızca durağan kare görünür.
 - **"Hareketi azalt" elle denenmeli.** Tarayıcı paneli bu ayarı taklit edemiyor. Kodu: `intro.js` video yüklemez, CSS ok animasyonunu kapatır.
 - **Arka plandaki sekmede kayma ve geçişler yavaş.** Doğrulama panelinde ekran kare çizmediğinde yumuşak kaydırma ve 900 ms'lik geçiş yarıda donmuş görünüyor. Gerçek bir tarayıcı penceresinde sorun yok.
+
+## 4. tur: sakin gece videosu ve hero ile birleşen üst çubuk
+
+İstek: "gece modunda herodaki video çok hızlı göz yoruyor ayrıca üstteki bölüm hero ile birleşik gözüksün aşağı kaydırınca yarı saydam olarak ekranda kalsın".
+
+**Ne yapıldı**
+
+- **Gece videosu 2,5 kat yavaş** (`wwwroot/media/hero-night.mp4`).
+  - Aynı Pexels kaynağından (1080p, 30 fps) ve aynı döngü yöntemiyle yeniden kodlandı: ilk saniye atlanır, sonu başına yumuşak geçişle bağlanır.
+  - Tek fark, `setpts=2.5*PTS` ile yavaşlatma ve `framerate` süzgeciyle ara karelerin komşu karelerin harmanıyla doldurulması. Görüntü 30 fps'te akmaya devam eder, ışık izleri kesik kesik ilerlemez.
+  - Süre 9 saniyeden 22,5 saniyeye çıktı. Dosya crf 30 ile 2,56 MB, öncekinden yalnızca 0,1 MB büyük.
+  - Durağan kare (`hero-night.jpg`) ve sabah videosu değişmedi.
+- **Üst çubuk camdan** (`wwwroot/css/app.css`, "App bar").
+  - Her sayfada yarı saydam ve bulanık: altından kayan içerik bulanık görünür. Çubuk zaten sabitti, yerinde kalmaya devam eder. Renkler iki tema için değişken: `--appbar-glass`, `--appbar-line`.
+  - Ana sayfada, sayfa en üstteyken tamamen şeffaf. Hero'nun videosu çubuğun arkasından devam eder, ikisi tek parça görünür. Sayfa kaydırılınca 240 ms'de cama döner.
+  - Hero artık pencerenin en üstünden başlar (`html:has(.intro) .mud-main-content { padding-top: 0 }`). Çubuğun yüksekliği kadar fazladan üst boşluk alır, yazılar çubuğun altında kalmaz.
+  - Hero'nun en üstündeki hafif bir perde (`--appbar-scrim`) şeffaf çubuğun yazılarını videonun üstünde okunur tutar.
+- **`wwwroot/js/appbar.js`** (yeni): sayfa en üstteyken `html`'e `data-at-top` yazar, kaydırılınca kaldırır.
+  - `theme.js` gibi `<head>`'de sıradan bir betiktir ve ilk boyamadan önce çalışır. Böylece şeffaf çubuk bir an cam olarak görünmez.
+  - Kaydırma dinleyicisi `passive`'dir ve kare başına en çok bir kez çalışır.
+  - Betik yüklenemezse çubuk her yerde cam kalır. Yazılar hiçbir zaman çıplak içeriğin üstünde kalmaz.
+
+**Kararlar ve nedenleri**
+
+- **Oynatma hızı değil, yeni kodlama.** `playbackRate = 0.4` dosyayı değiştirmeden yavaşlatırdı. Ama 30 fps'lik bir time-lapse saniyede 12 kareye düşer ve ışıklar takılarak ilerlerdi. Harmanlanmış ara karelerle hareket akıcı kalır.
+- **2,5 kat.** Trafik hâlâ hareket hâlinde görünür, ama göz bir ışığı başından sonuna izleyebilir.
+- **Sabah videosu değişmedi.** İstek yalnızca geceyle ilgiliydi. Sabah klibi zaten yavaş bir drone çekimidir.
+- **Ters varsayılan.** Varsayılan durum cam, şeffaflık betiğin eklediği bir istisna. Tersi olsaydı, betik yüklenmediğinde çubuk kaydırılmış sayfada çıplak kalırdı.
+- **Çubuğun yüksekliği hesaplanmaz.** MudBlazor çubuğun yüksekliğini ekrana göre 48, 56 ya da 64 piksel yapar. Hero'yu çubuk kadar yukarı çekmek yerine ana sayfada içerik alanının üst boşluğu sıfırlandı. Hero her boyutta tam en üstten başlar.
+
+**Tarayıcıda doğrulama** (1280×800):
+
+- Sabahta ve gecede sayfanın en üstünde çubuk şeffaf, video çubuğun arkasından devam ediyor. Logo ve düğmeler okunuyor.
+- Aşağı kaydırınca çubuk buzlu cama döndü, arkasında hero bulanık görünüyor.
+- Gece videosunun süresi 22,5 saniye.
+- **Not:** Önizleme bölmesi arka planda olduğu için geçişler ve kaydırma olayları ancak ekran görüntüsünden sonra işliyor. Hareket akıcılığı gerçek bir tarayıcı penceresinde değerlendirilmeli.
+
+**Varsayımlar**
+
+- **Cam çubuk her sayfada.** İstek ana sayfayı anlatıyordu. Diğer sayfalarda da kaydırınca aynı görünüm tutarlı olsun diye çubuk camdır. En üstte sayfa zemini üzerinde neredeyse düz görünür.
+- **Hız 2,5 kat yavaş.** Daha sakin ya da daha canlı istenirse yalnızca kodlama yeniden yapılır.
+
+**Testler:** C# kodu değişmedi, bütün testler yeşil kaldı. Değişiklik CSS, bir betik ve bir video dosyasıdır, tarayıcıda denendi.
+
