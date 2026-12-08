@@ -1,7 +1,8 @@
 @inject CityCache Cities
 
 @* Route picker of the home and results pages. Once both cities are chosen, the days with trips appear below
-   (TripDateStrip, phase 10); picking a day opens its results, so there is no date field or search button. *@
+   (TripDateStrip, phase 10); picking a day opens its results, so there is no date field or search button. On the home
+   page the choice is shared with the map (phase 11): RouteChanged reports it and the parameters bring the map's back. *@
 
 <div class="search-card">
     @if (_loadError is not null)
@@ -47,6 +48,9 @@
     /// <summary>The day whose results are on screen (results page); marked in the date strip.</summary>
     [Parameter] public DateOnly? Date { get; set; }
 
+    /// <summary>Called with both cities whenever the user changes either field (or swaps them).</summary>
+    [Parameter] public EventCallback<RoutePick> RouteChanged { get; set; }
+
     private IReadOnlyList<CityDto> _cities = [];
     private CityDto? _origin;
     private CityDto? _destination;
@@ -66,7 +70,8 @@
             _loadError = ErrorMessages.ForException(exception);
         }
 
-        // Only a new address resets the fields; a re-render of the page keeps what the user is choosing.
+        // Only a new route from the page (its address, or the map) resets the fields; a re-render keeps what the user is
+        // choosing.
         var route = (OriginCityId, DestinationCityId);
         if (route != _routeFromAddress && _cities.Count > 0)
         {
@@ -79,13 +84,24 @@
     private Task<IEnumerable<CityDto>> SearchAsync(string? text, CancellationToken cancellationToken) =>
         Task.FromResult<IEnumerable<CityDto>>(CitySearch.Filter(_cities, text));
 
-    private void SetOrigin(CityDto? city) => _origin = city;
+    private Task SetOrigin(CityDto? city)
+    {
+        _origin = city;
+        return ReportAsync();
+    }
 
-    private void SetDestination(CityDto? city) => _destination = city;
+    private Task SetDestination(CityDto? city)
+    {
+        _destination = city;
+        return ReportAsync();
+    }
 
-    private void Swap()
+    private Task Swap()
     {
         (_origin, _destination) = (_destination, _origin);
         _swapTurns++;
+        return ReportAsync();
     }
+
+    private Task ReportAsync() => RouteChanged.InvokeAsync(new RoutePick(_origin?.Id, _destination?.Id));
 }

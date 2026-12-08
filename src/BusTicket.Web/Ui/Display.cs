@@ -32,6 +32,20 @@ public static class Display
     /// <example>5 Aralık 2026 14:30</example>
     public static string DateAndTime(DateTime utc) => ToTurkeyTime(utc).ToString("d MMMM yyyy HH:mm", Turkish);
 
+    /// <summary>For lists: the weekday, day and month in short and the time.</summary>
+    /// <example>Çar 10 Ara 09:30</example>
+    public static string ShortDayAndTime(DateTime utc) => ToTurkeyTime(utc).ToString("ddd d MMM HH:mm", Turkish);
+
+    /// <summary>The Europe/Istanbul day of a UTC time.</summary>
+    public static DateOnly TurkeyDay(DateTime utc) => DateOnly.FromDateTime(ToTurkeyTime(utc));
+
+    /// <summary>A range of days, the month written once when both ends share it.</summary>
+    /// <example>8–14 Aralık; 29 Aralık – 4 Ocak; 29 Aralık 2026 – 4 Ocak 2027 across a new year</example>
+    public static string DayRange(DateOnly from, DateOnly to) =>
+        from.Year != to.Year ? $"{from.ToString("d MMMM yyyy", Turkish)} – {to.ToString("d MMMM yyyy", Turkish)}"
+        : from.Month != to.Month ? $"{from.ToString("d MMMM", Turkish)} – {to.ToString("d MMMM", Turkish)}"
+        : $"{from.Day}–{to.ToString("d MMMM", Turkish)}";
+
     /// <example>₺1.234,50</example>
     public static string Money(decimal amount) => amount.ToString("C2", Turkish);
 

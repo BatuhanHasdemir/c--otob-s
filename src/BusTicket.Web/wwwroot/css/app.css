@@ -81,6 +81,23 @@
     --intro-glass: rgba(255, 255, 255, 0.7);
     --intro-glass-line: rgba(10, 124, 145, 0.2);
     --intro-kicker: #086273;
+    /* The map of this week's routes (Components/TurkeyMap.razor): a white land on a lagoon slab, lagoon arcs and pink
+       for discounted trips. */
+    --map-land: #ffffff;
+    --map-land-hover: #e6f6f8;
+    --map-border: #c4dbe0;
+    --map-rim: rgba(10, 124, 145, 0.45);
+    --map-side-top: #6cc3d1;
+    --map-side-bottom: #0a5462;
+    --map-shadow: rgba(10, 79, 92, 0.3);
+    --map-reach: #c8ecf2;
+    --map-deal: #ffd3e6;
+    --map-origin: #0a7c91;
+    --map-destination: #8fd6e2;
+    --map-arc: #0a7c91;
+    --map-arc-deal: #e0559b;
+    --map-flow: rgba(255, 255, 255, 0.95);
+    --map-stage: radial-gradient(120% 90% at 50% 10%, #ffffff 0%, #eef8fa 55%, #e2f2f5 100%);
 }
 
 html[data-theme="dark"] {
@@ -140,6 +157,22 @@ html[data-theme="dark"] {
     --intro-glass: rgba(21, 16, 32, 0.55);
     --intro-glass-line: rgba(247, 184, 68, 0.28);
     --intro-kicker: #ffc75a;
+    /* The map at night: a dark purple land on a black slab, lilac arcs and sun gold for discounted trips. */
+    --map-land: #1d1630;
+    --map-land-hover: #281f40;
+    --map-border: #3a2e52;
+    --map-rim: rgba(184, 156, 255, 0.5);
+    --map-side-top: #33205c;
+    --map-side-bottom: #07050c;
+    --map-shadow: rgba(0, 0, 0, 0.7);
+    --map-reach: #2f2452;
+    --map-deal: #4a3516;
+    --map-origin: #b89cff;
+    --map-destination: #5b44a0;
+    --map-arc: #b89cff;
+    --map-arc-deal: #f7b844;
+    --map-flow: rgba(255, 248, 230, 0.95);
+    --map-stage: radial-gradient(120% 90% at 50% 10%, #1e1533 0%, #120d1d 55%, #0b0811 100%);
 }
 
 /* ------------------------------------------------------------------ Base */
@@ -969,6 +1002,568 @@ html[data-theme="dark"] .scene__grade--night {
 
 .search-section .search-card {
     box-shadow: var(--shadow-md);
+}
+
+/* ------------------------------------------------------------------ Map of this week's routes (phase 11) */
+
+/* Components/RouteExplorer.razor: the map, then the routes or the route's price list. */
+.explorer {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+}
+
+.explorer__stage {
+    position: relative;
+    padding: clamp(0.5rem, 2vw, 1.5rem) clamp(0.25rem, 1.5vw, 1.25rem) 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) + 6px);
+    background: var(--map-stage);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.explorer__panel {
+    display: grid;
+    gap: 1rem;
+}
+
+.explorer__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.explorer__title {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    font: 700 clamp(1.15rem, 2.2vw, 1.4rem)/1.25 var(--font-display);
+    letter-spacing: -0.015em;
+}
+
+.explorer__arrow {
+    color: var(--ink-3);
+    font-size: 1.15em !important;
+}
+
+.explorer__sub,
+.explorer__lead,
+.explorer__note {
+    margin: 0.25rem 0 0;
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+.explorer__lead {
+    max-width: 62ch;
+}
+
+.explorer__note--map {
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+/* TurkeyMap.razor. The labels are HTML over the SVG, so both share the box: the frame keeps the SVG's aspect ratio. */
+.tmap {
+    position: relative;
+    width: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tmap--loading {
+    aspect-ratio: 2.35;
+    border-radius: var(--radius);
+}
+
+.tmap__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.tmap__shadow-stop {
+    stop-color: var(--map-shadow);
+}
+
+.tmap__shadow-stop--edge {
+    stop-opacity: 0;
+}
+
+/* The slab's sides: deeper layers mix towards the bottom colour. */
+.tmap__side use {
+    fill: color-mix(in oklab, var(--map-side-top), var(--map-side-bottom) var(--depth));
+}
+
+.tmap__province {
+    fill: var(--map-land);
+    stroke: var(--map-border);
+    stroke-width: 0.8px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+    transition: fill 300ms ease;
+}
+
+.tmap__province--reachable {
+    fill: var(--map-reach);
+}
+
+.tmap__province--deal {
+    fill: var(--map-deal);
+}
+
+.tmap__province--origin {
+    fill: var(--map-origin);
+}
+
+.tmap__province--destination {
+    fill: var(--map-destination);
+}
+
+.tmap__rim {
+    fill: none;
+    stroke: var(--map-rim);
+    stroke-width: 1.2px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+/* An arc draws itself from the origin, then a light keeps running along it. */
+.tmap__arcs,
+.tmap__pins {
+    pointer-events: none;
+}
+
+.tmap__arc path {
+    fill: none;
+    stroke: var(--map-arc);
+    stroke-linecap: round;
+}
+
+.tmap__arc--deal path {
+    stroke: var(--map-arc-deal);
+}
+
+.tmap__arc-glow {
+    stroke-width: 7;
+    opacity: 0.18;
+}
+
+.tmap__arc-line {
+    stroke-width: 2.2;
+}
+
+.tmap__arc-glow,
+.tmap__arc-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: arc-draw 1100ms var(--ease-out) forwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.tmap__arc .tmap__arc-flow {
+    stroke: var(--map-flow);
+    stroke-width: 2.4;
+    stroke-dasharray: 0.05 0.95;
+    opacity: 0;
+    animation: arc-flow 2.8s linear infinite, arc-flow-in 400ms ease forwards;
+    animation-delay: calc(1100ms + var(--i, 0) * 40ms);
+}
+
+.tmap__arc--empty path {
+    stroke: var(--ink-3);
+}
+
+.tmap__arc--empty .tmap__arc-line {
+    stroke-width: 1.6;
+    stroke-dasharray: 0.012 0.012;
+    stroke-dashoffset: 0;
+    animation: none;
+    opacity: 0.8;
+}
+
+.tmap__arc--empty .tmap__arc-glow {
+    display: none;
+}
+
+@keyframes arc-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes arc-flow {
+    from {
+        stroke-dashoffset: 0;
+    }
+
+    to {
+        stroke-dashoffset: -1;
+    }
+}
+
+@keyframes arc-flow-in {
+    to {
+        opacity: 1;
+    }
+}
+
+.tmap__dot {
+    fill: var(--map-arc);
+    stroke: var(--surface);
+    stroke-width: 1.5;
+}
+
+.tmap__pin--deal .tmap__dot {
+    fill: var(--map-arc-deal);
+}
+
+.tmap__pin--origin .tmap__dot {
+    fill: var(--map-origin);
+    stroke-width: 2.5;
+}
+
+.tmap__pin--empty .tmap__dot {
+    fill: var(--ink-3);
+}
+
+.tmap__stem {
+    stroke: var(--map-arc);
+    stroke-width: 1.4;
+    opacity: 0.7;
+}
+
+.tmap__stem--deal {
+    stroke: var(--map-arc-deal);
+}
+
+.tmap__pulse {
+    fill: none;
+    stroke: var(--map-arc);
+    stroke-width: 1.6;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pin-pulse 2.2s var(--ease-out) infinite;
+}
+
+.tmap__pin--origin .tmap__pulse {
+    stroke: var(--map-origin);
+}
+
+.tmap__pin--deal .tmap__pulse {
+    stroke: var(--map-arc-deal);
+}
+
+@keyframes pin-pulse {
+    from {
+        opacity: 0.9;
+        transform: scale(0.6);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(2.4);
+    }
+}
+
+/* Pin labels: small glass pills standing on their stems. */
+.tmap__labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.tmap-pin {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.28rem 0.32rem 0.28rem 0.6rem;
+    border: 1px solid var(--intro-glass-line);
+    border-radius: 999px;
+    background: var(--intro-glass);
+    -webkit-backdrop-filter: blur(10px) saturate(1.3);
+    backdrop-filter: blur(10px) saturate(1.3);
+    box-shadow: var(--shadow-md);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transform: translate(-50%, -100%);
+    pointer-events: auto;
+    cursor: pointer;
+    animation: pin-in 420ms var(--ease-out) both;
+    animation-delay: calc(500ms + var(--i, 0) * 35ms);
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.tmap-pin__price {
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand-strong);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.tmap-pin--deal .tmap-pin__price {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.tmap-pin--empty {
+    color: var(--ink-2);
+}
+
+    .tmap-pin--empty .tmap-pin__price {
+        background: var(--surface-3);
+        color: var(--ink-2);
+        font-weight: 600;
+    }
+
+.tmap-pin--origin {
+    padding: 0.32rem 0.7rem;
+    border-color: transparent;
+    background: var(--map-origin);
+    color: var(--on-brand);
+    cursor: default;
+}
+
+.tmap-pin__kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+
+.tmap-pin--selected {
+    border-color: var(--map-arc);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--map-arc) 25%, transparent), var(--shadow-md);
+}
+
+    .tmap-pin--selected.tmap-pin--deal {
+        border-color: var(--map-arc-deal);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--map-arc-deal) 28%, transparent), var(--shadow-md);
+    }
+
+@keyframes pin-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, calc(-100% + 6px));
+    }
+}
+
+.tmap__hint {
+    position: absolute;
+    top: 6%;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--intro-glass-line);
+    border-radius: 999px;
+    background: var(--intro-glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+/* Over the map's south-east corner; in the stage, not the map's frame, so narrow screens can put it under the map. */
+.tmap-legend {
+    position: absolute;
+    right: clamp(0.5rem, 1.5vw, 1.25rem);
+    bottom: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.35rem 0.9rem;
+    margin: 0;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--intro-glass-line);
+    border-radius: 999px;
+    background: var(--intro-glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    list-style: none;
+    color: var(--ink-2);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+    .tmap-legend li {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+.tmap-legend__swatch {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: var(--map-arc);
+}
+
+.tmap-legend__swatch--origin {
+    background: var(--map-origin);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--map-origin) 30%, transparent);
+}
+
+.tmap-legend__swatch--deal {
+    background: var(--map-arc-deal);
+}
+
+/* The week's routes: one card per destination, cheapest first. */
+.route-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.route-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "city price"
+        "meta price";
+    align-items: center;
+    gap: 0.2rem 0.75rem;
+    width: 100%;
+    height: 100%;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--map-arc);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 120ms var(--ease-out), box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.route-card--deal {
+    border-left-color: var(--map-arc-deal);
+}
+
+.route-card:active {
+    transform: scale(0.98);
+}
+
+.route-card:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.route-card__city {
+    grid-area: city;
+    font: 650 1rem/1.25 var(--font-display);
+}
+
+.route-card__meta {
+    grid-area: meta;
+    color: var(--ink-3);
+    font-size: 0.8rem;
+}
+
+.route-card__price {
+    grid-area: price;
+    display: grid;
+    justify-items: end;
+    gap: 0.2rem;
+}
+
+    .route-card__price .price-tag--compact {
+        align-items: flex-end;
+    }
+
+.route-card__deal {
+    color: var(--accent-text);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.skeleton--route {
+    height: 4.5rem;
+}
+
+/* A route's price list: one row per company, cheapest first; a row opens the search on that day. */
+.offer-list {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offer-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 0.75rem 0.9rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    text-decoration: none;
+    transition: transform 120ms var(--ease-out), box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.offer-row:active {
+    transform: scale(0.99);
+}
+
+.offer-row:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.offer-row__when {
+    display: grid;
+    gap: 0.1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.offer-row__caption {
+    color: var(--ink-3);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.offer-row__price .price {
+    font-size: 1.3rem;
+}
+
+.offer-row__chevron {
+    color: var(--ink-3);
+}
+
+.skeleton--offer {
+    height: 4.6rem;
 }
 
 #nasil-calisir {
@@ -2308,6 +2903,22 @@ html[data-theme="dark"] .auth__aside {
 /* ------------------------------------------------------------------ Hover (real pointers only) */
 
 @media (hover: hover) and (pointer: fine) {
+    .tmap__province:hover {
+        fill: var(--map-land-hover);
+    }
+
+    .tmap__province--reachable:hover,
+    .tmap__province--deal:hover {
+        fill: color-mix(in oklab, var(--map-reach), var(--map-arc) 22%);
+    }
+
+    .tmap-pin:not(.tmap-pin--origin):hover,
+    .route-card:hover,
+    .offer-row:hover {
+        border-color: var(--brand-line, var(--line-strong));
+        box-shadow: var(--shadow-lg);
+    }
+
     .trip-card:not(.trip-card--full):hover,
     .ticket-mini:hover {
         border-color: var(--line-strong);
@@ -2341,6 +2952,60 @@ html[data-theme="dark"] .auth__aside {
 }
 
 /* ------------------------------------------------------------------ Narrow screens */
+
+/* The map shrinks with the page while its labels keep their size: fewer of them fit. */
+@media (max-width: 1099.98px) {
+    .tmap-pin--minor {
+        display: none;
+    }
+}
+
+@media (max-width: 699.98px) {
+    .tmap-pin:not(.tmap-pin--origin):not(.tmap-pin--selected) {
+        display: none;
+    }
+
+    .tmap-pin {
+        font-size: 11.5px;
+    }
+
+    .tmap__arc-line {
+        stroke-width: 3.2;
+    }
+
+    .tmap__arc-glow {
+        stroke-width: 10;
+    }
+
+    .tmap__hint {
+        top: 2%;
+        font-size: 0.8rem;
+    }
+
+    /* Under the map rather than over its southern coast. */
+    .tmap-legend {
+        position: static;
+        justify-content: center;
+        margin-top: 0.25rem;
+        border: 0;
+        background: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .offer-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "company price"
+            "when chevron";
+        gap: 0.6rem 0.75rem;
+    }
+
+    .offer-row__company { grid-area: company; }
+    .offer-row__when { grid-area: when; }
+    .offer-row__price { grid-area: price; }
+    .offer-row__chevron { grid-area: chevron; }
+}
 
 @media (max-width: 959.98px) {
     .trip-card {
@@ -2671,6 +3336,25 @@ html[data-theme="dark"] .auth__aside {
     .intro__scroll {
         animation: none !important;
     }
+
+    /* The map's arcs are simply there: no drawing, no running light, no pulse; the labels only fade in. */
+    .tmap__arc-glow,
+    .tmap__arc-line {
+        animation: none !important;
+        stroke-dashoffset: 0;
+    }
+
+    .tmap__arc .tmap__arc-flow,
+    .tmap__pulse {
+        display: none;
+    }
+
+    .route-card:active,
+    .offer-row:active {
+        transform: none;
+    }
+
+    @keyframes pin-in { from { opacity: 0; } }
 
     @keyframes page-in { from { opacity: 0; } }
     @keyframes dialog-in { from { opacity: 0; } }

@@ -1,0 +1,395 @@
+@inject BusTicketApi Api
+@inject CityCache Cities
+@inject TurkeyMapSource MapSource
+
+@* The home page's map and its list (phase 11). With an origin, the map shows an arc to every city the origin has a
+   trip with a free seat to this week (today and the next six days in Turkey), discounted ones in the accent colour, and
+   the list beside it the same routes with their lowest fares. With a destination too, only that route is drawn and
+   the list becomes the route's price list, one row per company; a row opens the search on its cheapest trip's day.
+
+   The origin and destination are the search fields' (RoutePick): a click on the map changes them through
+   RouteChanged, and the fields change them back through the parameters. *@
+
+<div class="explorer">
+    <span class="visually-hidden" role="status">@_announcement</span>
+
+    <div class="explorer__stage">
+        @if (_scene is not null)
+        {
+            <TurkeyMap Scene="_scene" View="_view" CityName="CityName" OriginCityId="OriginCityId"
+                       OnProvinceClick="PickProvinceAsync" OnPinClick="PickDestinationAsync">
+                @if (OriginCityId is null)
+                {
+                    <p class="tmap__hint">
+                        <MudIcon Icon="@Icons.Material.Outlined.TouchApp" Style="font-size:1.1rem" />
+                        Haritadan kalkış şehrinizi seçin
+                    </p>
+                }
+            </TurkeyMap>
+            @* In the stage rather than the map's frame: on narrow screens it moves under the map. *@
+            <ul class="tmap-legend" aria-hidden="true">
+                <li><span class="tmap-legend__swatch tmap-legend__swatch--origin"></span>Kalkış</li>
+                <li><span class="tmap-legend__swatch tmap-legend__swatch--route"></span>Bu hafta sefer var</li>
+                <li><span class="tmap-legend__swatch tmap-legend__swatch--deal"></span>İndirimli sefer var</li>
+            </ul>
+        }
+        else if (_mapFailed)
+        {
+            <p class="explorer__note explorer__note--map">Harita yüklenemedi; rotalar aşağıda listelenir.</p>
+        }
+        else
+        {
+            <div class="tmap tmap--loading skeleton" aria-hidden="true"></div>
+        }
+    </div>
+
+    <section class="explorer__panel" aria-labelledby="explorer-title">
+        @if (OriginCityId is not { } origin)
+        {
+            <h3 id="explorer-title" class="explorer__title">Bu hafta nereye gidebilirsiniz?</h3>
+            <p class="explorer__lead">
+                Kalkış şehrini yukarıdan ya da haritadan seçin. Bugünden itibaren yedi gün içinde boş koltuğu olan rotalar
+                haritada belirir; indirimli seferi olanlar ayrı renkte gösterilir. Varışı da seçince firmaların fiyatları
+                gelir.
+            </p>
+        }
+        else if (DestinationCityId is { } destination && destination != origin)
+        {
+            <div class="explorer__head">
+                <div>
+                    <h3 id="explorer-title" class="explorer__title">
+                        @CityName(origin)<MudIcon Icon="@Icons.Material.Filled.ArrowForward" Class="explorer__arrow" aria-hidden="true" /><span class="visually-hidden"> - </span>@CityName(destination)
+                    </h3>
+                    <p class="explorer__sub">
+                        Bu hafta firmaların fiyatları@(_offers is { } week ? $" · {Display.DayRange(week.From, week.To)}" : null)
+                    </p>
+                </div>
+                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="ShowAllRoutesAsync"
+                           Class="explorer__back">
+                    Tüm rotalar
+                </MudButton>
+            </div>
+            @if (_offersLoading)
+            {
+                <div class="offer-list" role="status">
+                    <span class="visually-hidden">Fiyatlar yükleniyor…</span>
+                    @for (var i = 0; i < 2; i++)
+                    {
+                        <div class="skeleton skeleton--offer" aria-hidden="true"></div>
+                    }
+                </div>
+            }
+            else if (_offersError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@_offersError</MudAlert>
+            }
+            else if (_offers is { Items.Count: 0 })
+            {
+                <p class="explorer__note">
+                    Bu hafta bu güzergâhta boş koltuğu olan sefer yok. Yukarıdaki gün şeridinden sonraki günlere
+                    bakabilirsiniz.
+                </p>
+            }
+            else if (_offers is { } offers)
+            {
+                <ol class="offer-list">
+                    @foreach (var offer in offers.Items)
+                    {
+                        <li @key="offer.CompanyName">
+                            <a class="offer-row" href="@OfferHref(origin, destination, offer)"
+                               aria-label="@OfferAccessibleName(offer)">
+                                <span class="offer-row__company">
+                                    <CompanyTag Name="@offer.CompanyName" Sub="@TripsAndSeats(offer.TripCount, offer.AvailableSeatCount)" />
+                                </span>
+                                <span class="offer-row__when">
+                                    <span class="offer-row__caption">En uygun sefer</span>
+                                    <span>@Display.ShortDayAndTime(offer.LowestPriceDepartureUtc)</span>
+                                </span>
+                                <span class="offer-row__price">
+                                    <PriceTag Price="offer.LowestPrice" ListPrice="offer.ListPrice" />
+                                </span>
+                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="offer-row__chevron" />
+                            </a>
+                        </li>
+                    }
+                </ol>
+            }
+        }
+        else
+        {
+            <div class="explorer__head">
+                <div>
+                    <h3 id="explorer-title" class="explorer__title">@TurkishGrammar.Ablative(CityName(origin)) bu hafta</h3>
+                    @if (_routes is { } week)
+                    {
+                        <p class="explorer__sub">
+                            @Display.DayRange(week.From, week.To) · @RouteCount(week.Items)
+                        </p>
+                    }
+                </div>
+            </div>
+            @if (_routesLoading)
+            {
+                <div class="route-grid" role="status">
+                    <span class="visually-hidden">Rotalar yükleniyor…</span>
+                    @for (var i = 0; i < 6; i++)
+                    {
+                        <div class="skeleton skeleton--route" aria-hidden="true"></div>
+                    }
+                </div>
+            }
+            else if (_routesError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@_routesError</MudAlert>
+            }
+            else if (_routes is { Items.Count: 0 })
+            {
+                <p class="explorer__note">
+                    Bu hafta @TurkishGrammar.Ablative(CityName(origin)) kalkan, boş koltuğu olan sefer yok. Başka bir kalkış
+                    şehri deneyin ya da varışı seçip sonraki günlere bakın.
+                </p>
+            }
+            else if (_routes is { } routes)
+            {
+                <ul class="route-grid">
+                    @foreach (var route in routes.Items)
+                    {
+                        var city = route.DestinationCityId;
+                        <li @key="city">
+                            <button type="button" class="@(RouteMapView.IsDeal(route) ? "route-card route-card--deal" : "route-card")"
+                                    @onclick="() => PickDestinationAsync(city)" aria-label="@RouteAccessibleName(route)">
+                                <span class="route-card__city">@route.DestinationCityName</span>
+                                <span class="route-card__meta">@TripsAndSeats(route.TripCount, route.AvailableSeatCount)</span>
+                                <span class="route-card__price">
+                                    <PriceTag Price="route.LowestPrice" ListPrice="route.ListPrice" Compact="true" />
+                                    @if (RouteMapView.IsDeal(route) && route.ListPrice is null)
+                                    {
+                                        <span class="route-card__deal">indirimli sefer var</span>
+                                    }
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter] public int? OriginCityId { get; set; }
+
+    [Parameter] public int? DestinationCityId { get; set; }
+
+    /// <summary>Called when the map picks a city; the page passes the new route back.</summary>
+    [Parameter] public EventCallback<RoutePick> RouteChanged { get; set; }
+
+    private MapScene? _scene;
+    private bool _mapFailed;
+    private Dictionary<int, string> _names = [];
+    private RouteMapView _view = RouteMapView.Empty;
+
+    private int? _routesFor;
+    private TripWeekDto<RouteOfferDto>? _routes;
+    private bool _routesLoading;
+    private string? _routesError;
+
+    private (int Origin, int Destination)? _offersFor;
+    private TripWeekDto<CompanyOfferDto>? _offers;
+    private bool _offersLoading;
+    private string? _offersError;
+
+    private (int? Origin, int? Destination, object? Routes, MapScene? Scene, int Names)? _viewFor;
+    private string? _announcement;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var scene = MapSource.GetSceneAsync();
+        try
+        {
+            _names = (await Cities.GetAsync()).ToDictionary(c => c.Id, c => c.Name);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // The search fields above already say the cities could not be loaded; the map falls back to plate codes.
+        }
+
+        try
+        {
+            _scene = await scene;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
+                                              or InvalidOperationException or NotSupportedException)
+        {
+            _mapFailed = true;
+        }
+
+        Refresh();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Refresh();
+        var loads = new List<Task>();
+        if (OriginCityId != _routesFor)
+        {
+            loads.Add(LoadRoutesAsync(OriginCityId));
+        }
+
+        (int, int)? pair = OriginCityId is { } origin && DestinationCityId is { } destination && origin != destination
+            ? (origin, destination)
+            : null;
+        if (pair != _offersFor)
+        {
+            loads.Add(LoadOffersAsync(pair));
+        }
+
+        await Task.WhenAll(loads);
+    }
+
+    private async Task LoadRoutesAsync(int? origin)
+    {
+        _routesFor = origin;
+        _routes = null;
+        _routesError = null;
+        Refresh();
+        if (origin is not { } from)
+        {
+            _routesLoading = false;
+            return;
+        }
+
+        _routesLoading = true;
+        try
+        {
+            var week = await Api.GetWeekRoutesAsync(from);
+            if (_routesFor == from)
+            {
+                _routes = week;
+                _announcement = $"{TurkishGrammar.Ablative(CityName(from))} bu hafta {RouteCount(week.Items)}.";
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (_routesFor == from)
+            {
+                _routesError = ErrorMessages.ForException(exception);
+            }
+        }
+        finally
+        {
+            if (_routesFor == from)
+            {
+                _routesLoading = false;
+                Refresh();
+            }
+        }
+    }
+
+    private async Task LoadOffersAsync((int Origin, int Destination)? pair)
+    {
+        _offersFor = pair;
+        _offers = null;
+        _offersError = null;
+        if (pair is not { } route)
+        {
+            _offersLoading = false;
+            return;
+        }
+
+        _offersLoading = true;
+        try
+        {
+            var week = await Api.GetWeekOffersAsync(route.Origin, route.Destination);
+            if (_offersFor == route)
+            {
+                _offers = week;
+                _announcement = week.Items.Count == 0
+                    ? $"{CityName(route.Origin)} - {CityName(route.Destination)}: bu hafta boş koltuklu sefer yok."
+                    : string.Create(Display.Turkish, $"{CityName(route.Origin)} - {CityName(route.Destination)}: bu hafta {week.Items.Count} firmanın fiyatı listelendi.");
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (_offersFor == route)
+            {
+                _offersError = ErrorMessages.ForException(exception);
+            }
+        }
+        finally
+        {
+            if (_offersFor == route)
+            {
+                _offersLoading = false;
+            }
+        }
+    }
+
+    /// <summary>Rebuilds what the map draws when the route, the week's routes, the map or the names change.</summary>
+    private void Refresh()
+    {
+        var key = (OriginCityId, DestinationCityId, (object?)_routes, _scene, _names.Count);
+        if (_viewFor == key)
+        {
+            return;
+        }
+
+        _viewFor = key;
+        _view = _scene is null
+            ? RouteMapView.Empty
+            : RouteMapView.Build(_scene, OriginCityId, DestinationCityId, _routes?.Items ?? [], CityName);
+    }
+
+    /// <summary>
+    /// A province on the map: the origin when there is none yet, otherwise the destination (a second click on the chosen
+    /// destination goes back to all routes). The origin itself does nothing.
+    /// </summary>
+    private Task PickProvinceAsync(int city)
+    {
+        if (OriginCityId is not { } origin)
+        {
+            return RouteChanged.InvokeAsync(new RoutePick(city, null));
+        }
+
+        if (city == origin)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RouteChanged.InvokeAsync(new RoutePick(origin, city == DestinationCityId ? null : city));
+    }
+
+    private Task PickDestinationAsync(int city) =>
+        OriginCityId is { } origin && city != origin && city != DestinationCityId
+            ? RouteChanged.InvokeAsync(new RoutePick(origin, city))
+            : Task.CompletedTask;
+
+    private Task ShowAllRoutesAsync() => RouteChanged.InvokeAsync(new RoutePick(OriginCityId, null));
+
+    private string CityName(int id) => _names.TryGetValue(id, out var name) ? name : id.ToString(Display.Turkish);
+
+    private static string TripsAndSeats(int trips, int seats) =>
+        string.Create(Display.Turkish, $"{trips} sefer · {seats} boş koltuk");
+
+    private static string RouteCount(IReadOnlyList<RouteOfferDto> routes)
+    {
+        var deals = routes.Count(RouteMapView.IsDeal);
+        return string.Create(Display.Turkish, $"{routes.Count} rota") + (deals > 0 ? string.Create(Display.Turkish, $", {deals} indirimli") : string.Empty);
+    }
+
+    private static string OfferHref(int origin, int destination, CompanyOfferDto offer) => string.Create(
+        System.Globalization.CultureInfo.InvariantCulture,
+        $"seferler?kalkis={origin}&varis={destination}&tarih={Display.TurkeyDay(offer.LowestPriceDepartureUtc):yyyy-MM-dd}");
+
+    private static string OfferAccessibleName(CompanyOfferDto offer) =>
+        $"{offer.CompanyName}: {TripsAndSeats(offer.TripCount, offer.AvailableSeatCount)}, en uygun sefer "
+        + $"{Display.DateAndTime(offer.LowestPriceDepartureUtc)}, {Display.Money(offer.LowestPrice)}"
+        + (offer.ListPrice is { } list ? $" (indirimsiz {Display.Money(list)})" : string.Empty)
+        + ". O günün seferlerini aç.";
+
+    private static string RouteAccessibleName(RouteOfferDto route) =>
+        $"{route.DestinationCityName}: {TripsAndSeats(route.TripCount, route.AvailableSeatCount)}, en düşük {Display.Money(route.LowestPrice)}"
+        + (route.ListPrice is { } list ? $" (indirimsiz {Display.Money(list)})" : string.Empty)
+        + (RouteMapView.IsDeal(route) ? ", indirimli sefer var" : string.Empty)
+        + ". Firmaların fiyatlarını göster.";
+}

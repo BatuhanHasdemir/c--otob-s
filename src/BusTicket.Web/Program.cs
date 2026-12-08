@@ -2,6 +2,7 @@ using System.Globalization;
 using BusTicket.Web;
 using BusTicket.Web.Api;
 using BusTicket.Web.Auth;
+using BusTicket.Web.Map;
 using BusTicket.Web.Ui;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -33,6 +34,9 @@ builder.Services.AddSingleton(services => new BusTicketApi(
         BaseAddress = apiAddress,
     }));
 builder.Services.AddSingleton<CityCache>();
+
+// The home page's map (phase 11) is a static file of this app, not an API call.
+builder.Services.AddSingleton(new TurkeyMapSource(new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }));
 builder.Services.AddSingleton<IFileDownloader, BrowserFileDownloader>();
 builder.Services.AddSingleton<IThemeStore, BrowserThemeStore>();
 

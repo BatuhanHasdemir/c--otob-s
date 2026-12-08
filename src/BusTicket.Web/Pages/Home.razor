@@ -54,10 +54,16 @@
     </a>
 </section>
 
+@* The search and, right under it, the map of this week's routes (phase 11). Both show the same route: a choice in
+   either is kept here and passed to the other. *@
 <section id="sefer-ara" class="search-section" aria-labelledby="search-title">
     <h2 id="search-title" class="search-section__title">Nereye gidiyorsunuz?</h2>
-    <p class="search-section__lead">Kalkış ve varış şehrini seçin, seferi olan günler en düşük fiyatlarıyla gelsin.</p>
-    <SearchForm />
+    <p class="search-section__lead">
+        Kalkış şehrini seçin, bu hafta yer bulunan rotalar haritada belirsin. Varışı da seçince firmaların fiyatları ve
+        seferi olan günler gelir.
+    </p>
+    <SearchForm OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
+    <RouteExplorer OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
 </section>
 
 <section id="nasil-calisir" class="steps" aria-labelledby="steps-title">
@@ -88,6 +94,10 @@
 </section>
 
 @code {
+    private RoutePick _route;
+
+    private void SetRoute(RoutePick route) => _route = route;
+
     // Each one is something the platform really does (companies are added by the platform's administrators).
     private static readonly (string Icon, string Text)[] Claims =
     [

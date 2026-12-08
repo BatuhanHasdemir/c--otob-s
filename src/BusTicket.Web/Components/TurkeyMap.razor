@@ -1,0 +1,171 @@
+@using System.Globalization
+
+@* The tilted map of Turkey (phase 11): one SVG with the provinces on top of a slab, arcs rising from the origin to this
+   week's destinations and a pin on each. MapScene projects the shapes once; RouteMapView decides what is drawn for the
+   chosen route; this component only renders it. The labels are HTML laid over the SVG so their text keeps its size.
+
+   The map is for the eye and the mouse: a click on a province or a pin picks it. Everything it shows, and every choice
+   it offers, is also in RouteExplorer's list beside it, which is what keyboards and screen readers use. *@
+
+<div class="@WrapperClass" style="@AspectStyle">
+    <svg class="tmap__svg" viewBox="@Scene.Box" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+        <defs>
+            <path id="tmap-outline" d="@Scene.Outline" />
+            <radialGradient id="tmap-shadow-fill">
+                <stop offset="0" class="tmap__shadow-stop" />
+                <stop offset="1" class="tmap__shadow-stop tmap__shadow-stop--edge" />
+            </radialGradient>
+        </defs>
+
+        <ellipse class="tmap__shadow" cx="@N(_shadow.X)" cy="@N(_shadow.Y)" rx="@N(Scene.Box.Width * 0.47)" ry="@N(MapScene.BottomRoom * 0.9)"
+                 fill="url(#tmap-shadow-fill)" />
+
+        @* The slab's sides: the country's shape repeated downwards, darker the deeper it is, deepest first. *@
+        <g class="tmap__side">
+            @for (var layer = SideLayers; layer >= 1; layer--)
+            {
+                <use href="#tmap-outline" y="@N(MapScene.Thickness * layer / SideLayers)"
+                     style="@($"--depth:{layer * 100 / SideLayers}%")" />
+            }
+        </g>
+
+        <g class="tmap__land">
+            @foreach (var (id, path) in Scene.ProvincePaths)
+            {
+                var province = id;
+                <path @key="province" d="@path" class="@ProvinceClass(province)" @onclick="() => OnProvinceClick.InvokeAsync(province)">
+                    <title>@CityName(province)</title>
+                </path>
+            }
+        </g>
+        <use href="#tmap-outline" class="tmap__rim" />
+
+        <g class="tmap__arcs">
+            @foreach (var arc in View.Arcs)
+            {
+                <g @key="(OriginCityId, arc.DestinationCityId)" class="@ArcClass(arc)" style="@($"--i:{Math.Min(arc.Order, 24)}")">
+                    <path class="tmap__arc-glow" d="@arc.Path" pathLength="1" />
+                    <path class="tmap__arc-line" d="@arc.Path" pathLength="1" />
+                    @if (arc.HasTrips)
+                    {
+                        <path class="tmap__arc-flow" d="@arc.Path" pathLength="1" />
+                    }
+                </g>
+            }
+        </g>
+
+        <g class="tmap__pins">
+            @foreach (var pin in View.Pins)
+            {
+                <g @key="(OriginCityId, pin.CityId)" class="@DotClass(pin)">
+                    @if (pin.IsOrigin || pin.IsSelected)
+                    {
+                        <ellipse class="tmap__pulse" cx="@N(pin.Anchor.X)" cy="@N(pin.Anchor.Y)" rx="9" ry="@N(9 * Squash)" />
+                    }
+                    @if (pin.Label is not null)
+                    {
+                        <line class="@StemClass(pin)" x1="@N(pin.Anchor.X)" y1="@N(pin.Anchor.Y)" x2="@N(pin.StemTop.X)" y2="@N(pin.StemTop.Y)" />
+                    }
+                    <ellipse class="tmap__dot" cx="@N(pin.Anchor.X)" cy="@N(pin.Anchor.Y)" rx="@N(DotSize(pin))" ry="@N(DotSize(pin) * Squash)" />
+                </g>
+            }
+        </g>
+    </svg>
+
+    <div class="tmap__labels" aria-hidden="true">
+        @foreach (var (pin, index) in View.Pins.Where(p => p.Label is not null).Select((p, i) => (p, i)))
+        {
+            var city = pin.CityId;
+            <span @key="(OriginCityId, city)" class="@LabelClass(pin)" style="@LabelStyle(pin, index)"
+                  @onclick="() => OnPinClick.InvokeAsync(city)">
+                @if (pin.IsOrigin)
+                {
+                    <span class="tmap-pin__kicker">Kalkış</span>
+                    <span class="tmap-pin__city">@pin.CityName</span>
+                }
+                else
+                {
+                    <span class="tmap-pin__city">@pin.CityName</span>
+                    <span class="tmap-pin__price">@pin.Price</span>
+                }
+            </span>
+        }
+    </div>
+
+    @ChildContent
+</div>
+
+@code {
+    private const int SideLayers = 8;
+
+    [Parameter, EditorRequired] public MapScene Scene { get; set; } = default!;
+
+    [Parameter, EditorRequired] public RouteMapView View { get; set; } = RouteMapView.Empty;
+
+    [Parameter, EditorRequired] public Func<int, string> CityName { get; set; } = id => id.ToString(CultureInfo.InvariantCulture);
+
+    [Parameter] public int? OriginCityId { get; set; }
+
+    [Parameter] public EventCallback<int> OnProvinceClick { get; set; }
+
+    [Parameter] public EventCallback<int> OnPinClick { get; set; }
+
+    /// <summary>Overlays inside the map's frame (the legend, a hint).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ScreenPoint _shadow;
+
+    private double Squash => Scene.Projection.Squash;
+
+    private string WrapperClass => View.Arcs.Count > 0 ? "tmap tmap--routes" : "tmap";
+
+    private string AspectStyle => string.Create(CultureInfo.InvariantCulture, $"aspect-ratio:{Scene.Box.Width:0.#} / {Scene.Box.Height:0.#}");
+
+    protected override void OnParametersSet()
+    {
+        // Under the slab, at the middle of its south edge.
+        var box = Scene.Box;
+        _shadow = new ScreenPoint(box.X + box.Width / 2, box.Y + box.Height - MapScene.BottomRoom * 0.85);
+    }
+
+    private string ProvinceClass(int id) => View.StateOf(id) switch
+    {
+        ProvinceState.Origin => "tmap__province tmap__province--origin",
+        ProvinceState.Destination => "tmap__province tmap__province--destination",
+        ProvinceState.Deal => "tmap__province tmap__province--deal",
+        ProvinceState.Reachable => "tmap__province tmap__province--reachable",
+        _ => "tmap__province",
+    };
+
+    private static string ArcClass(MapArc arc) =>
+        !arc.HasTrips ? "tmap__arc tmap__arc--empty" : arc.IsDeal ? "tmap__arc tmap__arc--deal" : "tmap__arc";
+
+    private static string DotClass(MapPin pin) =>
+        pin.IsOrigin ? "tmap__pin tmap__pin--origin"
+        : !pin.HasTrips ? "tmap__pin tmap__pin--empty"
+        : pin.IsDeal ? "tmap__pin tmap__pin--deal"
+        : "tmap__pin";
+
+    private static string StemClass(MapPin pin) => pin.IsDeal ? "tmap__stem tmap__stem--deal" : "tmap__stem";
+
+    private static double DotSize(MapPin pin) => pin.IsOrigin ? 6.5 : pin.IsSelected ? 5.5 : 4;
+
+    private static string LabelClass(MapPin pin)
+    {
+        var css = "tmap-pin";
+        if (pin.IsOrigin) css += " tmap-pin--origin";
+        if (pin.IsSelected) css += " tmap-pin--selected";
+        if (pin.IsDeal) css += " tmap-pin--deal";
+        if (!pin.HasTrips) css += " tmap-pin--empty";
+        if (!pin.IsMajor) css += " tmap-pin--minor";
+        return css;
+    }
+
+    private string LabelStyle(MapPin pin, int index)
+    {
+        var (left, top) = Scene.Box.Percent(pin.Label!.Value.BottomCenter);
+        return string.Create(CultureInfo.InvariantCulture, $"left:{left:0.###}%;top:{top:0.###}%;--i:{Math.Min(index, 24)}");
+    }
+
+    private static string N(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+}

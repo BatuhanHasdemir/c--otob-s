@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The shipped map, to check its 81 provinces and lay out real routes on it (TurkeyMapTests). -->
+    <None Include="..\..\src\BusTicket.Web\wwwroot\data\turkey.json" Link="Data\turkey.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\BusTicket.Web\BusTicket.Web.csproj" />
     <!-- Only to check that the seat editor builds layouts the server's validator accepts (SeatLayout.Validate). -->
     <ProjectReference Include="..\..\src\BusTicket.Domain\BusTicket.Domain.csproj" />

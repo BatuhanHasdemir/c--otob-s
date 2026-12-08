@@ -69,6 +69,35 @@ public sealed class TripFormTests
     }
 
     [Fact]
+    public void A_discounted_trip_keeps_its_undiscounted_price_when_edited()
+    {
+        var trip = Trip(new DateTime(2026, 12, 5, 6, 30, 0, DateTimeKind.Utc)) with { Price = 590m, ListPrice = 650m };
+
+        var form = TripForm.FromTrip(trip, Cities);
+
+        Assert.Equal(650m, form.ListPrice);
+        Assert.Equal((590m, (decimal?)650m), (form.ToRequest().Price, form.ToRequest().ListPrice));
+        Assert.Empty(Validate(form));
+
+        form.ListPrice = null;
+        Assert.Null(form.ToRequest().ListPrice);
+    }
+
+    [Theory]
+    [InlineData(650)]
+    [InlineData(600)]
+    public void An_undiscounted_price_not_above_the_price_is_refused_before_sending(decimal listPrice)
+    {
+        var form = TripForm.FromTrip(Trip(new DateTime(2026, 12, 5, 6, 30, 0, DateTimeKind.Utc)), Cities);
+        form.ListPrice = listPrice;
+
+        var result = Assert.Single(Validate(form));
+
+        Assert.Equal([nameof(TripForm.ListPrice)], result.MemberNames);
+        Assert.Equal("İndirimsiz fiyat, satış fiyatından yüksek olmalı.", result.ErrorMessage);
+    }
+
+    [Fact]
     public void A_bulk_schedule_counts_its_days_and_sends_them_monday_first()
     {
         // 7–13 December 2026 is Monday to Sunday.
