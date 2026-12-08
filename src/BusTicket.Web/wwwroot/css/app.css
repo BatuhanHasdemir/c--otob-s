@@ -1384,6 +1384,53 @@ html[data-theme="dark"] .scene__grade--night {
     font-size: 0.75rem;
 }
 
+/* A fare with, when discounted, the undiscounted price struck through and the saving (Components/PriceTag.razor). */
+.price-tag {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+}
+
+.price-tag__was {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ink-3);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+    .price-tag__was s {
+        text-decoration-thickness: 1.5px;
+    }
+
+.deal-badge {
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.price-tag--compact {
+    align-items: flex-start;
+    gap: 0.15rem;
+}
+
+    .price-tag--compact .price {
+        font-size: 1rem;
+    }
+
+    .price-tag--compact .price-tag__was {
+        font-size: 0.78rem;
+    }
+
 /* ------------------------------------------------------------------ Trip page and seat map */
 
 .trip-hero {

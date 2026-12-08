@@ -35,6 +35,11 @@ public abstract class TripFormBase : IValidatableObject
         ErrorMessage = "Fiyat 0,01 ile 100.000 TL arasında olmalı.")]
     public decimal? Price { get; set; }
 
+    /// <summary>Optional undiscounted price: when set the trip is shown as discounted, this price struck through.</summary>
+    [Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
+        ErrorMessage = "İndirimsiz fiyat 0,01 ile 100.000 TL arasında olmalı.")]
+    public decimal? ListPrice { get; set; }
+
     public int TotalDurationMinutes => DurationHours * 60 + DurationMinutes;
 
     /// <summary>"HH:mm", as the API expects.</summary>
@@ -54,6 +59,11 @@ public abstract class TripFormBase : IValidatableObject
             yield return new ValidationResult(
                 $"Yolculuk süresi {TripRequestFormats.MinDurationMinutes} dakika ile {TripRequestFormats.MaxDurationMinutes / 60} saat arasında olmalı.",
                 [nameof(DurationHours)]);
+        }
+
+        if (Price is { } price && ListPrice is { } list && list <= price)
+        {
+            yield return new ValidationResult("İndirimsiz fiyat, satış fiyatından yüksek olmalı.", [nameof(ListPrice)]);
         }
     }
 }
@@ -78,6 +88,7 @@ public sealed class TripForm : TripFormBase
             DurationHours = minutes / 60,
             DurationMinutes = minutes % 60,
             Price = trip.Price,
+            ListPrice = trip.ListPrice,
         };
     }
 
@@ -88,7 +99,8 @@ public sealed class TripForm : TripFormBase
         DepartureDate is { } date ? DateOnly.FromDateTime(date) : null,
         LocalDepartureTime,
         TotalDurationMinutes,
-        Price);
+        Price,
+        ListPrice);
 }
 
 /// <summary>PLAN.md §5.5: the same trip on the chosen weekdays between two days; all or nothing on the server.</summary>
@@ -158,7 +170,8 @@ public sealed class BulkTripForm : TripFormBase
         WeekDays.Where(Days.Contains).ToList(),
         DateFrom is { } from ? DateOnly.FromDateTime(from) : null,
         DateTo is { } to ? DateOnly.FromDateTime(to) : null,
-        Price);
+        Price,
+        ListPrice);
 }
 
 /// <summary>What the trip list offers for a trip. The server enforces the same rules (PLAN.md §5.4, §5.5).</summary>

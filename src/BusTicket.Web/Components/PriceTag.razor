@@ -1,0 +1,26 @@
+@* A fare (phase 11). For a discounted trip the undiscounted price stands above it, struck through, with the saving;
+   screen readers hear "İndirimsiz fiyat ₺650" before the fare. The fare is what a ticket costs. *@
+
+<span class="@CssClass">
+    @if (ListPrice is { } list && list > Price)
+    {
+        <span class="price-tag__was">
+            <span class="visually-hidden">İndirimsiz fiyat</span>
+            <s>@Display.MoneyShort(list)</s>
+            <span class="deal-badge">@Display.DiscountLabel(Price, list)</span>
+        </span>
+    }
+    <span class="price">@(Compact ? Display.MoneyShort(Price) : Display.Money(Price))</span>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public decimal Price { get; set; }
+
+    /// <summary>The undiscounted price; nothing extra is shown when it is null or not above <see cref="Price"/>.</summary>
+    [Parameter] public decimal? ListPrice { get; set; }
+
+    /// <summary>Smaller type and no kuruş when there are none, for tables and lists.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    private string CssClass => Compact ? "price-tag price-tag--compact" : "price-tag";
+}

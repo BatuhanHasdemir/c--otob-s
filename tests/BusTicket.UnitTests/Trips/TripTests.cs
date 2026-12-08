@@ -114,6 +114,70 @@ public sealed class TripTests
         Assert.Equal(decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), trip.Price);
     }
 
+    [Fact]
+    public void A_trip_without_a_list_price_is_not_discounted()
+    {
+        var (bus, busType) = Fleet(TestLayouts.TwoPlusOne(1));
+
+        var trip = Trip.Schedule(CompanyId, bus, busType, 34, 6, Slot, 750m, Now);
+
+        Assert.Null(trip.ListPrice);
+        Assert.False(trip.IsDiscounted);
+    }
+
+    [Theory]
+    [InlineData("750.01")]
+    [InlineData("100000")]
+    public void A_list_price_above_the_price_makes_the_trip_discounted(string listPrice)
+    {
+        var (bus, busType) = Fleet(TestLayouts.TwoPlusOne(1));
+        var list = decimal.Parse(listPrice, System.Globalization.CultureInfo.InvariantCulture);
+
+        var trip = Trip.Schedule(CompanyId, bus, busType, 34, 6, Slot, 750m, Now, list);
+
+        Assert.Equal(750m, trip.Price);
+        Assert.Equal(list, trip.ListPrice);
+        Assert.True(trip.IsDiscounted);
+    }
+
+    [Theory]
+    [InlineData("750")]
+    [InlineData("600")]
+    [InlineData("100000.01")]
+    [InlineData("900.005")]
+    public void Invalid_list_price_is_rejected(string listPrice)
+    {
+        var (bus, busType) = Fleet(TestLayouts.TwoPlusOne(1));
+        var list = decimal.Parse(listPrice, System.Globalization.CultureInfo.InvariantCulture);
+
+        AssertRejected(() => Trip.Schedule(CompanyId, bus, busType, 34, 6, Slot, 750m, Now, list), Trip.InvalidListPriceCode);
+    }
+
+    [Fact]
+    public void Reschedule_sets_or_ends_the_discount()
+    {
+        var (bus, busType) = Fleet(TestLayouts.TwoPlusOne(1));
+        var trip = Trip.Schedule(CompanyId, bus, busType, 34, 6, Slot, 750m, Now);
+
+        trip.Reschedule(bus, busType, 34, 6, Slot, 650m, 750m);
+        Assert.Equal((650m, 750m), (trip.Price, trip.ListPrice));
+
+        trip.Reschedule(bus, busType, 34, 6, Slot, 650m, listPrice: null);
+        Assert.Null(trip.ListPrice);
+        Assert.False(trip.IsDiscounted);
+    }
+
+    [Fact]
+    public void A_rejected_reschedule_keeps_the_old_prices()
+    {
+        var (bus, busType) = Fleet(TestLayouts.TwoPlusOne(1));
+        var trip = Trip.Schedule(CompanyId, bus, busType, 34, 6, Slot, 650m, Now, 750m);
+
+        AssertRejected(() => trip.Reschedule(bus, busType, 34, 6, Slot, 800m, 750m), Trip.InvalidListPriceCode);
+
+        Assert.Equal((650m, 750m), (trip.Price, trip.ListPrice));
+    }
+
     private static (Bus Bus, BusType BusType) Fleet(List<SeatDefinition> layout)
     {
         var busType = BusType.Create(CompanyId, $"Tip {Guid.NewGuid():N}"[..12], layout);

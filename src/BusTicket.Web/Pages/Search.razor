@@ -75,7 +75,7 @@
                         <span class="meter__bar" aria-hidden="true"><span class="meter__fill" style="@FillStyle(trip)"></span></span>
                     </div>
                     <div class="trip-card__buy">
-                        <span class="price">@Display.Money(trip.Price)</span>
+                        <PriceTag Price="trip.Price" ListPrice="trip.ListPrice" />
                         <MudButton Href="@($"sefer/{trip.TripId}")" Variant="Variant.Filled" Color="Color.Secondary" Disabled="full"
                                    EndIcon="@(full ? null : Icons.Material.Filled.ArrowForward)">
                             @(full ? "Dolu" : "Koltuk seç")

@@ -64,6 +64,7 @@ public static class ErrorMessages
         [ErrorCodes.BusInactive] = "Pasif bir otobüse sefer atanamaz.",
         [ErrorCodes.SameOriginAndDestination] = "Kalkış ve varış şehri aynı olamaz.",
         [ErrorCodes.InvalidPrice] = "Fiyat geçersiz.",
+        [ErrorCodes.InvalidListPrice] = "İndirimsiz fiyat satış fiyatından yüksek ve en fazla 100.000 TL olmalı.",
         [ErrorCodes.InvalidDuration] = "Yolculuk süresi geçersiz.",
         [ErrorCodes.InvalidDateRange] = "Bitiş tarihi başlangıç tarihinden önce olamaz.",
         [ErrorCodes.DateRangeTooLong] = "Tarih aralığı en fazla 90 gün olabilir.",

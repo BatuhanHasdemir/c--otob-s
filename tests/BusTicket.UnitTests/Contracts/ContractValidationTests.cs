@@ -12,21 +12,24 @@ namespace BusTicket.UnitTests.Contracts;
 /// </summary>
 public sealed class ContractValidationTests
 {
-    public static TheoryData<Type, string> PriceParameters => new()
+    public static TheoryData<Type, string, string> PriceParameters => new()
     {
-        { typeof(SaveTripRequest), "tr-TR" },
-        { typeof(SaveTripRequest), "en-US" },
-        { typeof(SaveTripRequest), "de-DE" },
-        { typeof(CreateTripsBulkRequest), "tr-TR" },
-        { typeof(CreateTripsBulkRequest), "en-US" },
+        { typeof(SaveTripRequest), "Price", "tr-TR" },
+        { typeof(SaveTripRequest), "Price", "en-US" },
+        { typeof(SaveTripRequest), "Price", "de-DE" },
+        { typeof(SaveTripRequest), "ListPrice", "tr-TR" },
+        { typeof(SaveTripRequest), "ListPrice", "en-US" },
+        { typeof(CreateTripsBulkRequest), "Price", "tr-TR" },
+        { typeof(CreateTripsBulkRequest), "Price", "en-US" },
+        { typeof(CreateTripsBulkRequest), "ListPrice", "tr-TR" },
     };
 
     [Theory]
     [MemberData(nameof(PriceParameters))]
-    public void Price_limits_are_parsed_the_same_in_every_culture(Type requestType, string culture)
+    public void Price_limits_are_parsed_the_same_in_every_culture(Type requestType, string parameter, string culture)
     {
         var range = requestType.GetConstructors().Single().GetParameters()
-            .Single(p => p.Name == "Price")
+            .Single(p => p.Name == parameter)
             .GetCustomAttributes(typeof(RangeAttribute), inherit: false)
             .Cast<RangeAttribute>()
             .Single();
@@ -44,6 +47,31 @@ public sealed class ContractValidationTests
         finally
         {
             CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("650.01", true)]
+    [InlineData("650", false)]
+    [InlineData("500", false)]
+    public void An_undiscounted_price_must_be_above_the_price(string? listPrice, bool valid)
+    {
+        var list = listPrice is null ? (decimal?)null : decimal.Parse(listPrice, CultureInfo.InvariantCulture);
+        var single = new SaveTripRequest(34, 6, Guid.NewGuid(), new DateOnly(2027, 1, 4), "09:30", 330, 650m, list);
+        var bulk = new CreateTripsBulkRequest(
+            34, 6, Guid.NewGuid(), "09:30", 330, [DayOfWeek.Monday], new DateOnly(2027, 1, 4), new DateOnly(2027, 1, 10), 650m, list);
+
+        foreach (var request in new object[] { single, bulk })
+        {
+            var results = new List<ValidationResult>();
+            var isValid = Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true);
+
+            Assert.Equal(valid, isValid);
+            if (!valid)
+            {
+                Assert.Equal(["ListPrice"], results.Single().MemberNames);
+            }
         }
     }
 }

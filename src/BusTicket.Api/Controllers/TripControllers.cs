@@ -45,6 +45,27 @@ public sealed class TripsController(ITripSearchService search) : ControllerBase
     public async Task<IReadOnlyList<TripDateDto>> Dates([FromQuery] TripDateQuery query, CancellationToken cancellationToken) =>
         await search.GetDatesAsync(query, cancellationToken);
 
+    /// <summary>
+    /// Where the origin's trips go this week (today in Turkey and the six days after it): every destination with a
+    /// bookable trip that still has a free seat, with the lowest fare, its undiscounted price if any and the number of
+    /// discounted trips. Cheapest first.
+    /// </summary>
+    [HttpGet("routes")]
+    [ProducesResponseType<TripWeekDto<RouteOfferDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<TripWeekDto<RouteOfferDto>> Routes([FromQuery] WeekRoutesQuery query, CancellationToken cancellationToken) =>
+        await search.GetWeekRoutesAsync(query, cancellationToken);
+
+    /// <summary>
+    /// The route's price list for the same week: one row per company with its trips that still have a free seat and the
+    /// cheapest of them. Cheapest first.
+    /// </summary>
+    [HttpGet("offers")]
+    [ProducesResponseType<TripWeekDto<CompanyOfferDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<TripWeekDto<CompanyOfferDto>> Offers([FromQuery] WeekOffersQuery query, CancellationToken cancellationToken) =>
+        await search.GetWeekOffersAsync(query, cancellationToken);
+
     [HttpGet("{tripId:guid}/seats")]
     [ProducesResponseType<SeatMapDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

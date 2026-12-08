@@ -135,7 +135,7 @@ internal static class AuditPolicy
     private static readonly string[] TripProperties =
     [
         nameof(Trip.BusId), nameof(Trip.OriginCityId), nameof(Trip.DestinationCityId), nameof(Trip.DepartureUtc),
-        nameof(Trip.ArrivalUtc), nameof(Trip.Price), nameof(Trip.Status),
+        nameof(Trip.ArrivalUtc), nameof(Trip.Price), nameof(Trip.ListPrice), nameof(Trip.Status),
     ];
 
     private static readonly string[] BookingProperties =

@@ -75,7 +75,7 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
             request.DepartureDate!.Value, ParseLocalTime(request.LocalDepartureTime), request.DurationMinutes!.Value);
         var trips = await ScheduleAsync(
             request.OriginCityId!.Value, request.DestinationCityId!.Value, request.BusId!.Value, schedule, request.Price!.Value,
-            cancellationToken);
+            request.ListPrice, cancellationToken);
 
         return await GetAsync(trips[0].Id, cancellationToken);
     }
@@ -90,7 +90,7 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
             request.DurationMinutes!.Value);
         var trips = await ScheduleAsync(
             request.OriginCityId!.Value, request.DestinationCityId!.Value, request.BusId!.Value, schedule, request.Price!.Value,
-            cancellationToken);
+            request.ListPrice, cancellationToken);
 
         var ids = trips.Select(t => t.Id).ToList();
         var rows = await Rows(db.Trips.Where(t => ids.Contains(t.Id)))
@@ -117,7 +117,8 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
         EnsureEditable(trip, now);
         await EnsureNoConflictsAsync(bus.Id, [slot], trip.Id, cancellationToken);
 
-        trip.Reschedule(bus, busType, request.OriginCityId!.Value, request.DestinationCityId!.Value, slot, request.Price!.Value);
+        trip.Reschedule(
+            bus, busType, request.OriginCityId!.Value, request.DestinationCityId!.Value, slot, request.Price!.Value, request.ListPrice);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -152,6 +153,7 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
         Guid busId,
         RecurringSchedule schedule,
         decimal price,
+        decimal? listPrice,
         CancellationToken cancellationToken)
     {
         var companyId = currentUser.RequireCompanyId();
@@ -162,7 +164,7 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
         var now = clock.UtcNow;
         var slots = TripSchedule.Generate(schedule, TurkeyTime.Zone, now);
         var trips = slots
-            .Select(slot => Trip.Schedule(companyId, bus, busType, originCityId, destinationCityId, slot, price, now))
+            .Select(slot => Trip.Schedule(companyId, bus, busType, originCityId, destinationCityId, slot, price, now, listPrice))
             .ToList();
 
         // BEGIN IMMEDIATE: concurrent requests for the same bus run the conflict check one after the other.
@@ -273,6 +275,7 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
             DepartureUtc = trip.DepartureUtc,
             ArrivalUtc = trip.ArrivalUtc,
             Price = trip.Price,
+            ListPrice = trip.ListPrice,
             Status = trip.Status,
             TotalSeatCount = trip.Seats.Count(),
             TakenSeatCount = trip.Seats.Count(s => s.Status != TripSeatStatus.Available),
@@ -280,7 +283,7 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
 
     private static CompanyTripDto ToDto(TripRow r) => new(
         r.Id, r.OriginCityId, r.OriginCityName, r.DestinationCityId, r.DestinationCityName, r.BusId,
-        PlateNumbers.Format(r.BusPlateNumber), r.DepartureUtc, r.ArrivalUtc, r.Price, r.Status.ToDto(),
+        PlateNumbers.Format(r.BusPlateNumber), r.DepartureUtc, r.ArrivalUtc, r.Price, r.ListPrice, r.Status.ToDto(),
         r.TotalSeatCount, r.TakenSeatCount);
 
     /// <summary>Flat projection EF can sort and page in SQL before mapping to the DTO.</summary>
@@ -305,6 +308,8 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
         public DateTime ArrivalUtc { get; init; }
 
         public decimal Price { get; init; }
+
+        public decimal? ListPrice { get; init; }
 
         public TripStatus Status { get; init; }
 

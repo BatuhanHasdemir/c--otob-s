@@ -32,7 +32,7 @@ public sealed class SeatSelectionTests
         var trip = new TripSummaryDto(
             TripId, "Anadolu Ekspres", 6, "Ankara", 34, "İstanbul",
             new DateTime(2026, 12, 3, 5, 30, 0, DateTimeKind.Utc), new DateTime(2026, 12, 3, 11, 0, 0, DateTimeKind.Utc),
-            650m, 5, 6);
+            650m, null, 5, 6);
         return new SeatMapDto(trip, seats.Values.OrderBy(s => s.SeatNumber).ToList());
     }
 

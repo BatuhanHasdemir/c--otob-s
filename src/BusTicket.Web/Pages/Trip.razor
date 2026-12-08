@@ -30,7 +30,7 @@ else if (_selection is { } selection)
         <RouteLine DepartureUtc="trip.DepartureUtc" ArrivalUtc="trip.ArrivalUtc" Origin="@trip.OriginCityName"
                    Destination="@trip.DestinationCityName" Large="true" />
         <div class="trip-hero__price">
-            <span class="price">@Display.Money(trip.Price)</span>
+            <PriceTag Price="trip.Price" ListPrice="trip.ListPrice" />
             <div class="price-caption">koltuk başı</div>
         </div>
     </section>

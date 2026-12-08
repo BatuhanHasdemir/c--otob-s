@@ -25,5 +25,11 @@ public static class ContractLimits
 
     public const int TripDatesMaxDays = 60;
 
+    /// <summary>
+    /// The week of <c>GET /api/trips/routes</c> and <c>GET /api/trips/offers</c>: today in Turkey and the six days
+    /// after it.
+    /// </summary>
+    public const int TripWeekDays = 7;
+
     public const int AuditLogMaxPageSize = 100;
 }

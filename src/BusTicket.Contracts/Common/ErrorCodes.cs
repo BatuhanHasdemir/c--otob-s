@@ -60,6 +60,7 @@ public static class ErrorCodes
     public const string BusInactive = "bus_inactive";
     public const string SameOriginAndDestination = "same_origin_and_destination";
     public const string InvalidPrice = "invalid_price";
+    public const string InvalidListPrice = "invalid_list_price";
     public const string InvalidDuration = "invalid_duration";
     public const string InvalidDateRange = "invalid_date_range";
     public const string DateRangeTooLong = "date_range_too_long";

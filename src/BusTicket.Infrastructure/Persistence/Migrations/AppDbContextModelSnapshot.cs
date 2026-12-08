@@ -945,6 +945,9 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                     b.Property<int>("DestinationCityId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("ListPrice")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("OriginCityId")
                         .HasColumnType("INTEGER");
 
@@ -971,6 +974,8 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Trips_ArrivalAfterDeparture", "\"ArrivalUtc\" > \"DepartureUtc\"");
 
                             t.HasCheckConstraint("CK_Trips_DifferentCities", "\"OriginCityId\" <> \"DestinationCityId\"");
+
+                            t.HasCheckConstraint("CK_Trips_ListPriceAbovePrice", "\"ListPrice\" IS NULL OR \"ListPrice\" > \"Price\"");
                         });
                 });
 

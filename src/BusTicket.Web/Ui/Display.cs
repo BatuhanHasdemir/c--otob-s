@@ -42,6 +42,17 @@ public static class Display
     /// <example>%90</example>
     public static string Percent(int rate) => string.Create(Turkish, $"%{rate}");
 
+    /// <summary>
+    /// The saving of a discounted fare in whole percent, rounded down so it is never overstated; 0 when the
+    /// undiscounted price is missing or not higher.
+    /// </summary>
+    public static int DiscountPercent(decimal price, decimal? listPrice) =>
+        listPrice is { } list && list > price ? (int)decimal.Floor((list - price) * 100 / list) : 0;
+
+    /// <example>%9 indirim; "İndirimli" when the saving is under one percent</example>
+    public static string DiscountLabel(decimal price, decimal listPrice) =>
+        DiscountPercent(price, listPrice) is > 0 and var percent ? $"{Percent(percent)} indirim" : "İndirimli";
+
     /// <example>5 sa 30 dk</example>
     public static string Duration(DateTime departureUtc, DateTime arrivalUtc)
     {

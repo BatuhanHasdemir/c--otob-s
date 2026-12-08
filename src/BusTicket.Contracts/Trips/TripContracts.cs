@@ -85,7 +85,10 @@ public sealed class TripDateQuery : IValidatableObject
 /// </summary>
 public sealed record TripDateDto(DateOnly Date, int TripCount, decimal LowestPrice, int AvailableSeatCount);
 
-/// <summary>A bookable trip. Times are UTC; the client shows them in Europe/Istanbul.</summary>
+/// <summary>
+/// A bookable trip. Times are UTC; the client shows them in Europe/Istanbul. <c>ListPrice</c> is the undiscounted
+/// price, shown struck through, or null when the trip is not discounted; tickets cost <c>Price</c>.
+/// </summary>
 public sealed record TripSummaryDto(
     Guid TripId,
     string CompanyName,
@@ -96,8 +99,68 @@ public sealed record TripSummaryDto(
     DateTime DepartureUtc,
     DateTime ArrivalUtc,
     decimal Price,
+    decimal? ListPrice,
     int AvailableSeatCount,
     int TotalSeatCount);
+
+/// <summary>Query of <c>GET /api/trips/routes</c>: where the origin's trips go this week.</summary>
+public sealed class WeekRoutesQuery
+{
+    [Required, Range(1, 81)]
+    public int? OriginCityId { get; init; }
+}
+
+/// <summary>Query of <c>GET /api/trips/offers</c>: the companies selling the route this week.</summary>
+public sealed class WeekOffersQuery : IValidatableObject
+{
+    [Required, Range(1, 81)]
+    public int? OriginCityId { get; init; }
+
+    [Required, Range(1, 81)]
+    public int? DestinationCityId { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (OriginCityId is not null && OriginCityId == DestinationCityId)
+        {
+            yield return new ValidationResult(
+                "Origin and destination must be different cities.", [nameof(DestinationCityId)]);
+        }
+    }
+}
+
+/// <summary>
+/// The answer of the week endpoints: the Europe/Istanbul days <c>From</c> to <c>To</c> (inclusive; today and the
+/// six days after it) and what they hold. Only bookable trips with at least one free seat count.
+/// </summary>
+public sealed record TripWeekDto<T>(DateOnly From, DateOnly To, IReadOnlyList<T> Items);
+
+/// <summary>
+/// A destination of the origin this week: its trips with a free seat, their free seats in total and the lowest
+/// fare. <c>ListPrice</c> is the undiscounted price of the cheapest trip (null when that trip is not discounted);
+/// <c>DiscountedTripCount</c> counts every discounted trip of the route. Cheapest first.
+/// </summary>
+public sealed record RouteOfferDto(
+    int DestinationCityId,
+    string DestinationCityName,
+    int TripCount,
+    int AvailableSeatCount,
+    decimal LowestPrice,
+    decimal? ListPrice,
+    int DiscountedTripCount);
+
+/// <summary>
+/// A company's trips on the route this week, as one row of the price list: how many have a free seat, their free
+/// seats, and the cheapest of them (its fare, undiscounted price if any, and departure). Cheapest first.
+/// </summary>
+public sealed record CompanyOfferDto(
+    string CompanyName,
+    int TripCount,
+    int AvailableSeatCount,
+    decimal LowestPrice,
+    decimal? ListPrice,
+    DateTime LowestPriceDepartureUtc,
+    int DiscountedTripCount);
 
 public enum SeatAvailability
 {
@@ -123,7 +186,10 @@ public sealed record SeatMapDto(TripSummaryDto Trip, IReadOnlyList<SeatMapSeatDt
 
 // ---------------------------------------------------------------- Company trip management
 
-/// <summary>Create or fully replace one trip. Departure is a Europe/Istanbul date and time ("HH:mm").</summary>
+/// <summary>
+/// Create or fully replace one trip. Departure is a Europe/Istanbul date and time ("HH:mm"). <c>ListPrice</c>, the
+/// optional undiscounted price, must be higher than <c>Price</c>; leaving it out (or null) means no discount.
+/// </summary>
 public sealed record SaveTripRequest(
     [Required, Range(1, 81)] int? OriginCityId,
     [Required, Range(1, 81)] int? DestinationCityId,
@@ -132,9 +198,17 @@ public sealed record SaveTripRequest(
     [Required, RegularExpression(TripRequestFormats.LocalTimePattern, ErrorMessage = "Use HH:mm (00:00-23:59).")]
     string LocalDepartureTime,
     [Required, Range(TripRequestFormats.MinDurationMinutes, TripRequestFormats.MaxDurationMinutes)] int? DurationMinutes,
-    [Required, Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal? Price);
+    [Required, Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal? Price,
+    [Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal? ListPrice = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        TripRequestFormats.ValidateListPrice(Price, ListPrice);
+}
 
-/// <summary>PLAN.md §5.5: the same trip on the selected weekdays between two dates (all or nothing).</summary>
+/// <summary>
+/// PLAN.md §5.5: the same trip on the selected weekdays between two dates (all or nothing), with the same optional
+/// undiscounted price on every trip.
+/// </summary>
 public sealed record CreateTripsBulkRequest(
     [Required, Range(1, 81)] int? OriginCityId,
     [Required, Range(1, 81)] int? DestinationCityId,
@@ -145,7 +219,12 @@ public sealed record CreateTripsBulkRequest(
     [Required, MinLength(1), MaxLength(7)] IReadOnlyList<DayOfWeek> DaysOfWeek,
     [Required] DateOnly? DateFrom,
     [Required] DateOnly? DateTo,
-    [Required, Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal? Price);
+    [Required, Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal? Price,
+    [Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal? ListPrice = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        TripRequestFormats.ValidateListPrice(Price, ListPrice);
+}
 
 /// <summary>Input formats and limits (mirrors the domain's <c>TripSchedule</c> limits, which are authoritative).</summary>
 public static class TripRequestFormats
@@ -153,6 +232,16 @@ public static class TripRequestFormats
     public const string LocalTimePattern = "^([01][0-9]|2[0-3]):[0-5][0-9]$";
     public const int MinDurationMinutes = 10;
     public const int MaxDurationMinutes = 48 * 60;
+
+    /// <summary>An undiscounted price must be above the price it is shown next to.</summary>
+    public static IEnumerable<ValidationResult> ValidateListPrice(decimal? price, decimal? listPrice)
+    {
+        if (price is { } sale && listPrice is { } list && list <= sale)
+        {
+            yield return new ValidationResult(
+                "The undiscounted price must be higher than the price.", ["ListPrice"]);
+        }
+    }
 }
 
 public sealed record CompanyTripDto(
@@ -166,6 +255,7 @@ public sealed record CompanyTripDto(
     DateTime DepartureUtc,
     DateTime ArrivalUtc,
     decimal Price,
+    decimal? ListPrice,
     TripStatusDto Status,
     int TotalSeatCount,
     int TakenSeatCount);

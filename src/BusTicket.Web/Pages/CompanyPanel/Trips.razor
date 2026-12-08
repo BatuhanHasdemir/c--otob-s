@@ -63,7 +63,7 @@ else
                     <td class="nowrap" data-label="Kalkış">@Display.DateAndTime(trip.DepartureUtc)</td>
                     <td data-label="Güzergâh">@CompanyTripRules.Route(trip)<br /><MudText Typo="Typo.caption">@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)</MudText></td>
                     <td class="nowrap" data-label="Otobüs">@trip.BusPlateNumber</td>
-                    <td class="nowrap" data-label="Fiyat">@Display.Money(trip.Price)</td>
+                    <td class="nowrap" data-label="Fiyat"><PriceTag Price="trip.Price" ListPrice="trip.ListPrice" Compact="true" /></td>
                     <td data-label="Satılan">@trip.TakenSeatCount / @trip.TotalSeatCount</td>
                     <td data-label="Durum">
                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"

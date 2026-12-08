@@ -60,6 +60,7 @@ public static class AuditText
         ["DepartureUtc"] = "Kalkış zamanı",
         ["ArrivalUtc"] = "Varış zamanı",
         ["Price"] = "Fiyat",
+        ["ListPrice"] = "İndirimsiz fiyat",
         ["Status"] = "Durum",
         ["Pnr"] = "PNR",
         ["TripId"] = "Sefer",
@@ -174,7 +175,7 @@ public static class AuditText
                 return Reasons.GetValueOrDefault(raw, raw);
             case AuditNames.RoleProperty:
                 return Roles.GetValueOrDefault(raw, raw);
-            case "Price" or "TotalAmount" or "Amount":
+            case "Price" or "ListPrice" or "TotalAmount" or "Amount":
                 return decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
                     ? Display.Money(amount)
                     : raw;

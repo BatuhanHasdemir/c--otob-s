@@ -12,6 +12,7 @@ public sealed class Trip : ICompanyOwned
     public const decimal MaxPrice = 100_000m;
     public const string AlreadyCancelledCode = "trip_already_cancelled";
     public const string DepartedCode = "trip_departed";
+    public const string InvalidListPriceCode = "invalid_list_price";
 
     private readonly List<TripSeat> _seats = [];
 
@@ -34,8 +35,14 @@ public sealed class Trip : ICompanyOwned
 
     public DateTime ArrivalUtc { get; private set; }
 
-    /// <summary>Price per seat in TRY (stored as kuruş).</summary>
+    /// <summary>Price per seat in TRY (stored as kuruş). Tickets are always sold at this price.</summary>
     public decimal Price { get; private set; }
+
+    /// <summary>
+    /// The undiscounted price the company advertises next to <see cref="Price"/> (shown struck through), or null when
+    /// the trip is not discounted. Always higher than <see cref="Price"/>; it never affects what a ticket costs.
+    /// </summary>
+    public decimal? ListPrice { get; private set; }
 
     public TripStatus Status { get; private set; }
 
@@ -51,7 +58,8 @@ public sealed class Trip : ICompanyOwned
         int destinationCityId,
         TripSlot slot,
         decimal price,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        decimal? listPrice = null)
     {
         var trip = new Trip
         {
@@ -60,23 +68,24 @@ public sealed class Trip : ICompanyOwned
             Status = TripStatus.Scheduled,
             CreatedAtUtc = nowUtc,
         };
-        trip.Apply(bus, busType, originCityId, destinationCityId, slot, price);
+        trip.Apply(bus, busType, originCityId, destinationCityId, slot, price, listPrice);
         return trip;
     }
 
     /// <summary>
-    /// Changes route, time, bus and price and copies the (new) bus's seat template again.
-    /// Only allowed while the trip is scheduled and no seat is taken; afterwards only cancellation is possible.
+    /// Changes route, time, bus and prices and copies the (new) bus's seat template again. A null
+    /// <paramref name="listPrice"/> ends a discount. Only allowed while the trip is scheduled and no seat is taken;
+    /// afterwards only cancellation is possible.
     /// </summary>
     public void Reschedule(
-        Bus bus, BusType busType, int originCityId, int destinationCityId, TripSlot slot, decimal price)
+        Bus bus, BusType busType, int originCityId, int destinationCityId, TripSlot slot, decimal price, decimal? listPrice = null)
     {
         if (Status != TripStatus.Scheduled || HasTakenSeats)
         {
             throw new DomainException("trip_not_editable", "Only a scheduled trip without sales can be changed.");
         }
 
-        Apply(bus, busType, originCityId, destinationCityId, slot, price);
+        Apply(bus, busType, originCityId, destinationCityId, slot, price, listPrice);
     }
 
     /// <summary>
@@ -104,7 +113,11 @@ public sealed class Trip : ICompanyOwned
     /// <summary>Scheduled and not yet departed (the company's activity is checked by the caller).</summary>
     public bool IsBookable(DateTime nowUtc) => Status == TripStatus.Scheduled && DepartureUtc > nowUtc;
 
-    private void Apply(Bus bus, BusType busType, int originCityId, int destinationCityId, TripSlot slot, decimal price)
+    /// <summary>True when the trip is sold below its advertised undiscounted price.</summary>
+    public bool IsDiscounted => ListPrice is not null;
+
+    private void Apply(
+        Bus bus, BusType busType, int originCityId, int destinationCityId, TripSlot slot, decimal price, decimal? listPrice)
     {
         if (bus.CompanyId != CompanyId || busType.CompanyId != CompanyId || bus.BusTypeId != busType.Id)
         {
@@ -131,12 +144,20 @@ public sealed class Trip : ICompanyOwned
             throw new DomainException("invalid_price", $"Price must be between 0.01 and {MaxPrice} TRY with at most two decimals.");
         }
 
+        if (listPrice is { } list && (list <= price || list > MaxPrice || decimal.Round(list, 2) != list))
+        {
+            throw new DomainException(
+                InvalidListPriceCode,
+                $"The undiscounted price must be higher than the price, at most {MaxPrice} TRY, with at most two decimals.");
+        }
+
         BusId = bus.Id;
         OriginCityId = originCityId;
         DestinationCityId = destinationCityId;
         DepartureUtc = slot.DepartureUtc;
         ArrivalUtc = slot.ArrivalUtc;
         Price = price;
+        ListPrice = listPrice;
 
         _seats.Clear();
         _seats.AddRange(busType.Seats.Select(seat => new TripSeat(Id, seat)));

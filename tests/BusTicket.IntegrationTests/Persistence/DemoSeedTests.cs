@@ -42,10 +42,12 @@ public sealed class DemoSeedTests(DemoSeedApiFactory factory) : IClassFixture<De
             [new { Name = "2+1 Konfor", Seats = 39 }, new { Name = "2+1 Suit", Seats = 30 },
              new { Name = "2+2 Ekonomi", Seats = 44 }, new { Name = "2+2 Standart", Seats = 40 }],
             busTypes);
-        Assert.Equal(7, busCount);
+        Assert.Equal(15, busCount);
 
-        // Ten daily routes for two weeks, from tomorrow (Istanbul calendar).
-        Assert.Equal(10 * DemoCatalog.Days, trips.Count);
+        // Eighteen daily routes for two weeks, from tomorrow (Istanbul calendar); four of them discounted.
+        Assert.Equal(18 * DemoCatalog.Days, trips.Count);
+        Assert.Equal(4 * DemoCatalog.Days, trips.Count(t => t.ListPrice is not null));
+        Assert.All(trips.Where(t => t.ListPrice is not null), t => Assert.True(t.ListPrice > t.Price));
         Assert.All(trips, t => Assert.Equal(TripStatus.Scheduled, t.Status));
         Assert.Equal(InDays(1), trips.Min(t => TurkeyTime.ToLocalDate(t.DepartureUtc)));
         Assert.Equal(InDays(DemoCatalog.Days), trips.Max(t => TurkeyTime.ToLocalDate(t.DepartureUtc)));
@@ -112,7 +114,7 @@ public sealed class DemoSeedTests(DemoSeedApiFactory factory) : IClassFixture<De
         var ownTrips = await GetAsync<PagedResult<CompanyTripDto>>(
             factory.CreateAuthenticatedClient(anadolu.AccessToken),
             $"/api/company/trips?dateFrom={InDays(1):yyyy-MM-dd}&dateTo={InDays(DemoCatalog.Days):yyyy-MM-dd}&page=1&size=10");
-        Assert.Equal(3 * DemoCatalog.Days, ownTrips.TotalCount);
+        Assert.Equal(6 * DemoCatalog.Days, ownTrips.TotalCount);
     }
 
     [Fact]

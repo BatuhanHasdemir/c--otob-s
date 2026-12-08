@@ -21,6 +21,18 @@ public interface ITripSearchService
     /// </summary>
     Task<IReadOnlyList<TripDateDto>> GetDatesAsync(TripDateQuery query, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Where the origin's trips go this week (today in Turkey and the six days after it): one row per destination with
+    /// a bookable trip that still has a free seat, cheapest first. Feeds the home page's map.
+    /// </summary>
+    Task<TripWeekDto<RouteOfferDto>> GetWeekRoutesAsync(WeekRoutesQuery query, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The route's price list for the same week: one row per company with a bookable trip that still has a free seat,
+    /// cheapest first.
+    /// </summary>
+    Task<TripWeekDto<CompanyOfferDto>> GetWeekOffersAsync(WeekOffersQuery query, CancellationToken cancellationToken);
+
     /// <summary>Seats of a bookable trip, without personal data. Other trips are 404.</summary>
     Task<SeatMapDto> GetSeatMapAsync(Guid tripId, CancellationToken cancellationToken);
 }
@@ -76,6 +88,58 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
             .ToList();
     }
 
+    public async Task<TripWeekDto<RouteOfferDto>> GetWeekRoutesAsync(WeekRoutesQuery query, CancellationToken cancellationToken)
+    {
+        var week = await LoadWeekAsync(query.OriginCityId!.Value, destinationCityId: null, cancellationToken);
+
+        // Grouped here, like the dates: a week of one origin's trips is a small set, and the cheapest trip of each
+        // group (with its undiscounted price) is simpler to pick in C# than in SQL.
+        var routes = week.Rows
+            .GroupBy(r => (r.DestinationCityId, r.DestinationCityName))
+            .Select(route =>
+            {
+                var cheapest = Cheapest(route);
+                return new RouteOfferDto(
+                    route.Key.DestinationCityId,
+                    route.Key.DestinationCityName,
+                    route.Count(),
+                    route.Sum(r => r.FreeSeats),
+                    cheapest.Price,
+                    cheapest.ListPrice,
+                    route.Count(r => r.ListPrice is not null));
+            })
+            .OrderBy(r => r.LowestPrice)
+            .ThenBy(r => r.DestinationCityId)
+            .ToList();
+
+        return new TripWeekDto<RouteOfferDto>(week.From, week.To, routes);
+    }
+
+    public async Task<TripWeekDto<CompanyOfferDto>> GetWeekOffersAsync(WeekOffersQuery query, CancellationToken cancellationToken)
+    {
+        var week = await LoadWeekAsync(query.OriginCityId!.Value, query.DestinationCityId!.Value, cancellationToken);
+
+        var offers = week.Rows
+            .GroupBy(r => (r.CompanyId, r.CompanyName))
+            .Select(company =>
+            {
+                var cheapest = Cheapest(company);
+                return new CompanyOfferDto(
+                    company.Key.CompanyName,
+                    company.Count(),
+                    company.Sum(r => r.FreeSeats),
+                    cheapest.Price,
+                    cheapest.ListPrice,
+                    cheapest.DepartureUtc,
+                    company.Count(r => r.ListPrice is not null));
+            })
+            .OrderBy(o => o.LowestPrice)
+            .ThenBy(o => o.CompanyName, StringComparer.Ordinal)
+            .ToList();
+
+        return new TripWeekDto<CompanyOfferDto>(week.From, week.To, offers);
+    }
+
     public async Task<SeatMapDto> GetSeatMapAsync(Guid tripId, CancellationToken cancellationToken)
     {
         var summary = await Summaries(BookableTrips(clock.UtcNow).Where(t => t.Id == tripId))
@@ -108,6 +172,53 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
     }
 
     /// <summary>
+    /// The bookable trips with at least one free seat that leave the origin (for the destination, when given) between
+    /// the start of today and the end of the sixth day after it, Europe/Istanbul.
+    /// </summary>
+    private async Task<(DateOnly From, DateOnly To, List<WeekRow> Rows)> LoadWeekAsync(
+        int originCityId, int? destinationCityId, CancellationToken cancellationToken)
+    {
+        var nowUtc = clock.UtcNow;
+        var from = TurkeyTime.ToLocalDate(nowUtc);
+        var to = from.AddDays(ContractLimits.TripWeekDays - 1);
+        var startUtc = TurkeyTime.DayRangeUtc(from).StartUtc;
+        var endUtc = TurkeyTime.DayRangeUtc(to).EndUtc;
+
+        var trips = BookableTrips(nowUtc).Where(t =>
+            t.OriginCityId == originCityId
+            && t.DepartureUtc >= startUtc
+            && t.DepartureUtc < endUtc
+            && t.Seats.Any(s => s.Status == TripSeatStatus.Available));
+        if (destinationCityId is { } destination)
+        {
+            trips = trips.Where(t => t.DestinationCityId == destination);
+        }
+
+        var rows = await (
+                from trip in trips
+                join company in db.Companies on trip.CompanyId equals company.Id
+                join city in db.Cities on trip.DestinationCityId equals city.Id
+                select new WeekRow
+                {
+                    CompanyId = company.Id,
+                    CompanyName = company.Name,
+                    DestinationCityId = city.Id,
+                    DestinationCityName = city.Name,
+                    DepartureUtc = trip.DepartureUtc,
+                    Price = trip.Price,
+                    ListPrice = trip.ListPrice,
+                    FreeSeats = trip.Seats.Count(s => s.Status == TripSeatStatus.Available),
+                })
+            .ToListAsync(cancellationToken);
+
+        return (from, to, rows);
+    }
+
+    /// <summary>The trip a row's lowest fare comes from: the cheapest, and of equal fares the earliest.</summary>
+    private static WeekRow Cheapest(IEnumerable<WeekRow> rows) =>
+        rows.OrderBy(r => r.Price).ThenBy(r => r.DepartureUtc).First();
+
+    /// <summary>
     /// Public view: deliberately crosses companies (the isolation filter would hide everything from an
     /// anonymous caller). Only scheduled, not yet departed trips of active companies are bookable.
     /// </summary>
@@ -134,13 +245,14 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
             DepartureUtc = trip.DepartureUtc,
             ArrivalUtc = trip.ArrivalUtc,
             Price = trip.Price,
+            ListPrice = trip.ListPrice,
             AvailableSeatCount = trip.Seats.Count(s => s.Status == TripSeatStatus.Available),
             TotalSeatCount = trip.Seats.Count(),
         };
 
     private static TripSummaryDto ToDto(SummaryRow r) => new(
         r.TripId, r.CompanyName, r.OriginCityId, r.OriginCityName, r.DestinationCityId, r.DestinationCityName,
-        r.DepartureUtc, r.ArrivalUtc, r.Price, r.AvailableSeatCount, r.TotalSeatCount);
+        r.DepartureUtc, r.ArrivalUtc, r.Price, r.ListPrice, r.AvailableSeatCount, r.TotalSeatCount);
 
     /// <summary>Flat projection EF can sort and page in SQL before mapping to the DTO.</summary>
     private sealed class SummaryRow
@@ -163,8 +275,30 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
 
         public decimal Price { get; init; }
 
+        public decimal? ListPrice { get; init; }
+
         public int AvailableSeatCount { get; init; }
 
         public int TotalSeatCount { get; init; }
+    }
+
+    /// <summary>A trip of the week endpoints, before it is grouped by destination or company.</summary>
+    private sealed class WeekRow
+    {
+        public Guid CompanyId { get; init; }
+
+        public string CompanyName { get; init; } = string.Empty;
+
+        public int DestinationCityId { get; init; }
+
+        public string DestinationCityName { get; init; } = string.Empty;
+
+        public DateTime DepartureUtc { get; init; }
+
+        public decimal Price { get; init; }
+
+        public decimal? ListPrice { get; init; }
+
+        public int FreeSeats { get; init; }
     }
 }

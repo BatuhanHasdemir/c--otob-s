@@ -21,7 +21,7 @@ public sealed class TripFormTests
 
     private static CompanyTripDto Trip(DateTime departureUtc) =>
         new(Guid.NewGuid(), 34, "İstanbul", 6, "Ankara", BusId, "34 ABC 123", departureUtc, departureUtc.AddMinutes(330), 650m,
-            TripStatusDto.Scheduled, 39, 0);
+            null, TripStatusDto.Scheduled, 39, 0);
 
     private static List<ValidationResult> Validate(object form)
     {
@@ -134,7 +134,7 @@ public sealed class CompanyTripRulesTests
 
     private static CompanyTripDto Trip(int hoursFromNow = 24, int taken = 0, TripStatusDto status = TripStatusDto.Scheduled) =>
         new(Guid.NewGuid(), 34, "İstanbul", 6, "Ankara", Guid.NewGuid(), "34 ABC 123", Now.AddHours(hoursFromNow),
-            Now.AddHours(hoursFromNow + 5), 650m, status, 39, taken);
+            Now.AddHours(hoursFromNow + 5), 650m, null, status, 39, taken);
 
     [Fact]
     public void Only_an_unsold_upcoming_trip_can_be_edited_or_deleted()

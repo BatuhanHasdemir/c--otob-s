@@ -18,6 +18,7 @@ public sealed class ErrorCodeContractTests
         Assert.Equal(ErrorCodes.TicketNotActive, Ticket.NotActiveCode);
         Assert.Equal(ErrorCodes.TripAlreadyCancelled, Trip.AlreadyCancelledCode);
         Assert.Equal(ErrorCodes.TripDeparted, Trip.DepartedCode);
+        Assert.Equal(ErrorCodes.InvalidListPrice, Trip.InvalidListPriceCode);
     }
 
     [Fact]

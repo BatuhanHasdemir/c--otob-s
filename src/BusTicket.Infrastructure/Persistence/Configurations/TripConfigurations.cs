@@ -34,6 +34,7 @@ public sealed class TripConfiguration : IEntityTypeConfiguration<Trip>
             // Database-level guards for the invariants the domain already enforces.
             table.HasCheckConstraint("CK_Trips_DifferentCities", "\"OriginCityId\" <> \"DestinationCityId\"");
             table.HasCheckConstraint("CK_Trips_ArrivalAfterDeparture", "\"ArrivalUtc\" > \"DepartureUtc\"");
+            table.HasCheckConstraint("CK_Trips_ListPriceAbovePrice", "\"ListPrice\" IS NULL OR \"ListPrice\" > \"Price\"");
         });
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Id).ValueGeneratedNever();
@@ -51,6 +52,7 @@ public sealed class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.HasMany(t => t.Seats).WithOne().HasForeignKey(s => s.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(t => t.Seats).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Ignore(t => t.HasTakenSeats);
+        builder.Ignore(t => t.IsDiscounted);
     }
 }
 

@@ -44,7 +44,7 @@ public sealed class TripSearchTests(BusTicketApiFactory factory) : IClassFixture
         var item = Assert.Single((await SearchAsync(3, 4, InDays(15))).Items);
 
         Assert.Equal(
-            new TripSummaryDto(trip.Id, companyName, 3, "Afyonkarahisar", 4, "Ağrı", trip.DepartureUtc, trip.ArrivalUtc, 499.90m, 11, 12),
+            new TripSummaryDto(trip.Id, companyName, 3, "Afyonkarahisar", 4, "Ağrı", trip.DepartureUtc, trip.ArrivalUtc, 499.90m, null, 11, 12),
             item);
     }
 

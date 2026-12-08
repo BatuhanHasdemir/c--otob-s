@@ -28,9 +28,14 @@ public sealed class DemoCatalog
     public const string OccupancyPassengerEmail = "doluluk.yolcusu@example.com";
     public const string PassengerEmail = "yolcu@example.com";
 
+    private const int Antalya = 7;
     private const int Ankara = 6;
+    private const int Bursa = 16;
+    private const int Canakkale = 17;
+    private const int Eskisehir = 26;
     private const int Istanbul = 34;
     private const int Izmir = 35;
+    private const int Samsun = 55;
     private const int Trabzon = 61;
 
     private static readonly DayOfWeek[] EveryDay = Enum.GetValues<DayOfWeek>();
@@ -90,7 +95,8 @@ public sealed class DemoCatalog
 
     /// <summary>
     /// The company of docs/demo.md: Ankara ⇄ İstanbul with a 2+1 bus, and three seats taken on tomorrow's
-    /// 08:30 trip (2 woman, 6 and 7 men) so the adjacent-seat rule is visible on the seat map.
+    /// 08:30 trip (2 woman, 6 and 7 men) so the adjacent-seat rule is visible on the seat map. Its night trip to
+    /// İstanbul and its İstanbul → Antalya trip are discounted (phase 11), so the home page's map has both colours.
     /// </summary>
     private void AddAnadoluEkspres()
     {
@@ -98,10 +104,16 @@ public sealed class DemoCatalog
         var suite = AddBusType(company, "2+1 Suit", TwoPlusOne(rows: 10));
         var bus1 = AddBus(company, "06 ABC 101", suite);
         var bus2 = AddBus(company, "06 ABC 102", suite);
+        var bus3 = AddBus(company, "06 ABC 103", suite);
+        var bus4 = AddBus(company, "06 ABC 104", suite);
+        var bus5 = AddBus(company, "06 ABC 105", suite);
 
         var morning = AddDailyTrips(bus1, suite, Ankara, Istanbul, new TimeOnly(8, 30), 330, 650m);
         AddDailyTrips(bus1, suite, Istanbul, Ankara, new TimeOnly(16, 0), 330, 650m);
-        AddDailyTrips(bus2, suite, Ankara, Istanbul, new TimeOnly(23, 0), 330, 590m);
+        AddDailyTrips(bus2, suite, Ankara, Istanbul, new TimeOnly(23, 0), 330, 590m, listPrice: 650m);
+        AddDailyTrips(bus3, suite, Istanbul, Antalya, new TimeOnly(21, 30), 720, 890m, listPrice: 1_050m);
+        AddDailyTrips(bus4, suite, Istanbul, Eskisehir, new TimeOnly(9, 0), 210, 380m);
+        AddDailyTrips(bus5, suite, Ankara, Antalya, new TimeOnly(22, 0), 480, 690m);
 
         Accounts.Add(new DemoAccount(OccupancyPassengerEmail, "Doluluk Yolcusu", Roles.Passenger, null));
         Bookings.Add(new DemoBooking(OccupancyPassengerEmail, morning[0],
@@ -112,18 +124,25 @@ public sealed class DemoCatalog
         ]));
     }
 
-    /// <summary>A 2+2 company on İzmir routes; the sample passenger has a booking with it.</summary>
+    /// <summary>
+    /// A 2+2 company on İzmir and Marmara routes (İstanbul → Çanakkale discounted); the sample passenger has a
+    /// booking with it.
+    /// </summary>
     private void AddEgeYildizi()
     {
         var company = AddCompany("Ege Yıldızı Turizm", EgeAdminEmail, "Ege Yıldızı Yöneticisi");
         var standard = AddBusType(company, "2+2 Standart", TwoPlusTwo(rows: 10));
         var bus1 = AddBus(company, "35 EGE 201", standard);
         var bus2 = AddBus(company, "35 EGE 202", standard);
+        var bus3 = AddBus(company, "35 EGE 203", standard);
+        var bus4 = AddBus(company, "35 EGE 204", standard);
 
         var toIstanbul = AddDailyTrips(bus1, standard, Izmir, Istanbul, new TimeOnly(9, 30), 480, 720m);
         AddDailyTrips(bus1, standard, Istanbul, Izmir, new TimeOnly(22, 0), 480, 720m);
         AddDailyTrips(bus2, standard, Izmir, Ankara, new TimeOnly(10, 0), 540, 680m);
         AddDailyTrips(bus2, standard, Ankara, Izmir, new TimeOnly(22, 30), 540, 680m);
+        AddDailyTrips(bus3, standard, Istanbul, Bursa, new TimeOnly(10, 0), 150, 320m);
+        AddDailyTrips(bus4, standard, Istanbul, Canakkale, new TimeOnly(8, 0), 330, 480m, listPrice: 560m);
 
         Accounts.Add(new DemoAccount(PassengerEmail, "Demo Yolcu", Roles.Passenger, null));
         Bookings.Add(new DemoBooking(PassengerEmail, toIstanbul[2],
@@ -135,7 +154,7 @@ public sealed class DemoCatalog
 
     /// <summary>
     /// A company with both templates. Its 12:00 Ankara → İstanbul trip makes the search list trips of two
-    /// companies side by side.
+    /// companies side by side (and the route's price list two rows); İstanbul → Samsun is discounted.
     /// </summary>
     private void AddKaradenizHatlari()
     {
@@ -145,10 +164,16 @@ public sealed class DemoCatalog
         var bus1 = AddBus(company, "61 KRD 301", comfort);
         var bus2 = AddBus(company, "61 KRD 302", comfort);
         var bus3 = AddBus(company, "06 KRD 303", economy);
+        var bus4 = AddBus(company, "61 KRD 304", comfort);
+        var bus5 = AddBus(company, "55 KRD 305", economy);
+        var bus6 = AddBus(company, "06 KRD 306", economy);
 
         var toTrabzon = AddDailyTrips(bus1, comfort, Ankara, Trabzon, new TimeOnly(21, 0), 720, 850m);
         AddDailyTrips(bus2, comfort, Trabzon, Ankara, new TimeOnly(20, 0), 720, 850m);
         AddDailyTrips(bus3, economy, Ankara, Istanbul, new TimeOnly(12, 0), 330, 540m);
+        AddDailyTrips(bus4, comfort, Istanbul, Trabzon, new TimeOnly(18, 0), 1_080, 1_150m);
+        AddDailyTrips(bus5, economy, Istanbul, Samsun, new TimeOnly(21, 0), 720, 790m, listPrice: 920m);
+        AddDailyTrips(bus6, economy, Ankara, Samsun, new TimeOnly(9, 0), 420, 560m);
 
         Bookings.Add(new DemoBooking(PassengerEmail, toTrabzon[4], [new DemoPassenger(1, "Demo Yolcu", Gender.Male)]));
     }
@@ -177,11 +202,18 @@ public sealed class DemoCatalog
 
     /// <returns>The trips in date order: index 0 is tomorrow.</returns>
     private List<Trip> AddDailyTrips(
-        Bus bus, BusType busType, int origin, int destination, TimeOnly departure, int durationMinutes, decimal price)
+        Bus bus,
+        BusType busType,
+        int origin,
+        int destination,
+        TimeOnly departure,
+        int durationMinutes,
+        decimal price,
+        decimal? listPrice = null)
     {
         var schedule = new RecurringSchedule(_firstDay, _firstDay.AddDays(Days - 1), EveryDay, departure, durationMinutes);
         var trips = TripSchedule.Generate(schedule, TurkeyTime.Zone, _nowUtc)
-            .Select(slot => Trip.Schedule(bus.CompanyId, bus, busType, origin, destination, slot, price, _nowUtc))
+            .Select(slot => Trip.Schedule(bus.CompanyId, bus, busType, origin, destination, slot, price, _nowUtc, listPrice))
             .ToList();
         Trips.AddRange(trips);
         return trips;

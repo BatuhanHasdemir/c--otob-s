@@ -38,6 +38,13 @@
                          Max="100000m" Format="N2" Culture="Display.Turkish" Variant="Variant.Outlined" Disabled="Disabled"
                          HideSpinButtons="true" />
     </MudItem>
+    <MudItem xs="12" sm="6">
+        @* Phase 11: an optional undiscounted price. Tickets are still sold at the price above. *@
+        <MudNumericField T="decimal?" Label="İndirimsiz fiyat (TL, isteğe bağlı)" @bind-Value="Form.ListPrice"
+                         For="@(() => Form.ListPrice)" Min="0.01m" Max="100000m" Format="N2" Culture="Display.Turkish"
+                         Variant="Variant.Outlined" Disabled="Disabled" HideSpinButtons="true"
+                         HelperText="Girerseniz sefer indirimli görünür ve bu fiyat üstü çizili gösterilir. Boş bırakırsanız indirim yoktur." />
+    </MudItem>
 </MudGrid>
 
 @code {
