@@ -1,16 +1,20 @@
+@using System.Globalization
 @implements IAsyncDisposable
 @inject BusTicketApi Api
 @inject IJSRuntime JS
 @inject TimeProvider Time
 
-@* Days with trips on the chosen route (phase 10): one scrolling row of cards, each a link to that day's results. The
-   arrows are a mouse convenience (keyboard focus scrolls the row by itself), so they stay out of the tab order. *@
+@* Days with trips on the chosen route (phase 10): one scrolling row of cards, each a link to that day's results, and
+   at its end a card that adds the next 30 days (up to TripDateWindow.MaxDays). The arrows scroll the row for mouse and
+   touch; keyboard users move along it with Tab or the arrow keys (js/dates.js), so the arrows stay out of the tab
+   order. *@
 
 <section class="date-strip" aria-labelledby="date-strip-title">
     <div class="date-strip__head">
         <h2 id="date-strip-title" class="date-strip__title">Seferi olan günler</h2>
-        <span class="date-strip__range">Önümüzdeki @ContractLimits.TripDatesDefaultDays gün</span>
+        <span class="date-strip__range">@_window.Label</span>
     </div>
+    <span class="visually-hidden" role="status">@_announcement</span>
     @if (_loading)
     {
         <div class="date-strip__frame" role="status">
@@ -29,13 +33,21 @@
     }
     else if (_cards.Count == 0)
     {
-        <p class="date-strip__note">
-            Önümüzdeki @ContractLimits.TripDatesDefaultDays günde bu güzergâhta satışta sefer yok. Başka bir güzergâh deneyin.
-        </p>
+        <div class="date-strip__empty">
+            <p class="date-strip__note">
+                Önümüzdeki @_window.Days günde bu güzergâhta satışta sefer yok.
+                @(_window.CanGrow ? "Sonraki günlere bakabilir ya da başka bir güzergâh deneyebilirsiniz." : "Başka bir güzergâh deneyin.")
+            </p>
+            @if (_window.CanGrow)
+            {
+                @MoreCard
+            }
+        </div>
     }
     else
     {
-        <div class="date-strip__frame">
+        @* Rendered once; js/dates.js keeps the two flags in step with the scroll position. *@
+        <div class="date-strip__frame" data-at-start="true" data-at-end="true">
             <button type="button" class="date-strip__arrow date-strip__arrow--prev" tabindex="-1" aria-hidden="true"
                     @onclick="() => ScrollAsync(-1)">
                 <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" />
@@ -45,6 +57,7 @@
                 {
                     <li @key="card.Date">
                         <a href="@card.Href" class="@(card.IsFull ? "date-card date-card--full" : "date-card")"
+                           data-date="@card.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
                            aria-current="@(card.Date == Selected ? "date" : null)" aria-label="@card.AccessibleName">
                             <span class="date-card__weekday">@card.Weekday</span>
                             <span class="date-card__day">@card.DayAndMonth</span>
@@ -53,6 +66,10 @@
                         </a>
                     </li>
                 }
+                @if (_window.CanGrow)
+                {
+                    <li @key="MoreKey">@MoreCard</li>
+                }
             </ul>
             <button type="button" class="date-strip__arrow date-strip__arrow--next" tabindex="-1" aria-hidden="true"
                     @onclick="() => ScrollAsync(1)">
@@ -60,9 +77,15 @@
             </button>
         </div>
     }
+    @if (_moreNote is not null)
+    {
+        <p class="date-strip__note date-strip__note--after">@_moreNote</p>
+    }
 </section>
 
 @code {
+    private const string MoreKey = "more";
+
     [Parameter, EditorRequired] public int OriginCityId { get; set; }
 
     [Parameter, EditorRequired] public int DestinationCityId { get; set; }
@@ -70,15 +93,41 @@
     /// <summary>The day whose results are on screen, marked in the row and scrolled into view.</summary>
     [Parameter] public DateOnly? Selected { get; set; }
 
+    private TripDateWindow _window = TripDateWindow.First(DateOnly.MinValue);
     private IReadOnlyList<TripDateCard> _cards = [];
     private (int Origin, int Destination)? _route;
     private int _version;
     private bool _loading;
+    private bool _loadingMore;
     private string? _error;
+    private string? _moreNote;
+    private string? _announcement;
     private ElementReference _list;
     private DateOnly? _shownSelected;
     private bool _showPending;
+    private DateOnly? _revealPending;
     private Task<IJSObjectReference>? _module;
+
+    /// <summary>The card after the last day: adds the next 30 days, in the same shape as a day card.</summary>
+    private RenderFragment MoreCard => @<button type="button" class="date-card date-card--more" @onclick="LoadMoreAsync"
+                                                aria-busy="@(_loadingMore ? "true" : null)"
+                                                aria-label="@(_loadingMore ? "Sonraki günler yükleniyor" : $"Sonraki {TripDateWindow.Step} gün: {_window.NextRangeInWords}")">
+        <span class="date-card__weekday">Sonraki</span>
+        <span class="date-card__day">@TripDateWindow.Step gün</span>
+        <span class="date-card__trips">@_window.NextRange</span>
+        <span class="date-card__more">
+            @if (_loadingMore)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="date-card__spinner" />
+                <span>Yükleniyor</span>
+            }
+            else
+            {
+                <span>Göster</span>
+                <MudIcon Icon="@Icons.Material.Filled.ArrowForward" Size="Size.Small" />
+            }
+        </span>
+    </button>;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -89,54 +138,139 @@
         }
 
         var route = (OriginCityId, DestinationCityId);
-        if (route == _route)
+        if (route != _route)
+        {
+            _route = route;
+            var first = TripDateWindow.First(Display.TodayInTurkey(Time));
+            if (await LoadAsync(Selected is { } day ? first.Covering(day) : first, first.Start, fresh: true) >= 0)
+            {
+                _showPending = true;
+            }
+
+            return;
+        }
+
+        // A results page opened on a later day than the strip covers (an address typed by hand): bring that day in, so
+        // it is marked like any other.
+        if (Selected is { } selected && !_loading && !_loadingMore && _error is null && _window.Covering(selected) != _window
+            && await LoadAsync(_window.Covering(selected), _window.End, fresh: false) >= 0)
+        {
+            _showPending = true;
+        }
+    }
+
+    private async Task LoadMoreAsync()
+    {
+        if (_loadingMore || _loading || !_window.CanGrow)
         {
             return;
         }
 
+        var range = _window.NextRangeInWords;
+        var firstNew = _cards.Count;
+        var added = await LoadAsync(_window.Grow(), _window.End, fresh: false);
+        if (added == 0)
+        {
+            // With no day in the row yet, the note above already says the new length; a second note would repeat it.
+            _announcement = $"{range} arasında da satışta sefer yok.";
+            _moreNote = _cards.Count > 0 ? _announcement : null;
+        }
+        else if (added > 0)
+        {
+            _announcement = string.Create(Display.Turkish, $"{added} gün daha eklendi.");
+            _revealPending = _cards[firstNew].Date;
+        }
+    }
+
+    /// <summary>
+    /// Fetches the days from <paramref name="loadedEnd"/> to the end of <paramref name="target"/> and adds them to the
+    /// row. <paramref name="fresh"/> starts the row over (a new route). Returns how many days were added, or -1 when the
+    /// call failed or a newer route replaced this one.
+    /// </summary>
+    private async Task<int> LoadAsync(TripDateWindow target, DateOnly loadedEnd, bool fresh)
+    {
         // A newer route may be chosen while this one loads; only the latest answer is shown.
-        _route = route;
-        var version = ++_version;
-        _loading = true;
-        _error = null;
-        _cards = [];
+        var version = fresh ? ++_version : _version;
+        _moreNote = null;
+        if (fresh)
+        {
+            _window = target;
+            _cards = [];
+            _error = null;
+            _announcement = null;
+            _loading = true;
+            _loadingMore = false;
+        }
+        else
+        {
+            _loadingMore = true;
+        }
+
         try
         {
-            var days = await Api.GetTripDatesAsync(OriginCityId, DestinationCityId);
-            if (version != _version)
+            var found = new List<TripDateDto>();
+            foreach (var (from, days) in target.RequestsAfter(loadedEnd))
             {
-                return;
+                var answer = await Api.GetTripDatesAsync(OriginCityId, DestinationCityId, from, days);
+                if (version != _version)
+                {
+                    return -1;
+                }
+
+                found.AddRange(answer);
             }
 
             var today = Display.TodayInTurkey(Time);
-            _cards = days.Select(day => TripDateCard.From(day, OriginCityId, DestinationCityId, today)).ToList();
-            _showPending = true;
+            _cards = [.. _cards, .. found.Select(day => TripDateCard.From(day, OriginCityId, DestinationCityId, today))];
+            _window = target;
+            return found.Count;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             if (version == _version)
             {
-                _error = ErrorMessages.ForException(exception);
+                if (fresh)
+                {
+                    _error = ErrorMessages.ForException(exception);
+                }
+                else
+                {
+                    _moreNote = ErrorMessages.ForException(exception);
+                    _announcement = _moreNote;
+                }
             }
+
+            return -1;
         }
         finally
         {
             if (version == _version)
             {
                 _loading = false;
+                _loadingMore = false;
             }
         }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_showPending || _loading || _cards.Count == 0)
+        if (_loading || _cards.Count == 0)
         {
             return;
         }
 
-        _showPending = false;
-        await CallAsync("show", _list);
+        if (_revealPending is { } day)
+        {
+            // After "Sonraki 30 gün": the first new day comes into view (and takes focus from the button).
+            _revealPending = null;
+            _showPending = false;
+            await CallAsync("reveal", _list, day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+        else if (_showPending)
+        {
+            _showPending = false;
+            await CallAsync("show", _list);
+        }
     }
 
     private Task ScrollAsync(int direction) => CallAsync("scroll", _list, direction);
