@@ -10,6 +10,10 @@ trim_trailing_whitespace = true
 [*.{json,xml,csproj,props,targets,slnx,yml,yaml,razor,html,css}]
 indent_size = 2
 
+[*.ps1]
+# Windows PowerShell 5.1 reads a script without a BOM in the ANSI code page and garbles Turkish text.
+charset = utf-8-bom
+
 [*.md]
 trim_trailing_whitespace = false
 
