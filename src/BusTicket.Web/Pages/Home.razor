@@ -13,59 +13,54 @@
     </MudAlert>
 </AuthorizeView>
 
-<div class="stage">
-    <section class="hero">
-        <div class="hero__moon" aria-hidden="true"></div>
-        <div class="hero__copy">
-            <span class="eyebrow"><span class="pulse-dot"></span>81 il · canlı koltuk haritası · PDF bilet</span>
-            <h1 class="display">
-                @for (var i = 0; i < HeadlineFirst.Length; i++)
-                {
-                    <span class="word" style="@($"--i:{i}")">@HeadlineFirst[i]</span>
-                    @(" ")
-                }
-                <br />
-                @for (var i = 0; i < HeadlineSecond.Length; i++)
-                {
-                    <span class="word grad-text" style="@($"--i:{HeadlineFirst.Length + i}")">@HeadlineSecond[i]</span>
-                    @(" ")
-                }
-            </h1>
-            <p class="hero__lead">
-                Kalkış ve varış şehrini seçin, otobüsün içini görün; yan koltuk kuralına uygun yerinizi seçip biletinizi
-                hemen alın.
-            </p>
-        </div>
-        <HeroScene />
-    </section>
-
-    <div class="search-stage">
-        <div class="glow-frame">
-            <SearchForm />
+@* The photo is decorative (empty alt); the browser picks the copy that fits the screen. Photo: thecurlyone, Unsplash
+   License (README "Görseller"). *@
+<section class="hero">
+    <img class="hero__photo" src="img/hero-2400.jpg" srcset="img/hero-1200.jpg 1200w, img/hero-2400.jpg 2400w"
+         sizes="(max-width: 1280px) 100vw, 1280px" alt="" fetchpriority="high" />
+    <div class="hero__copy">
+        <span class="hero__kicker">81 ilde otobüs bileti</span>
+        <h1 class="hero__title">Otobüs biletinizi koltuğunu görerek alın</h1>
+        <p class="hero__lead">
+            Seferleri karşılaştırın, otobüsün planından yerinizi seçin; ödeme onaylanınca biletiniz PNR koduyla hazır.
+        </p>
+    </div>
+    <div class="hero__search">
+        <SearchForm />
+        <div class="hero__foot">
+            <ul class="hero__facts">
+                <li><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Style="font-size:1.1rem" />Yan koltuk kuralına uygun koltuk seçimi</li>
+                <li><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Style="font-size:1.1rem" />QR kodlu PDF bilet</li>
+                <li><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Style="font-size:1.1rem" />Kalkıştan önce iptal, iade tutarı önceden belli</li>
+            </ul>
+            <span class="hero__credit">Fotoğraf: thecurlyone / Unsplash</span>
         </div>
     </div>
+</section>
 
-    <section class="features" aria-label="Öne çıkanlar">
-        <article class="feature" style="--i:0">
-            <span class="feature__icon"><MudIcon Icon="@Icons.Material.Filled.EventSeat" /></span>
-            <h2>Canlı koltuk haritası</h2>
-            <p>Otobüsün planını görün; dolu, boş ve yalnızca kadın ya da erkek yolcuya açık koltukları renginden tanıyın.</p>
-        </article>
-        <article class="feature" style="--i:1">
-            <span class="feature__icon"><MudIcon Icon="@Icons.Material.Filled.Bolt" /></span>
-            <h2>Saniyeler içinde PNR</h2>
-            <p>Ödeme onaylanınca biletiniz PNR koduyla hemen oluşur ve Biletlerim sayfasında sizi bekler.</p>
-        </article>
-        <article class="feature" style="--i:2">
-            <span class="feature__icon"><MudIcon Icon="@Icons.Material.Filled.QrCode2" /></span>
-            <h2>QR kodlu PDF bilet</h2>
-            <p>Biletinizi PDF olarak indirin. Planınız değişirse kalkıştan önce iptal edin; iade tutarını onaydan önce görün.</p>
-        </article>
-    </section>
-</div>
-
-@code {
-    private static readonly string[] HeadlineFirst = ["Koltuğunuzu", "seçin,"];
-
-    private static readonly string[] HeadlineSecond = ["yola", "çıkın."];
-}
+<section class="steps" aria-labelledby="steps-title">
+    <h2 id="steps-title" class="section-title">Nasıl çalışır?</h2>
+    <ol class="steps__list">
+        <li class="step">
+            <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.Search" /></span>
+            <div>
+                <h3>Seferi bulun</h3>
+                <p>Kalkış ve varış şehrini, yolculuk tarihini seçin. Satıştaki seferler saatleriyle, süreleriyle ve boş koltuk sayısıyla listelenir.</p>
+            </div>
+        </li>
+        <li class="step">
+            <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.EventSeat" /></span>
+            <div>
+                <h3>Koltuğunuzu seçin</h3>
+                <p>Otobüsün planında dolu, boş ve yalnızca kadın ya da erkek yolcuya açık koltukları renginden tanıyın. Tek seferde @ContractLimits.MaxPassengersPerBooking koltuğa kadar seçin.</p>
+            </div>
+        </li>
+        <li class="step">
+            <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></span>
+            <div>
+                <h3>Biletinizi alın</h3>
+                <p>Ödeme onaylanınca bilet PNR koduyla oluşur. Biletlerim sayfasından PDF'ini indirin ya da kalkıştan önce iptal edin.</p>
+            </div>
+        </li>
+    </ol>
+</section>
