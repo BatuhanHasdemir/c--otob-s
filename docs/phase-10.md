@@ -148,9 +148,47 @@ Neden böyle:
   - Kartın erişilebilir adı tam tarihi, sefer sayısını ve fiyatı söyler. "Bugün" ve "Yarın" adın başındadır, görünen metinle uyumludur.
   - Seçili gün `aria-current="date"` taşır.
 
+## 2. tur: sonraki günler ve her cihazda oklar
+
+İlk turun iki eksiği sonradan istendi: şerit 30 günden ötesini göstermiyordu, kaydırma okları yalnızca fareli ekranda vardı. API değişmedi. Uç `from` ve `days` ile buna ilk turdan hazırdı.
+
+**Ne yapıldı**
+
+- `Ui/TripDateWindow` (yeni): şeridin kapsadığı aralık.
+  - Bugünden başlar, 30 gün.
+  - `Grow()` 30 gün ekler, en çok 360 güne kadar.
+  - `Covering(gün)` aralığı o günü kapsayacak kadar, tam adımlarla uzatır.
+  - `RequestsAfter(yüklenenSon)` eksik günleri API'nin kabul ettiği en çok 60 günlük parçalara böler.
+  - Metinler: "Önümüzdeki 60 gün", "7 Oca – 5 Şub", "7 Ocak – 5 Şubat 2027".
+- `Components/TripDateStrip.razor`:
+  - Şeridin sonunda kesik çerçeveli bir kart var: "Sonraki · 30 gün · 7 Oca – 5 Şub · Göster →". Tıklayınca sonraki 30 gün istenir ve günler şeride eklenir. Başlıktaki aralık büyür.
+  - Yeni gün geldiyse ilk yeni gün görünür olur ve odak ona geçer. Ekran okuyucuya "1 gün daha eklendi." okunur.
+  - Gelmediyse şeridin altında "6 Şubat – 7 Mart 2027 arasında da satışta sefer yok." yazar. Şerit yerinde kalır, odak düğmede kalır.
+  - İlk 30 günde hiç sefer yoksa boş durum metninin yanında aynı kart durur.
+  - Sonuç sayfası adresle aralığın dışındaki bir güne açılırsa (`tarih=2027-03-15`) şerit o günü kapsayacak kadar uzar ve günü işaretler.
+  - Kartlara `data-date` eklendi.
+- `Api/BusTicketApi.GetTripDatesAsync`: her zaman `from` ve `days` gönderir.
+- `wwwroot/js/dates.js`:
+  - `reveal(list, gün)`: yeni ilk günü sola yakın kaydırır. Odak düğmedeyse ya da düğme kaybolduysa odağı o güne verir.
+  - Kart odaktayken sol/sağ ok tuşları, Home ve End kartlar arasında gezdirir.
+- `wwwroot/css/app.css`:
+  - Ok düğmeleri her cihazda görünür. Daire 32 px, çevresinde 44 px'lik dokunma alanı var.
+  - Seçili kart ya da klavyeyle gelinen kart kenar solmasının altında kalmasın diye `scroll-padding-inline: 2.5rem`.
+  - "Sonraki 30 gün" kartının stili: kesik çerçeve, mavi yazı, fareyle üstüne gelince açık mavi zemin.
+  - Şerit ilk çizildiğinde iki ok da gizlidir. Betik kaydırma konumunu ölçünce gerekeni gösterir.
+
+**Kararlar ve nedenleri**
+
+- **Ekleme, sayfa değiştirme değil.** "Sonraki 30 gün" günleri şeridin sonuna ekler, şeridi yenisiyle değiştirmez. Seçili gün ve önceki günler aynı satırda kalır, kullanıcı geri kaydırarak karşılaştırabilir.
+- **En çok 360 gün.** Sefer oluşturmada ileri tarih sınırı yok. Arayüz bir sınır koymasaydı düğme sonsuza kadar boş aralıklar isterdi. Bir yıl, otobüs tarifelerinin planlandığı süreden çok fazla.
+- **API değişmedi.** "Bir sonraki seferli gün" gibi bir alan istekleri azaltırdı ama sözleşmeyi değiştirirdi. Mevcut `from`/`days` yetiyor.
+- **Ok düğmeleri sekme sırasına girmedi.** Klavye kullanıcısı için Tab ve artık ok tuşları var. Odaklanabilir oklar uçlarda gizlendiğinde odağı kaybettirirdi.
+- **Boş aralıkta şerit yerinde kalır.** İlk denemede boş bir aralıktan sonra şerit seçili güne geri atlıyordu, çünkü her başarılı yüklemede "seçili günü ortala" bayrağı açılıyordu. Artık bu bayrak yalnızca yeni güzergâhta ve adresteki günü kapsayan yüklemede açılıyor. Tarayıcı doğrulamasında bulundu ve düzeltildi.
+- **Aralık hesabı ayrı bir sınıfta.** Pencere büyütme, adresteki günü kapsama ve 60 günlük parçalara bölme birim testiyle denenebilsin diye `TripDateWindow`'dadır.
+
 ## Eklenen paketler
 
-Yok.
+Yok (2. turda da).
 
 ## Testler
 
@@ -186,7 +224,15 @@ Yok.
 - Bağlantı adresi.
 - `MoneyShort`: ₺650, ₺1.300, ₺499,90, ₺0,50.
 
-Toplam: **752 test** (Faz 9: 723), hepsi yeşil. Derleme uyarısız.
+**Web, 2. tur** (`tests/BusTicket.Web.Tests/TripDateWindowTests.cs`, 12 test):
+
+- İlk pencere: bugünden 30 gün, uçları dahil/hariç doğru.
+- 30'ar gün büyür, 360'ta durur, `CanGrow` kapanır.
+- Düğmenin aralık metni: "7 Oca – 5 Şub" ve "7 Ocak – 5 Şubat 2027".
+- Adresteki gün (8 durum): 0, 29, 30, 59, 75 ve 359 gün sonrası tam adımlarla kapsanır. 360 gün sonrası ve geçmiş bir gün pencereyi değiştirmez.
+- İstekler 60 günlük parçalara bölünür: 120 günlük pencere baştan iki istekle, 30 gün yüklüyken 60 + 30 günle istenir. Hepsi yüklüyse istek yok.
+
+Toplam: **764 test** (ilk turda 752, Faz 9: 723), hepsi yeşil. Derleme uyarısız.
 
 **Tarayıcıda doğrulama** (demo verisi, `http://localhost:5091`):
 
@@ -207,10 +253,23 @@ Toplam: **752 test** (Faz 9: 723), hepsi yeşil. Derleme uyarısız.
 - **Karanlık tema:** şerit ve kartlar doğru renklerde.
 - **Konsol:** hata yok.
 
+**Tarayıcıda doğrulama, 2. tur** (`http://localhost:5090`). Firma yöneticisiyle API üzerinden üç sefer eklendi: İstanbul → Ankara 20 Ocak (₺720) ve 15 Mart (₺610), Adıyaman → Ağrı 25 Ocak (₺480).
+
+- **İstanbul → Ankara, 10 Aralık:**
+  - Şeridin sonunda "Sonraki 30 gün: 7 Ocak – 5 Şubat 2027" kartı var.
+  - Tıklayınca 20 Ocak (₺720) eklendi, odak ona geçti, başlık "Önümüzdeki 60 gün" oldu.
+  - İkinci tıklamada "6 Şubat – 7 Mart 2027 arasında da satışta sefer yok." yazdı. Şerit yerinde kaldı, odak düğmede kaldı.
+  - Üçüncü tıklamada 15 Mart geldi ve odak ona geçti.
+- **Klavye:** 15 Mart'tan sol ok 20 Ocak'a, Home ilk güne (şerit başa kaydı), End "Sonraki 30 gün" kartına götürdü.
+- **Adresle uzak gün:** `tarih=2027-03-15` ile açılınca şerit 120 güne uzadı, 15 Mart seçili. Şerit sona dayalı olduğu için tam ortalanamadı.
+- **Adıyaman → Ağrı:** boş durum metni ve yanında kart var. Tıklayınca 25 Ocak geldi ve odak ona geçti.
+- **375×812, dokunmatik:** iki ok da görünüyor (32 px), seçili gün ortada, sayfa 375 pikselde.
+- **Not:** Önizleme bölmesi arka planda kare çizmediği için kaydırma olayları ancak ekran görüntüsünden sonra işledi. Okların uçlarda gizlenmesi kare çizildikten sonra doğru değerdeydi.
+
 ## Varsayımlar
 
-- **Pencere bugünden 30 gün.** Sonuç sayfası da aynı pencereyi gösterir. Adrese elle bu pencerenin dışında bir tarih yazılırsa sonuçlar yine gelir, şeritte seçili kart olmaz.
-- **"Bugün" ve "Yarın" tarayıcının saatinden** Türkiye saatine çevrilerek hesaplanır. Aralığı ise sunucu kendi saatiyle belirler. Cihaz saati çok yanlışsa etiket bir gün kayabilir, listelenen günler değişmez.
+- **Pencere bugünden 30 gün**, "Sonraki 30 gün" ile 30'ar gün uzar, en çok 360 gün. Adres elle 360 günden ötesine açılırsa sonuçlar yine gelir, şeritte seçili kart olmaz.
+- **"Bugün", "Yarın" ve aralığın başı tarayıcının saatinden** Türkiye saatine çevrilerek hesaplanır. 2. turdan beri istemci `from`'u her zaman kendisi gönderir, çünkü parçaların birbirine eklenmesi için aralığın başını bilmesi gerekir. Cihaz saati bir gün ilerideyse bugünün kalan seferleri şeritte görünmez, aramada görünür. Kalkmış seferleri sunucu her durumda dışarıda bırakır.
 - **Dolu gün tıklanabilir.** Arama dolu seferleri de listelediği için kart o günün sonuçlarını açar.
 - **Sonuç sayfasında güzergâh değiştirmek.** Yeni güzergâhın günleri şeritte görünür. Bir gün seçilene kadar altta eski güzergâhın sonuçları kalır.
 - **Fiyat kartta kısa yazılır** (₺650). Sonuç listesindeki tam biçim (₺650,00) değişmedi.
@@ -218,7 +277,8 @@ Toplam: **752 test** (Faz 9: 723), hepsi yeşil. Derleme uyarısız.
 
 ## Bilinen eksikler ve notlar
 
-- **30 günden ötesine gezinme yok.** Uç `from` ve `days` ile hazır, arayüzde "sonraki günler" düğmesi yok.
-- **Görünür kaydırma çubuğu yok.** Fareli ekranda oklar, dokunmatik ekranda parmak, klavyede Tab kullanılır. Yatay tekerleği olmayan bir fareyle oklar gerekir.
+- **İlk turdaki iki eksik 2. turda kapandı:** "Sonraki 30 gün" var, oklar her cihazda görünüyor.
+- **Boş aralıkları tek tek geçmek gerekir.** Seferi seyrek bir güzergâhta sonraki seferli güne ulaşmak birkaç tıklama alabilir. Bunu tek istekte çözmek API'ye "sonraki seferli gün" bilgisi eklemeyi gerektirir.
+- **Görünür kaydırma çubuğu yok.** Oklar, parmak, Tab ya da ok tuşları kullanılır.
 - **Önbellek yok.** Her güzergâh değişiminde küçük bir istek gider. Aynı güzergâha dönüldüğünde de yeniden istenir.
 - **Blazor bileşen testleri yok.** PLAN §11 gereği. Şerit `docs/demo.md` 1. bölümle elle denenir.

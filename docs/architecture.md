@@ -339,7 +339,8 @@ flowchart LR
 - **Sefer tarihleri (Faz 10):**
   - `SearchForm`'da tarih alanı yoktur. İki şehir seçilince `TripDateStrip`, `GET /api/trips/dates` ile önümüzdeki 30 günün seferi olan günlerini yükler. Her gün bir bağlantıdır (`seferler?kalkis=…&varis=…&tarih=…`).
   - Kartın metni (gün adı, "Bugün"/"Yarın", sefer sayısı, en düşük fiyat, ekran okuyucu adı) `Ui/TripDateCard` içinde, test edilebilir düz bir sınıftadır.
-  - Şerit tek satırdır ve yana kayar. `wwwroot/js/dates.js` (ilk kullanımda modül olarak yüklenir) seçili günü ortalar ve ok düğmelerini kaydırma konumuna göre gizler. Betik yüklenemezse şerit yine kaydırılır.
+  - Şeridin sonundaki **Sonraki 30 gün** kartı aralığı 30 gün uzatır, en çok 360 güne kadar. Aralık hesabı ve isteklerin API'nin kabul ettiği 60 günlük parçalara bölünmesi `Ui/TripDateWindow` içindedir. Adres elle daha ileri bir güne açılırsa şerit o günü kapsayacak kadar uzar.
+  - Şerit tek satırdır ve yana kayar. `wwwroot/js/dates.js` (ilk kullanımda modül olarak yüklenir) seçili günü ortalar, yeni eklenen ilk günü gösterip odağı ona verir, ok düğmelerini kaydırma konumuna göre gizler ve ok tuşlarıyla kartlar arasında gezdirir. Ok düğmeleri her cihazda görünür. Betik yüklenemezse şerit yine kaydırılır.
   - Rota hızla değişirse yalnızca son isteğin cevabı gösterilir.
   - Sunucu günleri İstanbul takvimine göre bellekte gruplar, çünkü UTC zamanın Türkiye günü saat dilimi kurallarına bağlıdır ve SQLite bunları bilmez. Aramayla aynı "satışta" kuralı (`BookableTrips`) kullanılır, böylece şeritteki her gün aramada aynı sayıda sefer verir.
 - **Hata metni:** `ErrorMessages` sabit hata kodunu Türkçe metne çevirir. Cevaptaki `seatNumbers` ("Koltuk: 3, 5") ve `conflictingDates`/`pastDates` ("Tarih: …", en çok 10 gün) metnin sonuna eklenir.

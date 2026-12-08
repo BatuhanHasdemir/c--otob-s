@@ -51,7 +51,8 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 1. Ana sayfada **Nereden** alanına `ankara`, **Nereye** alanına `ISTANBUL` yazın ve önerilen şehri seçin.
    - Beklenen: Büyük/küçük harf ve Türkçe harf fark etmez. `istanbul`, `ISTANBUL` ve `İstanbul` aynı sonucu verir, `canakkale` de "Çanakkale"yi bulur.
    - İki şehir seçilince arama kutusunun altında **Seferi olan günler** şeridi açılır. Yarından başlayarak 14 gün listelenir. Her kartta gün ("Yarın", "Per" …), tarih, "3 sefer" ve en düşük fiyat **₺540** yazar. Seferi olmayan gün listede yoktur.
-   - Şerit yana kayar. Farenin olduğu ekranda iki uçta ok düğmeleri vardır, telefonda parmakla kaydırılır.
+   - Şerit yana kayar. İki uçta ok düğmeleri vardır, telefonda da görünür ve parmakla kaydırmak da mümkündür. Klavyede bir karta Tab ile gelince sol/sağ ok tuşları, Home ve End kartlar arasında gezdirir.
+   - Şeridin sonunda kesik çerçeveli **Sonraki 30 gün** kartı vardır ("7 Oca – 5 Şub", "Göster"). Demo seferleri 14 gün sürdüğü için tıklayınca şeridin altında "… arasında da satışta sefer yok." yazar, başlıktaki aralık "Önümüzdeki 60 gün" olur.
 2. Şeritte **Yarın** kartına tıklayın.
    - Beklenen: Sonuç sayfası açılır. Başlık "Ankara → İstanbul", altında tarih. Şeritte yarın mavi çerçeveyle seçili görünür. İki firmanın üç seferi kalkış saatine göre listelenir:
      - Anadolu Ekspres, 08:30 - 14:00, "5 sa 30 dk", **27 / 30 boş koltuk**, ₺650,00
@@ -63,7 +64,8 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 4. Kalkış ve varışı aynı şehir yapın.
    - Beklenen: Şerit yerine "Kalkış ve varış şehri aynı olamaz." yazar.
 5. **Nereden** `Adıyaman`, **Nereye** `Ağrı` seçin.
-   - Beklenen: "Önümüzdeki 30 günde bu güzergâhta satışta sefer yok. Başka bir güzergâh deneyin."
+   - Beklenen: "Önümüzdeki 30 günde bu güzergâhta satışta sefer yok. Sonraki günlere bakabilir ya da başka bir güzergâh deneyebilirsiniz." Yanında **Sonraki 30 gün** kartı vardır.
+   - İsterseniz firma yöneticisiyle (14. bölüm) bu güzergâha 40 gün sonrası için bir sefer ekleyip **Sonraki 30 gün**'e tıklayın. O gün şeritte belirir ve klavye odağı ona geçer.
 
 ## 2. Koltuk haritası (giriş yapmadan)
 

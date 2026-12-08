@@ -42,6 +42,6 @@ Bir faz bitince kutuyu işaretle ve "Mevcut faz"ı güncelle.
 - [x] Faz 7 — Yönetici arayüzü ve audit (`docs/phase-7.md`, etiket `phase-7`)
 - [x] Faz 8 — Cila (`docs/phase-8.md`, etiket `phase-8`)
 - [x] Faz 9 — Görsel yenileme (`docs/phase-9.md`, etiket `phase-9`; plan dışı, sonradan istendi; 2. turda aydınlık tema, karanlık seçici ve fotoğraflı hero)
-- [x] Faz 10 — Sefer tarihleri (`docs/phase-10.md`, etiket `phase-10`; plan dışı, sonradan istendi; `GET api/trips/dates` ve arama kutusunda gün şeridi)
+- [x] Faz 10 — Sefer tarihleri (`docs/phase-10.md`, etiket `phase-10`; plan dışı, sonradan istendi; `GET api/trips/dates` ve arama kutusunda gün şeridi; 2. turda "Sonraki 30 gün" ve her cihazda oklar)
 
 Mevcut faz: Faz 10 tamamlandı; planlanan sekiz faz ve sonradan eklenen görsel yenileme ile sefer tarihleri bitti
