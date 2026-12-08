@@ -20,5 +20,10 @@ public static class ContractLimits
 
     public const int TripSearchMaxPageSize = 50;
 
+    /// <summary>Days covered by <c>GET /api/trips/dates</c> when the caller does not say.</summary>
+    public const int TripDatesDefaultDays = 30;
+
+    public const int TripDatesMaxDays = 60;
+
     public const int AuditLogMaxPageSize = 100;
 }

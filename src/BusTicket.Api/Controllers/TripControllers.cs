@@ -35,6 +35,16 @@ public sealed class TripsController(ITripSearchService search) : ControllerBase
     public async Task<PagedResult<TripSummaryDto>> Search([FromQuery] TripSearchQuery query, CancellationToken cancellationToken) =>
         await search.SearchAsync(query, cancellationToken);
 
+    /// <summary>
+    /// The Europe/Istanbul days with trips on the route (same rule as the search), each with the number of trips, the
+    /// lowest fare and the free seats. <c>from</c> defaults to today, <c>days</c> to 30 (at most 60).
+    /// </summary>
+    [HttpGet("dates")]
+    [ProducesResponseType<IReadOnlyList<TripDateDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IReadOnlyList<TripDateDto>> Dates([FromQuery] TripDateQuery query, CancellationToken cancellationToken) =>
+        await search.GetDatesAsync(query, cancellationToken);
+
     [HttpGet("{tripId:guid}/seats")]
     [ProducesResponseType<SeatMapDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

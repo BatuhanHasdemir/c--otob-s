@@ -41,6 +41,50 @@ public sealed class TripSearchQuery : IValidatableObject
     }
 }
 
+/// <summary>
+/// Query of <c>GET /api/trips/dates</c>: the Europe/Istanbul days <c>From</c> to <c>From + Days - 1</c>. Without
+/// <c>From</c> the range starts today in Turkey.
+/// </summary>
+public sealed class TripDateQuery : IValidatableObject
+{
+    /// <summary>Bounds of <see cref="From"/>, so the day range always converts to UTC.</summary>
+    public static readonly DateOnly EarliestFrom = new(2000, 1, 1);
+
+    public static readonly DateOnly LatestFrom = new(2999, 12, 31);
+
+    [Required, Range(1, 81)]
+    public int? OriginCityId { get; init; }
+
+    [Required, Range(1, 81)]
+    public int? DestinationCityId { get; init; }
+
+    public DateOnly? From { get; init; }
+
+    [Range(1, ContractLimits.TripDatesMaxDays)]
+    public int Days { get; init; } = ContractLimits.TripDatesDefaultDays;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (OriginCityId is not null && OriginCityId == DestinationCityId)
+        {
+            yield return new ValidationResult(
+                "Origin and destination must be different cities.", [nameof(DestinationCityId)]);
+        }
+
+        if (From is { } from && (from < EarliestFrom || from > LatestFrom))
+        {
+            yield return new ValidationResult(
+                $"From must be between {EarliestFrom:yyyy-MM-dd} and {LatestFrom:yyyy-MM-dd}.", [nameof(From)]);
+        }
+    }
+}
+
+/// <summary>
+/// A Europe/Istanbul day with bookable trips on the route: how many, the lowest fare among them and their free
+/// seats in total (0: every trip that day is full). Days without trips are not listed.
+/// </summary>
+public sealed record TripDateDto(DateOnly Date, int TripCount, decimal LowestPrice, int AvailableSeatCount);
+
 /// <summary>A bookable trip. Times are UTC; the client shows them in Europe/Istanbul.</summary>
 public sealed record TripSummaryDto(
     Guid TripId,

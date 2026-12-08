@@ -15,6 +15,12 @@ public interface ITripSearchService
 {
     Task<PagedResult<TripSummaryDto>> SearchAsync(TripSearchQuery query, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The Europe/Istanbul days of the query's range on which <see cref="SearchAsync"/> would list at least one trip
+    /// of the route, earliest first.
+    /// </summary>
+    Task<IReadOnlyList<TripDateDto>> GetDatesAsync(TripDateQuery query, CancellationToken cancellationToken);
+
     /// <summary>Seats of a bookable trip, without personal data. Other trips are 404.</summary>
     Task<SeatMapDto> GetSeatMapAsync(Guid tripId, CancellationToken cancellationToken);
 }
@@ -39,6 +45,35 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
             .ToListAsync(cancellationToken);
 
         return new PagedResult<TripSummaryDto>(rows.Select(ToDto).ToList(), query.Page, query.Size, total);
+    }
+
+    public async Task<IReadOnlyList<TripDateDto>> GetDatesAsync(TripDateQuery query, CancellationToken cancellationToken)
+    {
+        var nowUtc = clock.UtcNow;
+        var from = query.From ?? TurkeyTime.ToLocalDate(nowUtc);
+        var startUtc = TurkeyTime.DayRangeUtc(from).StartUtc;
+        var endUtc = TurkeyTime.DayRangeUtc(from.AddDays(query.Days - 1)).EndUtc;
+
+        var trips = await BookableTrips(nowUtc)
+            .Where(t => t.OriginCityId == query.OriginCityId
+                && t.DestinationCityId == query.DestinationCityId
+                && t.DepartureUtc >= startUtc
+                && t.DepartureUtc < endUtc)
+            .Select(t => new
+            {
+                t.DepartureUtc,
+                t.Price,
+                FreeSeats = t.Seats.Count(s => s.Status == TripSeatStatus.Available),
+            })
+            .ToListAsync(cancellationToken);
+
+        // Grouped here rather than in SQL: the Turkish calendar day of a UTC time follows the zone's rules, which
+        // SQLite does not know. One route over at most two months is a small set.
+        return trips
+            .GroupBy(t => TurkeyTime.ToLocalDate(t.DepartureUtc))
+            .OrderBy(day => day.Key)
+            .Select(day => new TripDateDto(day.Key, day.Count(), day.Min(t => t.Price), day.Sum(t => t.FreeSeats)))
+            .ToList();
     }
 
     public async Task<SeatMapDto> GetSeatMapAsync(Guid tripId, CancellationToken cancellationToken)
