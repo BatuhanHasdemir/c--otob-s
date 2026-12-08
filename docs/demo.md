@@ -85,21 +85,21 @@ Senaryo yaklaşık 40 dakika sürer. Adımlar sırayla yapılmalıdır, çünkü
 ## 2. Koltuk haritası (giriş yapmadan)
 
 1. 08:30 seferinde **Koltuk seç**'e tıklayın.
-   - Beklenen: Otobüs yukarıdan görünür, ön taraf üsttedir. Koridor boş sütundur.
+   - Beklenen: Otobüs yukarıdan görünür. Geniş ekranda yatay durur (Faz 13): ön taraf solda, şoför tarafı altta, koridor ortadaki boş sıradır. Telefonda ön taraf üsttedir ve koridor boş sütundur.
    - **2** pembe (dolu, kadın), **6** ve **7** mavi (dolu, erkek).
    - **3** pembe kesikli çerçeveli: boş ama yalnızca kadın yolcu oturabilir, çünkü yanındaki 2'de kadın yolcu var.
    - **5** mavi kesikli çerçeveli: yalnızca erkek yolcu.
    - Fareyle koltuğun üzerine gelince açıklama çıkar, örneğin "Koltuk 3: boş, yalnızca kadın yolcu (erkek yolcu için seçilemez)".
 2. Boş bir koltuğa tıklayın.
-   - Beklenen: "Koltuk seçmek için yolcu hesabınızla giriş yapın." Sağ panelde **Giriş yap** ve **Hesap oluştur** düğmeleri vardır.
+   - Beklenen: "Koltuk seçmek için yolcu hesabınızla giriş yapın." Haritanın altındaki kartta **Giriş yap** ve **Hesap oluştur** düğmeleri vardır.
 
 ## 3. Hesap oluşturma
 
 1. **Hesap oluştur**'a tıklayın. Adres `kayit?returnUrl=/sefer/...` olur.
 2. Ad soyad ve e-posta girin, parolaya `kisa`, tekrarına `farkli` yazıp **Hesap oluştur**'a basın.
-   - Beklenen: "Parola 10-128 karakter olmalı." ve "Parolalar eşleşmiyor." Bu kontroller istemcidedir. Sunucu aynı kuralları ayrıca uygular.
+   - Beklenen: Yazarken parola alanlarının altındaki liste ("En az 10 karakter", "İki parola aynı") eksik maddeleri boş bırakır, karşılanınca yeşil tik koyar. Gönderince "Parola 10-128 karakter olmalı." ve "Parolalar eşleşmiyor." çıkar. Bu kontroller istemcidedir. Sunucu aynı kuralları ayrıca uygular. Göz düğmesi yazılanı gösterir ya da gizler.
 3. En az 10 karakterlik bir parolayı iki alana da yazıp gönderin.
-   - Beklenen: Aynı sefer sayfasına geri dönülür. Sağ üstte **Biletlerim** ve adınız görünür. Sağ panel artık "Yolcu bilgileri"dir.
+   - Beklenen: Aynı sefer sayfasına geri dönülür. Sağ üstte **Biletlerim** ve adınız görünür. Haritanın altındaki kart artık "Yolcu bilgileri" ve "Ödeme"dir (geniş ekranda yan yana).
 
 ## 4. Yan koltuk kuralı (arayüz)
 
