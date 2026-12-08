@@ -13,6 +13,7 @@ Belgeler:
 - [`docs/domain-model.md`](docs/domain-model.md): ER diyagramı
 - [`docs/demo.md`](docs/demo.md): arayüzün manuel demo senaryosu
 - [`docs/known-issues.md`](docs/known-issues.md): bilinen eksikler ve sınırlamalar
+- [`docs/degerlendirme.md`](docs/degerlendirme.md): hoca gözüyle değerlendirme, mutasyon ve kara kutu testlerinin sonuçları
 - `docs/phase-N.md`: her fazın raporu
 
 > Proje faz faz geliştirildi ve bütün fazlar tamamlandı: **Faz 0 — İskelet**, **Faz 1 — Kimlik**, **Faz 2 — Firma ve filo**, **Faz 3 — Sefer**, **Faz 4 — Satın alma**, **Faz 5 — Blazor yolcu akışı**, **Faz 6 — İptal/iade**, **Faz 7 — Yönetici arayüzü ve audit**, **Faz 8 — Cila**, **Faz 9 — Görsel yenileme**, **Faz 10 — Sefer tarihleri**, **Faz 11 — 3B Türkiye haritası ve indirimli seferler**.
@@ -192,6 +193,22 @@ Tek bir projeyi çalıştırmak için:
 ```powershell
 dotnet test --project tests/BusTicket.Web.Tests
 ```
+
+### Kara kutu ve mutasyon testleri
+
+`tests/scripts` içindeki iki PowerShell betiği test paketini dışarıdan sınar. Sonuçları ve nasıl çalıştıkları [`docs/degerlendirme.md`](docs/degerlendirme.md) içinde.
+
+- **Kara kutu testi:** Çalışan API'ye bir istemci gibi 32 HTTP isteği gönderir: roller, başkasının verisi, satın alma kuralları, aynı koltuğa 20 eşzamanlı istek, idempotency, ödeme hataları, iptal, refresh token tekrarı ve hız sınırı. API demo verisiyle `http` profilinde çalışıyor olmalıdır. Betik bir rezervasyon açıp iptal eder ve giriş hız sınırını bir dakikalığına doldurur, bu yüzden yalnızca yerel API'ye karşı çalışır. Demo parolasını `-DemoPassword` parametresinden, `BUSTICKET_DEMO_PASSWORD` ortam değişkeninden ya da user-secrets'taki `Seed:Demo:Password` anahtarından okur.
+
+  ```powershell
+  .\tests\scripts\Invoke-BlackBoxTests.ps1
+  ```
+
+- **Mutasyon testi:** Beş önemli kuralı (write skew, iki erişim denetimi, iade sınırı, yan koltuk kuralı) sırayla bilerek bozar ve her birinde en az bir testin kırıldığını doğrular. Dosyaları bayt bayt geri yükler, derlemeyi `artifacts/mutation` klasörüne yapar. Yaklaşık on dakika sürer. API `dotnet run` ya da `dotnet watch` ile çalışırken başlatılmamalıdır.
+
+  ```powershell
+  .\tests\scripts\Invoke-MutationTests.ps1
+  ```
 
 ## Sırlar (user-secrets)
 
@@ -386,5 +403,6 @@ tests/
   BusTicket.UnitTests
   BusTicket.IntegrationTests
   BusTicket.Web.Tests
-docs/                       mimari, domain modeli, demo senaryosu, bilinen eksikler, faz raporları
+  scripts                   kara kutu ve mutasyon testi betikleri (PowerShell)
+docs/                       mimari, domain modeli, demo senaryosu, bilinen eksikler, değerlendirme, faz raporları
 ```
