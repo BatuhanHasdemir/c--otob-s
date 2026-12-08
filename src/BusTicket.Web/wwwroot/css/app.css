@@ -832,13 +832,219 @@ html[data-theme="dark"] .hero {
     color: var(--ink);
 }
 
+.search-card__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+}
+
+    .search-card__fields .mud-input-control {
+        margin-top: 0;
+    }
+
 /* Each press turns the arrows half a circle, so the swap is visible and its direction matches. */
 .search-card__swap {
     transition: transform 300ms var(--ease-in-out);
 }
 
-.search-card .mud-button-root.cta {
-    height: 56px;
+.search-card__hint {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0.85rem 0 0.1rem;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+}
+
+    .search-card__hint .mud-icon-root {
+        flex: none;
+        color: var(--brand);
+    }
+
+.search-card__hint--error {
+    color: var(--bad);
+}
+
+/* Days with trips (phase 10): one row of day cards that scrolls sideways. Arrows sit over the row's ends for mouse
+   users; touch screens swipe. */
+.date-strip {
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+}
+
+.date-strip__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.6rem;
+}
+
+.date-strip__title {
+    margin: 0;
+    font: 650 0.95rem/1.3 var(--font-display);
+}
+
+.date-strip__range {
+    color: var(--ink-3);
+    font-size: 0.8rem;
+}
+
+.date-strip__note {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+}
+
+.date-strip__note--error {
+    color: var(--bad);
+}
+
+.date-strip__frame {
+    position: relative;
+}
+
+.date-strip__list {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    /* Room for the focus outline, which the scrolling box would otherwise clip. */
+    margin: -5px;
+    padding: 5px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 5px;
+    scrollbar-width: none;
+    list-style: none;
+    /* The ends fade where more days are hidden (js/dates.js marks the frame), so the arrows do not sit on a card. */
+    --fade-start: 0px;
+    --fade-end: 2.5rem;
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+}
+
+.date-strip__frame[data-at-start="false"] .date-strip__list {
+    --fade-start: 2.5rem;
+}
+
+.date-strip__frame[data-at-end="true"] .date-strip__list {
+    --fade-end: 0px;
+}
+
+    .date-strip__list::-webkit-scrollbar {
+        display: none;
+    }
+
+    .date-strip__list > li {
+        flex: none;
+        scroll-snap-align: start;
+    }
+
+.date-card {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 6.25rem;
+    padding: 0.6rem 0.8rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+
+    .date-card:active {
+        transform: scale(0.97);
+    }
+
+.date-card__weekday {
+    color: var(--ink-3);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.date-card__day {
+    font: 700 1.05rem/1.25 var(--font-display);
+    white-space: nowrap;
+}
+
+.date-card__trips {
+    color: var(--ink-2);
+    font-size: 0.78rem;
+}
+
+.date-card__price {
+    margin-top: 0.2rem;
+    color: var(--accent-text);
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* The day whose results are on screen. */
+.date-card[aria-current] {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+    .date-card[aria-current] .date-card__weekday {
+        color: var(--brand);
+    }
+
+.date-card--full .date-card__price {
+    color: var(--ink-3);
+    font-weight: 600;
+}
+
+.date-card--placeholder {
+    display: block;
+    width: 6.25rem;
+    height: 5.4rem;
+    border: 0;
+}
+
+.date-strip__arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+    color: var(--ink);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: opacity 150ms ease, transform 120ms var(--ease-out);
+}
+
+    .date-strip__arrow:active {
+        transform: translateY(-50%) scale(0.94);
+    }
+
+.date-strip__arrow--prev {
+    left: -0.6rem;
+}
+
+.date-strip__arrow--next {
+    right: -0.6rem;
+}
+
+.date-strip__frame[data-at-start="true"] .date-strip__arrow--prev,
+.date-strip__frame[data-at-end="true"] .date-strip__arrow--next {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .steps {
@@ -1854,6 +2060,20 @@ html[data-theme="dark"] .auth__aside {
         background: var(--surface-3);
         color: var(--ink);
     }
+
+    .date-card:not([aria-current]):hover {
+        border-color: var(--brand-line);
+        background: var(--surface-2);
+    }
+
+    .date-strip__arrow {
+        display: grid;
+    }
+
+        .date-strip__arrow:hover {
+            border-color: var(--brand-line);
+            color: var(--brand);
+        }
 }
 
 /* ------------------------------------------------------------------ Narrow screens */
@@ -1906,6 +2126,33 @@ html[data-theme="dark"] .auth__aside {
 @media (max-width: 599.98px) {
     .page-shell {
         padding-top: 1.25rem;
+    }
+
+    /* Origin above destination; the swap button sits between them at the right. */
+    .search-card__fields {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "from swap"
+            "to swap";
+        column-gap: 0.25rem;
+    }
+
+        .search-card__fields > :first-child {
+            grid-area: from;
+        }
+
+        .search-card__fields > :last-child {
+            grid-area: to;
+        }
+
+    .search-card__swap {
+        grid-area: swap;
+        rotate: 90deg;
+    }
+
+    .date-card {
+        min-width: 5.6rem;
+        padding: 0.55rem 0.65rem 0.6rem;
     }
 
     .mud-simple-table.stack-on-mobile table,
@@ -2101,7 +2348,8 @@ html[data-theme="dark"] .auth__aside {
     .seat,
     .panel-nav__link,
     .ticket-mini,
-    .search-card__swap {
+    .search-card__swap,
+    .date-card {
         transition-property: background-color, border-color, color, box-shadow !important;
     }
 
@@ -2109,8 +2357,13 @@ html[data-theme="dark"] .auth__aside {
     .mud-icon-button:not(:disabled):active,
     .seat:not(:disabled):active,
     .panel-nav__link:active,
-    .ticket-mini:active {
+    .ticket-mini:active,
+    .date-card:active {
         transform: none;
+    }
+
+    .date-strip__arrow:active {
+        transform: translateY(-50%);
     }
 
     .mud-popover,

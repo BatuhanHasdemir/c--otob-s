@@ -1,47 +1,42 @@
 @inject CityCache Cities
-@inject NavigationManager Navigation
-@inject TimeProvider Time
+
+@* Route picker of the home and results pages. Once both cities are chosen, the days with trips appear below
+   (TripDateStrip, phase 10); picking a day opens its results, so there is no date field or search button. *@
 
 <div class="search-card">
     @if (_loadError is not null)
     {
         <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
     }
-    <MudGrid Spacing="2" Class="align-center">
-        <MudItem xs="12" md="3">
-            <MudAutocomplete T="CityDto" Label="Nereden" @bind-Value="_origin" SearchFunc="SearchAsync"
-                             ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
-                             ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
-                             AdornmentIcon="@Icons.Material.Filled.TripOrigin" Adornment="Adornment.Start" />
-        </MudItem>
-        <MudItem xs="12" md="1" Class="d-flex justify-center">
-            @* Each press turns the arrows half a circle, so the swap is visible and its direction matches. *@
-            <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" OnClick="Swap" aria-label="Kalkış ve varışı değiştir"
-                           Class="search-card__swap" Style="@($"transform:rotate({_swapTurns * 180}deg)")" />
-        </MudItem>
-        <MudItem xs="12" md="3">
-            <MudAutocomplete T="CityDto" Label="Nereye" @bind-Value="_destination" SearchFunc="SearchAsync"
-                             ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
-                             ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
-                             AdornmentIcon="@Icons.Material.Filled.Place" Adornment="Adornment.Start" />
-        </MudItem>
-        <MudItem xs="12" md="3">
-            <MudDatePicker Label="Tarih" @bind-Date="_date" MinDate="_today" DateFormat="dd.MM.yyyy"
-                           Variant="Variant.Outlined" Culture="Display.Turkish" FirstDayOfWeek="DayOfWeek.Monday" />
-        </MudItem>
-        <MudItem xs="12" md="2">
-            <MudButton OnClick="Search" Variant="Variant.Filled" Color="Color.Secondary" FullWidth="true" Size="Size.Large"
-                       StartIcon="@Icons.Material.Filled.Search" Class="cta">
-                Sefer ara
-            </MudButton>
-        </MudItem>
-        @if (_error is not null)
-        {
-            <MudItem xs="12">
-                <MudText Color="Color.Error" Typo="Typo.body2">@_error</MudText>
-            </MudItem>
-        }
-    </MudGrid>
+    <div class="search-card__fields">
+        <MudAutocomplete T="CityDto" Label="Nereden" Value="_origin" ValueChanged="SetOrigin" SearchFunc="SearchAsync"
+                         ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
+                         ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
+                         AdornmentIcon="@Icons.Material.Filled.TripOrigin" Adornment="Adornment.Start" />
+        @* Each press turns the arrows half a circle, so the swap is visible and its direction matches. *@
+        <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" OnClick="Swap" aria-label="Kalkış ve varışı değiştir"
+                       Class="search-card__swap" Style="@($"transform:rotate({_swapTurns * 180}deg)")" />
+        <MudAutocomplete T="CityDto" Label="Nereye" Value="_destination" ValueChanged="SetDestination" SearchFunc="SearchAsync"
+                         ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
+                         ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
+                         AdornmentIcon="@Icons.Material.Filled.Place" Adornment="Adornment.Start" />
+    </div>
+
+    @if (_origin is null || _destination is null)
+    {
+        <p class="search-card__hint">
+            <MudIcon Icon="@Icons.Material.Outlined.EventAvailable" Style="font-size:1.1rem" />
+            Kalkış ve varış şehrini seçin; seferi olan günler en düşük fiyatlarıyla burada listelenir.
+        </p>
+    }
+    else if (_origin.Id == _destination.Id)
+    {
+        <p class="search-card__hint search-card__hint--error" role="alert">Kalkış ve varış şehri aynı olamaz.</p>
+    }
+    else
+    {
+        <TripDateStrip OriginCityId="_origin.Id" DestinationCityId="_destination.Id" Selected="Date" />
+    }
 </div>
 
 @code {
@@ -49,23 +44,18 @@
 
     [Parameter] public int? DestinationCityId { get; set; }
 
+    /// <summary>The day whose results are on screen (results page); marked in the date strip.</summary>
     [Parameter] public DateOnly? Date { get; set; }
 
     private IReadOnlyList<CityDto> _cities = [];
     private CityDto? _origin;
     private CityDto? _destination;
-    private DateTime? _date;
-    private DateTime _today;
-    private string? _error;
+    private (int? Origin, int? Destination)? _routeFromAddress;
     private string? _loadError;
     private int _swapTurns;
 
     protected override async Task OnParametersSetAsync()
     {
-        var today = Display.TodayInTurkey(Time);
-        _today = today.ToDateTime(TimeOnly.MinValue);
-        _date = (Date is { } date && date >= today ? date : today).ToDateTime(TimeOnly.MinValue);
-
         try
         {
             _cities = await Cities.GetAsync();
@@ -76,34 +66,26 @@
             _loadError = ErrorMessages.ForException(exception);
         }
 
-        _origin = _cities.FirstOrDefault(c => c.Id == OriginCityId);
-        _destination = _cities.FirstOrDefault(c => c.Id == DestinationCityId);
+        // Only a new address resets the fields; a re-render of the page keeps what the user is choosing.
+        var route = (OriginCityId, DestinationCityId);
+        if (route != _routeFromAddress && _cities.Count > 0)
+        {
+            _routeFromAddress = route;
+            _origin = _cities.FirstOrDefault(c => c.Id == OriginCityId);
+            _destination = _cities.FirstOrDefault(c => c.Id == DestinationCityId);
+        }
     }
 
     private Task<IEnumerable<CityDto>> SearchAsync(string? text, CancellationToken cancellationToken) =>
         Task.FromResult<IEnumerable<CityDto>>(CitySearch.Filter(_cities, text));
 
+    private void SetOrigin(CityDto? city) => _origin = city;
+
+    private void SetDestination(CityDto? city) => _destination = city;
+
     private void Swap()
     {
         (_origin, _destination) = (_destination, _origin);
         _swapTurns++;
-    }
-
-    private void Search()
-    {
-        if (_origin is null || _destination is null || _date is null)
-        {
-            _error = "Kalkış, varış ve tarih seçin.";
-            return;
-        }
-
-        if (_origin.Id == _destination.Id)
-        {
-            _error = "Kalkış ve varış şehri aynı olamaz.";
-            return;
-        }
-
-        _error = null;
-        Navigation.NavigateTo($"seferler?kalkis={_origin.Id}&varis={_destination.Id}&tarih={_date.Value:yyyy-MM-dd}");
     }
 }

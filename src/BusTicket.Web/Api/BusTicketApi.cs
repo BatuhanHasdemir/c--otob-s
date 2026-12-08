@@ -26,6 +26,15 @@ public sealed partial class BusTicketApi(HttpClient http)
                 $"api/trips?originCityId={originCityId}&destinationCityId={destinationCityId}&date={date:yyyy-MM-dd}&page={page}&size={size}"),
             cancellationToken);
 
+    /// <summary>Days with bookable trips on the route in the next 30 days (Turkey time), earliest first.</summary>
+    public Task<List<TripDateDto>> GetTripDatesAsync(
+        int originCityId, int destinationCityId, CancellationToken cancellationToken = default) =>
+        GetAsync<List<TripDateDto>>(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"api/trips/dates?originCityId={originCityId}&destinationCityId={destinationCityId}"),
+            cancellationToken);
+
     public Task<SeatMapDto> GetSeatMapAsync(Guid tripId, CancellationToken cancellationToken = default) =>
         GetAsync<SeatMapDto>($"api/trips/{tripId}/seats", cancellationToken);
 

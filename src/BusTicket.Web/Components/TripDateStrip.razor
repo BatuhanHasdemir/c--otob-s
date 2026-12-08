@@ -1,0 +1,165 @@
+@implements IAsyncDisposable
+@inject BusTicketApi Api
+@inject IJSRuntime JS
+@inject TimeProvider Time
+
+@* Days with trips on the chosen route (phase 10): one scrolling row of cards, each a link to that day's results. The
+   arrows are a mouse convenience (keyboard focus scrolls the row by itself), so they stay out of the tab order. *@
+
+<section class="date-strip" aria-labelledby="date-strip-title">
+    <div class="date-strip__head">
+        <h2 id="date-strip-title" class="date-strip__title">Seferi olan günler</h2>
+        <span class="date-strip__range">Önümüzdeki @ContractLimits.TripDatesDefaultDays gün</span>
+    </div>
+    @if (_loading)
+    {
+        <div class="date-strip__frame" role="status">
+            <span class="visually-hidden">Seferi olan günler yükleniyor…</span>
+            <div class="date-strip__list" aria-hidden="true">
+                @for (var i = 0; i < 7; i++)
+                {
+                    <span class="date-card date-card--placeholder skeleton"></span>
+                }
+            </div>
+        </div>
+    }
+    else if (_error is not null)
+    {
+        <p class="date-strip__note date-strip__note--error" role="alert">@_error</p>
+    }
+    else if (_cards.Count == 0)
+    {
+        <p class="date-strip__note">
+            Önümüzdeki @ContractLimits.TripDatesDefaultDays günde bu güzergâhta satışta sefer yok. Başka bir güzergâh deneyin.
+        </p>
+    }
+    else
+    {
+        <div class="date-strip__frame">
+            <button type="button" class="date-strip__arrow date-strip__arrow--prev" tabindex="-1" aria-hidden="true"
+                    @onclick="() => ScrollAsync(-1)">
+                <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" />
+            </button>
+            <ul class="date-strip__list" @ref="_list">
+                @foreach (var card in _cards)
+                {
+                    <li @key="card.Date">
+                        <a href="@card.Href" class="@(card.IsFull ? "date-card date-card--full" : "date-card")"
+                           aria-current="@(card.Date == Selected ? "date" : null)" aria-label="@card.AccessibleName">
+                            <span class="date-card__weekday">@card.Weekday</span>
+                            <span class="date-card__day">@card.DayAndMonth</span>
+                            <span class="date-card__trips">@card.Trips</span>
+                            <span class="date-card__price">@card.Price</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            <button type="button" class="date-strip__arrow date-strip__arrow--next" tabindex="-1" aria-hidden="true"
+                    @onclick="() => ScrollAsync(1)">
+                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" />
+            </button>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int OriginCityId { get; set; }
+
+    [Parameter, EditorRequired] public int DestinationCityId { get; set; }
+
+    /// <summary>The day whose results are on screen, marked in the row and scrolled into view.</summary>
+    [Parameter] public DateOnly? Selected { get; set; }
+
+    private IReadOnlyList<TripDateCard> _cards = [];
+    private (int Origin, int Destination)? _route;
+    private int _version;
+    private bool _loading;
+    private string? _error;
+    private ElementReference _list;
+    private DateOnly? _shownSelected;
+    private bool _showPending;
+    private Task<IJSObjectReference>? _module;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Selected != _shownSelected)
+        {
+            _shownSelected = Selected;
+            _showPending = true;
+        }
+
+        var route = (OriginCityId, DestinationCityId);
+        if (route == _route)
+        {
+            return;
+        }
+
+        // A newer route may be chosen while this one loads; only the latest answer is shown.
+        _route = route;
+        var version = ++_version;
+        _loading = true;
+        _error = null;
+        _cards = [];
+        try
+        {
+            var days = await Api.GetTripDatesAsync(OriginCityId, DestinationCityId);
+            if (version != _version)
+            {
+                return;
+            }
+
+            var today = Display.TodayInTurkey(Time);
+            _cards = days.Select(day => TripDateCard.From(day, OriginCityId, DestinationCityId, today)).ToList();
+            _showPending = true;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (version == _version)
+            {
+                _error = ErrorMessages.ForException(exception);
+            }
+        }
+        finally
+        {
+            if (version == _version)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_showPending || _loading || _cards.Count == 0)
+        {
+            return;
+        }
+
+        _showPending = false;
+        await CallAsync("show", _list);
+    }
+
+    private Task ScrollAsync(int direction) => CallAsync("scroll", _list, direction);
+
+    /// <summary>The row works without the script (it still scrolls), so a failed call is not an error for the user.</summary>
+    private async Task CallAsync(string function, params object?[] args)
+    {
+        try
+        {
+            _module ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/dates.js").AsTask();
+            await (await _module).InvokeVoidAsync(function, args);
+        }
+        catch (JSException)
+        {
+            // Script missing or blocked: the arrows do nothing and the chosen day is not centred.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is { IsCompletedSuccessfully: true })
+        {
+            await _module.Result.DisposeAsync();
+        }
+    }
+}

@@ -35,6 +35,10 @@ public static class Display
     /// <example>₺1.234,50</example>
     public static string Money(decimal amount) => amount.ToString("C2", Turkish);
 
+    /// <summary>For tight places: kuruş only when there are any.</summary>
+    /// <example>₺650, ₺1.300, ₺499,90</example>
+    public static string MoneyShort(decimal amount) => amount.ToString(amount % 1 == 0 ? "C0" : "C2", Turkish);
+
     /// <example>%90</example>
     public static string Percent(int rate) => string.Create(Turkish, $"%{rate}");
 

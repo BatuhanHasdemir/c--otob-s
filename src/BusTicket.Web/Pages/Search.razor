@@ -41,14 +41,18 @@
     {
         <div class="empty-state">
             <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.TravelExplore" Size="Size.Large" /></span>
-            <p>Sefer aramak için kalkış, varış ve tarih seçin.</p>
+            <p>
+                @(OriginCityId is null || DestinationCityId is null
+                    ? "Kalkış ve varış şehrini seçin, sonra seferi olan günlerden birini seçin."
+                    : "Yukarıdan seferi olan bir gün seçin.")
+            </p>
         </div>
     }
     else if (_result.TotalCount == 0)
     {
         <div class="empty-state">
             <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.EventBusy" Size="Size.Large" /></span>
-            <p>Seçtiğiniz tarihte bu güzergâhta satışta sefer yok. Başka bir tarih deneyin.</p>
+            <p>Seçtiğiniz tarihte bu güzergâhta satışta sefer yok. Yukarıdaki günlerden birini seçin.</p>
         </div>
     }
     else

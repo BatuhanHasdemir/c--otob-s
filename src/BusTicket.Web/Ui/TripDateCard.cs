@@ -1,0 +1,51 @@
+using System.Globalization;
+using BusTicket.Contracts.Trips;
+
+namespace BusTicket.Web.Ui;
+
+/// <summary>
+/// One day in the date strip under the search box (phase 10): what the card shows, where it leads and what a screen
+/// reader announces for it.
+/// </summary>
+/// <param name="Weekday">"Bugün", "Yarın" or the short weekday ("Çar").</param>
+/// <param name="DayAndMonth">"9 Ara".</param>
+/// <param name="Trips">"3 sefer".</param>
+/// <param name="Price">Lowest fare ("₺590"), or "Dolu" when every trip of the day is full.</param>
+/// <param name="AccessibleName">
+/// The whole card in words, starting with what the card shows first: "Yarın, 9 Aralık 2026 Çarşamba: 3 sefer, en düşük
+/// fiyat ₺590,00".
+/// </param>
+public sealed record TripDateCard(
+    DateOnly Date,
+    string Weekday,
+    string DayAndMonth,
+    string Trips,
+    string Price,
+    bool IsFull,
+    string Href,
+    string AccessibleName)
+{
+    public static TripDateCard From(TripDateDto day, int originCityId, int destinationCityId, DateOnly today)
+    {
+        var isFull = day.AvailableSeatCount == 0;
+        var relative = day.Date == today ? "Bugün" : day.Date == today.AddDays(1) ? "Yarın" : null;
+        var trips = string.Create(Display.Turkish, $"{day.TripCount} sefer");
+        var details = isFull ? $"{trips}, hepsi dolu" : $"{trips}, en düşük fiyat {Display.Money(day.LowestPrice)}";
+
+        return new TripDateCard(
+            day.Date,
+            relative ?? day.Date.ToString("ddd", Display.Turkish),
+            day.Date.ToString("d MMM", Display.Turkish),
+            trips,
+            isFull ? "Dolu" : Display.MoneyShort(day.LowestPrice),
+            isFull,
+            SearchHref(originCityId, destinationCityId, day.Date),
+            relative is null ? $"{Display.Day(day.Date)}: {details}" : $"{relative}, {Display.Day(day.Date)}: {details}");
+    }
+
+    /// <summary>Address of the results page for a route and day (the same one the search used before phase 10).</summary>
+    public static string SearchHref(int originCityId, int destinationCityId, DateOnly date) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"seferler?kalkis={originCityId}&varis={destinationCityId}&tarih={date:yyyy-MM-dd}");
+}
