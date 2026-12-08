@@ -62,6 +62,9 @@ public sealed class RouteNetwork
         cities.Where(c => originCityId is { } origin ? Connects(origin, c.Id) : _originsOf.ContainsKey(c.Id))
             .ToList();
 
+    /// <summary>What a city list says when the routes on sale could not be loaded: it then lists nothing.</summary>
+    public const string UnavailableNote = "Seferi olan iller yüklenemedi. Listeyi yeniden açın ya da sayfayı yenileyin.";
+
     /// <summary>What a city list says when it has nothing to show.</summary>
     /// <param name="field">The list's field.</param>
     /// <param name="otherCity">Name of the city chosen in the other field, if any.</param>

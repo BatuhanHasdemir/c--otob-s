@@ -15,8 +15,8 @@
     }
     <div class="search-card__form">
         <div class="search-card__fields">
-            <MudAutocomplete T="CityDto" Label="Nereden" Value="_origin" ValueChanged="SetOrigin" SearchFunc="SearchOriginsAsync"
-                             ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
+            <MudAutocomplete @ref="_originList" T="CityDto" Label="Nereden" Value="_origin" ValueChanged="SetOrigin"
+                             SearchFunc="SearchOriginsAsync" OpenChanged="open => _originListOpen = open" ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
                              ResetValueOnEmptyText="true" MaxItems="null" Dense="true" Error="@(_attempted && _origin is null)"
                              AdornmentIcon="@Icons.Material.Filled.TripOrigin" Adornment="Adornment.Start">
                 <NoItemsTemplate><p class="city-list__empty">@_originNote</p></NoItemsTemplate>
@@ -24,8 +24,8 @@
             @* Each press turns the arrows half a circle, so the swap is visible and its direction matches. *@
             <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" OnClick="Swap" aria-label="Kalkış ve varışı değiştir"
                            Class="search-card__swap" Style="@($"transform:rotate({_swapTurns * 180}deg)")" />
-            <MudAutocomplete T="CityDto" Label="Nereye" Value="_destination" ValueChanged="SetDestination"
-                             SearchFunc="SearchDestinationsAsync" ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined"
+            <MudAutocomplete @ref="_destinationList" T="CityDto" Label="Nereye" Value="_destination" ValueChanged="SetDestination"
+                             SearchFunc="SearchDestinationsAsync" OpenChanged="open => _destinationListOpen = open" ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined"
                              Clearable="true" ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
                              Error="@(_attempted && _destination is null)"
                              AdornmentIcon="@Icons.Material.Filled.Place" Adornment="Adornment.Start">
@@ -87,6 +87,11 @@
     private string _destinationNote = string.Empty;
     private bool _attempted;
     private int _swapTurns;
+    private MudAutocomplete<CityDto>? _originList;
+    private MudAutocomplete<CityDto>? _destinationList;
+    private bool _originListOpen;
+    private bool _destinationListOpen;
+    private (int? Origin, int? Destination) _listsFor;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -118,23 +123,59 @@
         }
     }
 
+    /// <summary>
+    /// A list asks for its cities when it opens. One left open while the other field's city changes (from the map, the
+    /// swap, or the other list) is asked again, so it never keeps offering cities without trips from or to the new one.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var (origin, destination) = (_origin?.Id, _destination?.Id);
+        var originChanged = origin != _listsFor.Origin;
+        var destinationChanged = destination != _listsFor.Destination;
+        _listsFor = (origin, destination);
+
+        // Only the other field's list: the one just chosen from is closing.
+        if (destinationChanged && _originListOpen && _originList is not null)
+        {
+            await _originList.OpenMenuAsync();
+        }
+
+        if (originChanged && _destinationListOpen && _destinationList is not null)
+        {
+            await _destinationList.OpenMenuAsync();
+        }
+    }
+
     private async Task<IEnumerable<CityDto>> SearchOriginsAsync(string? text, CancellationToken cancellationToken)
     {
-        var network = await NetworkAsync();
-        var choices = network?.Origins(_cities, _destination?.Id) ?? _cities;
+        if (await NetworkAsync() is not { } network)
+        {
+            _originNote = RouteNetwork.UnavailableNote;
+            return [];
+        }
+
+        var choices = network.Origins(_cities, _destination?.Id);
         _originNote = RouteNetwork.EmptyNote(RouteEnd.Origin, _destination?.Name, choices.Count > 0);
         return CitySearch.Filter(choices, text);
     }
 
     private async Task<IEnumerable<CityDto>> SearchDestinationsAsync(string? text, CancellationToken cancellationToken)
     {
-        var network = await NetworkAsync();
-        var choices = network?.Destinations(_cities, _origin?.Id) ?? _cities;
+        if (await NetworkAsync() is not { } network)
+        {
+            _destinationNote = RouteNetwork.UnavailableNote;
+            return [];
+        }
+
+        var choices = network.Destinations(_cities, _origin?.Id);
         _destinationNote = RouteNetwork.EmptyNote(RouteEnd.Destination, _origin?.Name, choices.Count > 0);
         return CitySearch.Filter(choices, text);
     }
 
-    /// <summary>The routes on sale, or null when they cannot be loaded: the lists then offer every province.</summary>
+    /// <summary>
+    /// The routes on sale, or null when they cannot be loaded: the lists are then empty and say so, since a province
+    /// without trips must never be offered. The cache keeps no failure, so the next opening of a list asks again.
+    /// </summary>
     private async Task<RouteNetwork?> NetworkAsync()
     {
         try
