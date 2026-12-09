@@ -1,0 +1,30 @@
+@* "Popüler otobüs seferleri" (phase 15): the routes with the most trips on sale, each with its lowest fare. A row opens
+   the search on the day of that fare. *@
+
+<section id="populer-seferler" class="home-section popular" aria-labelledby="popular-title">
+    <div class="home-section__head">
+        <div>
+            <h2 id="popular-title" class="home-section__title">Popüler otobüs seferleri</h2>
+            <p class="home-section__lead">En çok seferi olan güzergâhlar ve en düşük fiyatları.</p>
+        </div>
+    </div>
+    <ul class="popular-grid">
+        @foreach (var row in Routes.Select(PopularRouteRow.From))
+        {
+            <li @key="row.Key">
+                <a class="popular-row" href="@row.Href" aria-label="@row.AccessibleName">
+                    <span class="popular-row__text">
+                        <span class="popular-row__route">@row.Route</span>
+                        <span class="popular-row__meta">Otobüs bileti · @row.Meta</span>
+                    </span>
+                    <PriceTag Price="row.Price" ListPrice="row.ListPrice" Compact="true" />
+                    <MudIcon Icon="@Icons.Material.Filled.KeyboardDoubleArrowRight" Class="popular-row__chevron" />
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PopularRouteDto> Routes { get; set; } = [];
+}

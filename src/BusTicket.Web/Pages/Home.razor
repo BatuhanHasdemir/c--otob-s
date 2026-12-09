@@ -1,5 +1,10 @@
 @page "/"
+@implements IAsyncDisposable
 @inject NavigationManager Navigation
+@inject HighlightsCache Highlights
+@inject BusTicketApi Api
+@inject IJSRuntime JS
+@inject TimeProvider Time
 
 <PageTitle>BusTicket - Otobüs bileti</PageTitle>
 
@@ -60,8 +65,34 @@
         <RouteExplorer OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
     </section>
 
-    <section id="nasil-calisir" class="steps" aria-labelledby="steps-title">
-        <h2 id="steps-title" class="section-title">Nasıl çalışır?</h2>
+    @* Below the search (phase 15, after obilet's home page from its deals to its footer, buses only): what is on sale,
+       summed up by GET api/trips/highlights, then how the platform works, questions and places to go. *@
+    <HomeDeals Deals="_highlights?.Deals" Failed="_failed" Today="_today" />
+    <HomeWhy />
+    @if (_highlights is { } highlights)
+    {
+        @if (highlights.Companies.Count > 0)
+        {
+            <HomeCompanies Companies="highlights.Companies" />
+        }
+        @if (highlights.PopularRoutes.Count > 0)
+        {
+            <HomePopularRoutes Routes="highlights.PopularRoutes" />
+        }
+        @if (highlights.Stats.TripCount > 0)
+        {
+            <HomeStats Stats="highlights.Stats" />
+        }
+        @if (highlights.BusiestCities.Count > 0)
+        {
+            <HomeBusyCities Cities="highlights.BusiestCities" CityCount="highlights.Stats.CityCount" CityPicked="PickOriginAsync" />
+        }
+    }
+
+    <section id="nasil-calisir" class="steps home-section" aria-labelledby="steps-title">
+        <div class="home-section__head">
+            <h2 id="steps-title" class="home-section__title">Nasıl çalışır?</h2>
+        </div>
         <ol class="steps__list">
             <li class="step">
                 <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.Search" /></span>
@@ -86,6 +117,10 @@
             </li>
         </ol>
     </section>
+
+    <HomeAccountCta />
+    <HomeFaqSection Items="_faq" />
+    <HomeTravelIdeas Destinations="_failed ? [] : _highlights?.Destinations" Today="_today" RouteChosen="ChooseRouteAsync" />
 }
 
 @code {
@@ -101,9 +136,105 @@
             _redirecting = true;
             Navigation.NavigateTo("firma", replace: true);
         }
+
+        if (!_redirecting)
+        {
+            await LoadSectionsAsync();
+        }
     }
 
     private void SetRoute(RoutePick route) => _route = route;
+
+    // ------------------------------------------------------------ Sections below the search (phase 15)
+
+    private TripHighlightsDto? _highlights;
+    private RefundPolicyDto? _refundPolicy;
+    private IReadOnlyList<FaqItem> _faq = HomeFaq.Items(null, null);
+    private bool _failed;
+    private DateOnly _today;
+    private bool _jumpToHash;
+    private Task<IJSObjectReference>? _module;
+
+    /// <summary>The highlights and the refund schedule, side by side; either may fail without the other.</summary>
+    private async Task LoadSectionsAsync()
+    {
+        _today = Display.TodayInTurkey(Time);
+        await Task.WhenAll(LoadHighlightsAsync(), LoadRefundPolicyAsync());
+        _faq = HomeFaq.Items(_highlights?.Companies.Select(c => c.Name).ToList(), _refundPolicy);
+        _jumpToHash = true;
+    }
+
+    private async Task LoadHighlightsAsync()
+    {
+        try
+        {
+            _highlights = await Highlights.GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _failed = true;
+        }
+    }
+
+    // Only the refund question uses it; without it that answer stays general.
+    private async Task LoadRefundPolicyAsync()
+    {
+        try
+        {
+            _refundPolicy = await Api.GetRefundPolicyAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _refundPolicy = null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Opened as "/#sss" from another page's footer: the sections exist only now that their data is here.
+        if (_jumpToHash)
+        {
+            _jumpToHash = false;
+            await CallAsync("scrollToHash");
+        }
+    }
+
+    /// <summary>A busy city chosen below: it becomes the origin, and the page goes back up to the search and map.</summary>
+    private Task PickOriginAsync(int cityId) => ChooseRouteAsync(new RoutePick(cityId, null));
+
+    private async Task ChooseRouteAsync(RoutePick route)
+    {
+        _route = route;
+        StateHasChanged();
+        await CallAsync("scrollTo", "sefer-ara");
+    }
+
+    private async Task CallAsync(string function, params object?[] args)
+    {
+        try
+        {
+            _module ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/home.js").AsTask();
+            await (await _module).InvokeVoidAsync(function, args);
+        }
+        catch (JSException)
+        {
+            // Without the script the page simply stays where it is.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is { IsCompletedSuccessfully: true })
+        {
+            try
+            {
+                await _module.Result.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
 
     // Each one is something the platform really does (companies are added by the platform's administrators).
     private static readonly (string Icon, string Text)[] Claims =

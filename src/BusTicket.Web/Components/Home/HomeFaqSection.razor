@@ -1,0 +1,26 @@
+@* "Sıkça sorulan sorular" (phase 15). Native details/summary: keyboard and screen readers get an accordion without
+   any script, and the answers are in the page for search engines. The answers come from Ui/HomeFaq. *@
+
+<section id="sss" class="home-section faq-section" aria-labelledby="faq-title">
+    <div class="home-section__head">
+        <h2 id="faq-title" class="home-section__title">Sıkça sorulan sorular</h2>
+    </div>
+    <ul class="faq-list">
+        @foreach (var item in Items)
+        {
+            <li @key="item.Id">
+                <details class="faq" id="@($"sss-{item.Id}")">
+                    <summary>
+                        <span>@item.Question</span>
+                        <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Class="faq__chevron" />
+                    </summary>
+                    <p class="faq__answer">@item.Answer</p>
+                </details>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FaqItem> Items { get; set; } = [];
+}

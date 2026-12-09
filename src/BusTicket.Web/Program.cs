@@ -35,6 +35,7 @@ builder.Services.AddSingleton(services => new BusTicketApi(
     }));
 builder.Services.AddSingleton<CityCache>();
 builder.Services.AddSingleton<RouteNetworkCache>();
+builder.Services.AddSingleton<HighlightsCache>();
 
 // The home page's map (phase 11) is a static file of this app, not an API call.
 builder.Services.AddSingleton(new TurkeyMapSource(new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }));

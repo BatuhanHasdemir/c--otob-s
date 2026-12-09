@@ -1,0 +1,190 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* "BusTicket'a özel fırsatlar" (phase 15, after obilet's deals): one card per company and route with discounted trips,
+   best saving first, in a row that scrolls sideways. Every card is a real fare: the discount is the trip's own
+   undiscounted price (phase 11), so the price on the card is the price at checkout. Chips narrow the row to one
+   origin. The arrows are for mouse users; touch scrolls and Tab walks the cards, so they stay out of the tab order. *@
+
+<section id="firsatlar" class="home-section deals" aria-labelledby="deals-title">
+    <div class="home-section__head">
+        <div>
+            <h2 id="deals-title" class="home-section__title">BusTicket'a özel fırsatlar</h2>
+            <p class="home-section__lead">
+                Firmaların indirimli seferleri. İndirim bilete uygulanır: kartta gördüğünüz fiyat, ödeyeceğiniz fiyattır.
+            </p>
+        </div>
+        @if (Deals is { Count: > 0 })
+        {
+            <span class="home-section__aside">@HomeText.Count(Deals.Count) fırsat</span>
+        }
+    </div>
+
+    @if (Failed)
+    {
+        <p class="home-note" role="alert">Fırsatlar şu an yüklenemedi. Sayfayı yenileyerek yeniden deneyebilirsiniz.</p>
+    }
+    else if (Deals is null)
+    {
+        <div class="rail" role="status">
+            <span class="visually-hidden">Fırsatlar yükleniyor…</span>
+            <div class="rail__list" aria-hidden="true">
+                @for (var i = 0; i < 4; i++)
+                {
+                    <span class="deal-card deal-card--placeholder skeleton"></span>
+                }
+            </div>
+        </div>
+    }
+    else if (Deals.Count == 0)
+    {
+        <p class="home-note">Şu an indirimli sefer yok. Firmalar indirim tanımladığında burada görünür.</p>
+    }
+    else
+    {
+        @if (_filters.Count > 0)
+        {
+            <div class="chip-row" role="group" aria-label="Kalkış şehrine göre fırsatlar">
+                @foreach (var filter in _filters)
+                {
+                    <button type="button" class="chip" aria-pressed="@(filter == _filter ? "true" : "false")"
+                            @onclick="() => Select(filter)">
+                        @filter.Label
+                        <span class="chip__count">@filter.Count</span>
+                    </button>
+                }
+            </div>
+        }
+        @* Rendered once; js/home.js keeps the two flags in step with the scroll position. *@
+        <div class="rail" data-at-start="true" data-at-end="true">
+            <button type="button" class="rail__arrow rail__arrow--prev" tabindex="-1" aria-hidden="true"
+                    @onclick="() => ScrollAsync(-1)">
+                <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" />
+            </button>
+            <ul class="rail__list deal-list" @ref="_list">
+                @foreach (var card in _cards)
+                {
+                    <li @key="card.Key">
+                        <a class="deal-card" href="@card.Href" aria-label="@card.AccessibleName">
+                            <span class="deal-card__top">
+                                <span class="deal-card__tag">
+                                    <MudIcon Icon="@Icons.Material.Outlined.DirectionsBus" />
+                                    Otobüs
+                                </span>
+                                <span class="deal-card__company">@card.Company</span>
+                            </span>
+                            <span class="deal-card__headline">@card.Headline</span>
+                            <span class="deal-card__route">@card.Route</span>
+                            <span class="deal-card__tear" aria-hidden="true"></span>
+                            <span class="deal-card__prices">
+                                <s>@Display.MoneyShort(card.ListPrice)</s>
+                                <b>@Display.MoneyShort(card.Price)</b>
+                            </span>
+                            <span class="deal-card__until">
+                                <MudIcon Icon="@Icons.Material.Outlined.Event" />
+                                @card.Until · @card.Trips
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            <button type="button" class="rail__arrow rail__arrow--next" tabindex="-1" aria-hidden="true"
+                    @onclick="() => ScrollAsync(1)">
+                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" />
+            </button>
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>Null while loading.</summary>
+    [Parameter] public IReadOnlyList<TripDealDto>? Deals { get; set; }
+
+    [Parameter] public bool Failed { get; set; }
+
+    [Parameter] public DateOnly Today { get; set; }
+
+    private IReadOnlyList<TripDealDto>? _shown;
+    private IReadOnlyList<DealFilter> _filters = [];
+    private DealFilter? _filter;
+    private IReadOnlyList<DealCard> _cards = [];
+    private ElementReference _list;
+    private bool _watch;
+    private bool _reset;
+    private Task<IJSObjectReference>? _module;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Deals, _shown))
+        {
+            return;
+        }
+
+        _shown = Deals;
+        _filters = Deals is null ? [] : DealFilter.From(Deals);
+        _filter = _filters.FirstOrDefault();
+        Build();
+        _watch = Deals is { Count: > 0 };
+    }
+
+    private void Select(DealFilter filter)
+    {
+        if (filter == _filter)
+        {
+            return;
+        }
+
+        _filter = filter;
+        Build();
+        _reset = true;
+    }
+
+    private void Build() =>
+        _cards = Deals is null
+            ? []
+            : Deals.Where(d => _filter?.Matches(d) ?? true).Select(d => DealCard.From(d, Today)).ToList();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_reset)
+        {
+            _reset = false;
+            _watch = false;
+            await CallAsync("resetRail", _list);
+        }
+        else if (_watch)
+        {
+            _watch = false;
+            await CallAsync("watchRail", _list);
+        }
+    }
+
+    private Task ScrollAsync(int direction) => CallAsync("scrollRail", _list, direction);
+
+    private async Task CallAsync(string function, params object?[] args)
+    {
+        try
+        {
+            _module ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/home.js").AsTask();
+            await (await _module).InvokeVoidAsync(function, args);
+        }
+        catch (JSException)
+        {
+            // Without the script the row still scrolls by touch, trackpad and Tab.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is { IsCompletedSuccessfully: true })
+        {
+            try
+            {
+                await _module.Result.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

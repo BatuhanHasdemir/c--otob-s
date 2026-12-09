@@ -1,0 +1,33 @@
+@* "Seferlerin en sık kalktığı iller" (phase 15): the busiest origins. A city fills Nereden in the search box above and
+   the map draws where its trips go this week; the page scrolls back up to them. *@
+
+<section class="home-section busy-cities" aria-labelledby="cities-title">
+    <div class="home-section__head">
+        <div>
+            <h2 id="cities-title" class="home-section__title">Seferlerin en sık kalktığı iller</h2>
+            <p class="home-section__lead">Bir ile dokunun; arama kutusu ve harita oradan kalkan seferleri göstersin.</p>
+        </div>
+    </div>
+    <ul class="city-cloud">
+        @foreach (var city in Cities)
+        {
+            <li @key="city.CityId">
+                <button type="button" class="city-chip" @onclick="() => CityPicked.InvokeAsync(city.CityId)"
+                        aria-label="@($"{city.CityName}: {HomeText.Count(city.TripCount)} sefer, {city.DestinationCount} varış. Kalkış olarak seç")">
+                    @city.CityName
+                    <span class="city-chip__trips">@HomeText.Count(city.TripCount) sefer</span>
+                </button>
+            </li>
+        }
+        <li class="city-cloud__more">@HomeText.AndEverywhere(CityCount)</li>
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<BusyCityDto> Cities { get; set; } = [];
+
+    /// <summary>Cities with trips from or to them.</summary>
+    [Parameter] public int CityCount { get; set; }
+
+    [Parameter] public EventCallback<int> CityPicked { get; set; }
+}

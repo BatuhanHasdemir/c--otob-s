@@ -1,0 +1,27 @@
+@* "BusTicket'ta şu an" (phase 15, in place of obilet's award band): the platform's own numbers, counted from the trips
+   on sale, instead of a prize it has not won. *@
+
+<section class="home-section" aria-labelledby="stats-title">
+    <div class="stats-band">
+        <div>
+            <h2 id="stats-title" class="stats-band__title">BusTicket'ta şu an</h2>
+            <p class="stats-band__lead">
+                Satıştaki ve boş koltuğu olan seferlere göre. Bunların @HomeText.Count(Stats.DiscountedTripCount) tanesi
+                indirimli.
+            </p>
+        </div>
+        <ul class="stats-band__tiles">
+            @foreach (var tile in StatTile.From(Stats))
+            {
+                <li class="home-stat">
+                    <span class="home-stat__value">@tile.Value</span>
+                    <span class="home-stat__label">@tile.Label</span>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public TripHighlightStatsDto Stats { get; set; } = default!;
+}

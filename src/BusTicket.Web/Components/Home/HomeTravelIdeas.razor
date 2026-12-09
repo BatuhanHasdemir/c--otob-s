@@ -1,0 +1,62 @@
+@* "Rota önerileri" (phase 15, in place of obilet's blog posts): four places worth the ride, each with a real photo and
+   the cheapest trip there on sale. The button fills the search with that route and scrolls back up to it. *@
+
+<section id="rota-onerileri" class="home-section ideas" aria-labelledby="ideas-title">
+    <div class="home-section__head">
+        <div>
+            <h2 id="ideas-title" class="home-section__title">Rota önerileri</h2>
+            <p class="home-section__lead">Otobüsle gidilecek dört yer ve oraya giden en uygun sefer.</p>
+        </div>
+    </div>
+    <ul class="idea-grid">
+        @foreach (var idea in TravelIdeas.All)
+        {
+            var offer = Destinations is null ? null : TravelOffer.For(idea, Destinations, Today);
+            <li @key="idea.CityId" class="idea-card">
+                <div class="idea-card__media">
+                    <img src="@idea.Image" alt="@idea.ImageAlt" width="1200" height="800" loading="lazy" decoding="async" />
+                    <span class="idea-card__place">@idea.Place</span>
+                    <span class="idea-card__credit">Fotoğraf: @idea.Credit · Pexels</span>
+                </div>
+                <div class="idea-card__body">
+                    <h3 class="idea-card__title">@idea.Title</h3>
+                    <p class="idea-card__text">@idea.Text</p>
+                    <div class="idea-card__foot">
+                        @if (offer is null)
+                        {
+                            <span class="idea-card__offer skeleton" aria-hidden="true"></span>
+                        }
+                        else
+                        {
+                            <span class="idea-card__offer">
+                                <span class="idea-card__price">@offer.Offer</span>
+                                @if (offer.Caption.Length > 0)
+                                {
+                                    <span class="idea-card__caption">@offer.Caption</span>
+                                }
+                            </span>
+                            @if (offer.Route is { } route)
+                            {
+                                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                           EndIcon="@Icons.Material.Filled.ArrowUpward" Class="idea-card__go"
+                                           OnClick="() => RouteChosen.InvokeAsync(route)"
+                                           aria-label="@($"{idea.Place}: bu rotayı arama kutusuna yaz")">
+                                    Seferlere bak
+                                </MudButton>
+                            }
+                        }
+                    </div>
+                </div>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    /// <summary>Every destination on sale; null while loading (or when the highlights could not be loaded).</summary>
+    [Parameter] public IReadOnlyList<DestinationHighlightDto>? Destinations { get; set; }
+
+    [Parameter] public DateOnly Today { get; set; }
+
+    [Parameter] public EventCallback<RoutePick> RouteChosen { get; set; }
+}

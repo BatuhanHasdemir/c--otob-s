@@ -1,0 +1,32 @@
+@* What the platform does for a passenger (phase 15, after obilet's four promises). Each line describes something
+   BusTicket really does; there is no call centre or award to claim, so neither is mentioned. *@
+
+<section class="home-section why" aria-labelledby="why-title">
+    <div class="home-section__head home-section__head--center">
+        <h2 id="why-title" class="home-section__title">Otobüs yolculuğunuz için BusTicket</h2>
+    </div>
+    <ul class="why-grid">
+        @foreach (var item in Items)
+        {
+            <li class="why-card">
+                <span class="why-card__icon" aria-hidden="true"><MudIcon Icon="@item.Icon" /></span>
+                <h3>@item.Title</h3>
+                <p>@item.Text</p>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    private static readonly (string Icon, string Title, string Text)[] Items =
+    [
+        (Icons.Material.Outlined.CompareArrows, "Fiyatlar yan yana",
+            "Bir güzergâhta sefer yapan bütün firmaların fiyatlarını tek listede karşılaştırın. İndirimli seferler ayrıca işaretlenir."),
+        (Icons.Material.Outlined.Verified, "Onaylı firmalar",
+            "Firmaları platformun yöneticileri ekler ve denetler. Etkin olmayan bir firmanın seferi satışa çıkmaz."),
+        (Icons.Material.Outlined.EventSeat, "Koltuğunuz yalnızca sizin",
+            "Ödeme onaylanmadan bilet kesilmez, aynı koltuk iki yolcuya satılmaz. Yan koltuk kuralını sunucu her satın almada denetler."),
+        (Icons.Material.Outlined.EventBusy, "Kalkışa kadar iptal",
+            "Biletinizi kalkıştan önce Biletlerim'den iptal edin; ne kadar iade alacağınızı onaylamadan önce görürsünüz."),
+    ];
+}

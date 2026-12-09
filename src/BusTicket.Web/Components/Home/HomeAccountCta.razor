@@ -1,0 +1,42 @@
+@* In place of obilet's app download band (phase 15): there is no mobile app (PLAN.md §14), so the band invites the
+   visitor to an account, where tickets, their PDFs and refunds are kept. A signed-in passenger is sent to the tickets
+   instead; administrators, who do not buy tickets, see nothing. *@
+
+<AuthorizeView>
+    <NotAuthorized>
+        <section class="home-section" aria-labelledby="account-title">
+            <div class="account-cta">
+                <span class="account-cta__icon" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></span>
+                <div>
+                    <h2 id="account-title" class="account-cta__title">Biletleriniz tek yerde</h2>
+                    <p class="account-cta__text">
+                        Hesap oluşturun; biletlerinizi, PDF'lerini ve iadelerinizi Biletlerim sayfasından izleyin.
+                    </p>
+                </div>
+                <div class="account-cta__actions">
+                    <MudButton Href="kayit" Variant="Variant.Filled" Color="Color.Secondary">Hesap oluştur</MudButton>
+                    <MudButton Href="giris" Variant="Variant.Outlined" Color="Color.Primary">Giriş yap</MudButton>
+                </div>
+            </div>
+        </section>
+    </NotAuthorized>
+    <Authorized>
+        <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
+            <section class="home-section" aria-labelledby="account-title">
+                <div class="account-cta">
+                    <span class="account-cta__icon" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></span>
+                    <div>
+                        <h2 id="account-title" class="account-cta__title">Biletleriniz tek yerde</h2>
+                        <p class="account-cta__text">Yaklaşan yolculuklarınız, PDF biletleriniz ve iadeleriniz Biletlerim sayfasında.</p>
+                    </div>
+                    <div class="account-cta__actions">
+                        <MudButton Href="biletlerim" Variant="Variant.Filled" Color="Color.Secondary"
+                                   EndIcon="@Icons.Material.Filled.ArrowForward">
+                            Biletlerim
+                        </MudButton>
+                    </div>
+                </div>
+            </section>
+        </AuthorizeView>
+    </Authorized>
+</AuthorizeView>

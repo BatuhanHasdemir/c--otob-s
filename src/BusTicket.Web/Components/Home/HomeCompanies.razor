@@ -1,0 +1,33 @@
+@* The companies selling trips (phase 15, after obilet's company logos). Companies have no logos here, so each shows
+   its coloured mark (Ui/CompanyMark), what it runs and its lowest fare. *@
+
+<section class="home-section companies" aria-labelledby="companies-title">
+    <div class="home-section__head">
+        <div>
+            <h2 id="companies-title" class="home-section__title">Seferleri satışta olan firmalar</h2>
+            <p class="home-section__lead">Platformun onayladığı firmalar ve şu an satıştaki seferleri.</p>
+        </div>
+    </div>
+    <ul class="company-grid">
+        @foreach (var company in Companies.Select(CompanyCard.From))
+        {
+            <li @key="company.Name" class="company-card">
+                <span class="company__badge company__badge--lg" style="@($"--hue:{CompanyMark.Hue(company.Name)}")" aria-hidden="true">
+                    @CompanyMark.Initials(company.Name)
+                </span>
+                <span class="company-card__text">
+                    <span class="company-card__name">@company.Name</span>
+                    <span class="company-card__meta">@company.Meta</span>
+                </span>
+                <span class="company-card__foot">
+                    <span>@company.Trips</span>
+                    <span>En düşük <b>@Display.MoneyShort(company.LowestPrice)</b></span>
+                </span>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CompanyHighlightDto> Companies { get; set; } = [];
+}

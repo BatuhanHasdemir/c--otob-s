@@ -54,6 +54,14 @@ public sealed partial class BusTicketApi(HttpClient http)
                 $"api/trips/offers?originCityId={originCityId}&destinationCityId={destinationCityId}"),
             cancellationToken);
 
+    /// <summary>What is on sale, summed up for the home page's sections below the search (phase 15).</summary>
+    public Task<TripHighlightsDto> GetTripHighlightsAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<TripHighlightsDto>("api/trips/highlights", cancellationToken);
+
+    /// <summary>The configured refund schedule, longest notice first (public).</summary>
+    public Task<RefundPolicyDto> GetRefundPolicyAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<RefundPolicyDto>("api/refund-policy", cancellationToken);
+
     public Task<SeatMapDto> GetSeatMapAsync(Guid tripId, CancellationToken cancellationToken = default) =>
         GetAsync<SeatMapDto>($"api/trips/{tripId}/seats", cancellationToken);
 

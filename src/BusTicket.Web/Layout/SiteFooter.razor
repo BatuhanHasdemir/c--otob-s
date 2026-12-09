@@ -1,0 +1,121 @@
+@* The footer of every passenger page (phase 15, after obilet's): the home page's sections, the account, the busiest
+   routes and the companies on sale, then a line saying what this site is. Panels, used many times a day, have none.
+   The routes and companies come from the same cached highlights as the home page, so the home page asks only once;
+   without them those two columns are left out. *@
+@inject HighlightsCache Highlights
+
+<footer class="site-footer" aria-labelledby="footer-title">
+    <div class="site-footer__inner">
+        <div class="site-footer__brand">
+            <h2 id="footer-title" class="visually-hidden">Site haritası</h2>
+            <a href="" class="brand site-footer__logo">
+                <span class="brand__mark"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Small" /></span>
+                <span class="brand__name">Bus<span>Ticket</span></span>
+            </a>
+            <p class="site-footer__about">
+                Türkiye'nin dört bir yanına giden otobüs seferleri tek yerde: firmaları ve fiyatları karşılaştırın, koltuğunuzu
+                planda seçin, biletiniz PNR koduyla hemen hazır olsun.
+            </p>
+        </div>
+
+        <nav class="site-footer__nav" aria-label="Alt menü">
+            <div class="site-footer__col">
+                <h3 class="site-footer__heading">Yolculuk</h3>
+                <ul>
+                    <li><a href="#sefer-ara">Sefer ara</a></li>
+                    <li><a href="#firsatlar">Fırsatlar</a></li>
+                    <li><a href="#populer-seferler">Popüler seferler</a></li>
+                    <li><a href="#rota-onerileri">Rota önerileri</a></li>
+                    <li><a href="#sss">Sıkça sorulan sorular</a></li>
+                </ul>
+            </div>
+
+            <div class="site-footer__col">
+                <h3 class="site-footer__heading">Hesabım</h3>
+                <ul>
+                    <AuthorizeView>
+                        <NotAuthorized>
+                            <li><a href="giris">Giriş yap</a></li>
+                            <li><a href="kayit">Hesap oluştur</a></li>
+                        </NotAuthorized>
+                        <Authorized>
+                            <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
+                                <li><a href="biletlerim">Biletlerim</a></li>
+                            </AuthorizeView>
+                            <AuthorizeView Roles="@JwtClaims.CompanyAdminRole" Context="companyAdmin">
+                                <li><a href="firma">Firma paneli</a></li>
+                            </AuthorizeView>
+                            <AuthorizeView Roles="@JwtClaims.PlatformAdminRole" Context="platformAdmin">
+                                <li><a href="yonetim/firmalar">Yönetim</a></li>
+                            </AuthorizeView>
+                            <li><a href="hesap/parola">Parola değiştir</a></li>
+                        </Authorized>
+                    </AuthorizeView>
+                </ul>
+            </div>
+
+            @if (_routes.Count > 0)
+            {
+                <div class="site-footer__col">
+                    <h3 class="site-footer__heading">Popüler seferler</h3>
+                    <ul>
+                        @foreach (var route in _routes)
+                        {
+                            <li><a href="@route.Href" aria-label="@route.AccessibleName">@route.Route</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (_companies.Count > 0)
+            {
+                <div class="site-footer__col">
+                    <h3 class="site-footer__heading">Firmalar</h3>
+                    <ul>
+                        @foreach (var company in _companies)
+                        {
+                            <li>@company</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </nav>
+    </div>
+
+    <div class="site-footer__legal">
+        <p>
+            © @_year BusTicket · Bir C# dersi projesidir; gerçek bilet satışı ve ödeme yapılmaz. Saatler Türkiye saatiyle
+            gösterilir.
+        </p>
+        <p>Rota önerilerindeki fotoğraflar Pexels'ten, fotoğrafçılarının adıyla kullanılmıştır.</p>
+    </div>
+</footer>
+
+@code {
+    /// <summary>Routes in the footer: the first few of the home page's popular routes.</summary>
+    public const int MaxRoutes = 5;
+
+    /// <summary>Company names in the footer; the home page shows them all.</summary>
+    public const int MaxCompanies = 6;
+
+    [Inject] private TimeProvider Time { get; set; } = default!;
+
+    private IReadOnlyList<PopularRouteRow> _routes = [];
+    private IReadOnlyList<string> _companies = [];
+    private int _year;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _year = Display.TodayInTurkey(Time).Year;
+        try
+        {
+            var highlights = await Highlights.GetAsync();
+            _routes = highlights.PopularRoutes.Take(MaxRoutes).Select(PopularRouteRow.From).ToList();
+            _companies = highlights.Companies.Take(MaxCompanies).Select(c => c.Name).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // The footer still links to everything else; only the two lists that need the API are left out.
+        }
+    }
+}
