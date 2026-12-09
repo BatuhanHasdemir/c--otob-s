@@ -138,7 +138,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 | `/yonetim/kayitlar` | Bütün firmaların işlem kayıtları, firma filtresiyle | Platform yöneticisi |
 
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
-- Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
+- Panellerin bölümleri her panel sayfasının üstündeki sekmelerdedir; üst çubukta ayrıca bir panel menüsü yoktur (Faz 14, 2. tur). Logo firma yöneticisini firma özetine, platform yöneticisini firmalar sayfasına, diğerlerini ana sayfaya götürür. Bunlar yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
 - Firma yöneticisinin ilk ekranı firma özetidir (Faz 14). Girişten sonra, ana sayfaya gelince ve logoya tıklayınca `/firma` açılır. Yolcunun ana sayfası ona gösterilmez; arama ve harita özetin altında katlanmış durur ve yalnızca açılınca yüklenir.
 - Sayfa ilk açılırken, kayıtlı oturum geri yüklenene kadar logo yerinde kalır. Tema düğmesi hesap düğmeleriyle birlikte gelir ve kaydırma çubuğunun yeri baştan ayrılır. Böylece üst çubuk ve içerik yerinden kaymaz.
 - Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Giriş yapmış kullanıcının üst çubuk düğmelerinde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder. Giriş yapmamış ziyaretçi telefonda da **Giriş yap** ve **Hesap oluştur** yazılarını görür.

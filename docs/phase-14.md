@@ -211,7 +211,7 @@ Hepsi yeşil, derleme uyarısız.
 
 ## Varsayımlar
 
-- Platform yöneticisinin ana sayfadaki uyarısı da kaldırıldı. Aynı kaymayı yapıyordu, menüde zaten **Yönetim** bağlantısı var. Platform yöneticisi yönlendirilmez, ana sayfayı görür.
+- Platform yöneticisinin ana sayfadaki uyarısı da kaldırıldı. Aynı kaymayı yapıyordu, panele giden bir yol zaten var (2. turdan sonra logo). Platform yöneticisi yönlendirilmez, ana sayfayı görür.
 - Eşikler sabit: "az dolu" %30'un altı, "yakında" 48 saat. "Yüksek doluluk" tonu %80 ve üstü; yalnızca renk içindir.
 - Pencereler:
   - "Önümüzdeki 7 gün": bugün ile altı gün sonrası, bugün kalkmış olanlar dahil.
@@ -230,3 +230,57 @@ Hepsi yeşil, derleme uyarısız.
 - Özet anlık değildir. Sayfa açılınca ve **Yenile** ile yeniden okunur.
 - Satış ve iade grafikle değil sayıyla gösterilir. Günlük kırılım yoktur.
 - Oturum çözülmeden önceki ilk açılış kayması tarayıcıda ölçülemedi: önizleme penceresi o sırada görünür değildi ve tarayıcı sayfanın çerçeve içinde açılmasına izin vermedi. Düzeltmeler kod üzerinden yapıldı (yukarıda); son durum tarayıcıda gözle kontrol edildi.
+
+## 2. tur: üst çubukta panel menüsü yok
+
+İstek:
+
+> "ekranda 2 tane frima paneli yazmasına gerek yok üsttekini kaldır ve aynı işlemi admin için de geçrekleştir"
+
+### Neden iki kez görünüyordu
+
+Panel sayfalarında "Firma paneli" iki kez yazıyordu:
+
+- üst çubuktaki **Firma paneli** menüsünde (açılınca panelin bölümleri);
+- sayfanın üstündeki sekme çubuğunun etiketinde ("FİRMA PANELİ").
+
+İkisi de aynı bölümlere götürüyordu. Platform yöneticisinde de durum aynıydı: üst çubukta **Yönetim** menüsü, sayfada "YÖNETİM PANELİ" sekmeleri.
+
+### Ne yapıldı
+
+- **`Layout/MainLayout.razor`:** üst çubuktaki **Firma paneli** ve **Yönetim** menüleri kaldırıldı. Giriş yapmış yöneticinin üst çubuğunda artık yalnızca tema düğmesi ve hesap menüsü var. Yolcunun **Biletlerim** düğmesi değişmedi.
+- **`Layout/PanelLinks.cs`:** yeni `PanelLinks.HomeFor(user)`, logonun gideceği yeri verir:
+  - firma yöneticisi → `firma` (firma özeti);
+  - platform yöneticisi → `yonetim/firmalar`;
+  - yolcu ve ziyaretçi → ana sayfa.
+- Menü gidince panele başka bir sayfadan (örneğin **Parola değiştir**) dönmenin yolu logodur. Panel sayfalarının içinde sekmeler zaten her sayfanın üstünde.
+
+### Uçtan uca iz: platform yöneticisi logoya tıklar
+
+1. `MainLayout.razor`'daki logo bir `AuthorizeView` içindedir. Oturum gelince `PanelLinks.HomeFor(brandUser.User)` rolü okur ve `yonetim/firmalar` döndürür.
+2. Logo bu adrese bağlanır. Tıklayınca `Pages/PlatformPanel/Companies.razor` açılır (`[Authorize(Roles = PlatformAdmin)]`).
+3. Sayfanın üstündeki `PanelNav` "Yönetim paneli" sekmelerini gösterir, "Firmalar" seçilidir.
+4. Firmalar `GET api/admin/companies` ile gelir. Rolü sunucu denetler; logo ve sekmeler yalnızca arayüz kolaylığıdır.
+
+### Kararlar ve nedenleri
+
+- **Kalan, sayfadaki sekmeler.** Sekmeler bulunduğun bölümü işaretler ve tek tıkla öbürüne götürür. Menü ise bir tıklama daha ister ve bulunduğun yeri göstermez. Kaldırılan üstteki oldu, istendiği gibi.
+- **Logo panele götürür.** Menü kalkınca panel dışındaki bir sayfadan panele dönmenin görünür bir yolu kalmalıydı. Firma yöneticisinin logosu ilk turda zaten firma özetine gidiyordu; platform yöneticisi için de aynısı yapıldı.
+- **Platform yöneticisi ana sayfadan yönlendirilmez.** İstek yalnızca tekrarı kaldırmaktı. Platform yöneticisi `/` adresini açarsa yolcu ana sayfasını görür; logo onu panele götürür.
+
+### Testler
+
+- Web: `PanelLinksTests.The_logo_leads_an_admin_to_their_panel_and_everyone_else_home`, dört durum (firma yöneticisi, platform yöneticisi, yolcu, ziyaretçi).
+- Bütün testler yeşil, derleme uyarısız.
+- Tarayıcıda (kendi API'si ve web sunucusuyla, demo verisiyle):
+  - Firma yöneticisinin üst çubuğunda yalnızca tema düğmesi ve "Demo Firma Yöneticisi" var. "Firma paneli" yalnızca sekme çubuğunda yazıyor.
+  - Platform yöneticisinin üst çubuğunda yalnızca tema düğmesi ve "Platform Yöneticisi" var. Logo `/yonetim/firmalar`'a götürüyor. Sayfada yalnızca "Yönetim paneli" sekmeleri görünüyor.
+
+### Varsayımlar
+
+- Hesap menüsüne panel bağlantısı eklenmedi; logo yeterli görüldü.
+- Telefonda da üst çubuk aynı: tema düğmesi ve hesap menüsü.
+
+### Bilinen eksikler ve notlar
+
+- Panele dönmek için logonun kullanıldığını ilk kez gelen bir yönetici bilmeyebilir. Panel sayfalarının dışında yönetici pek az sayfa açar (yalnızca parola değiştirme ve yolcu sayfaları).
