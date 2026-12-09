@@ -37,3 +37,6 @@ Thumbs.db
 
 # Claude Code local preview/launch settings
 .claude/
+
+# graphify knowledge graph output (generated locally)
+graphify-out/
