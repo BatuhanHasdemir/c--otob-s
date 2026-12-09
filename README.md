@@ -128,6 +128,7 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 | `/biletlerim`, `/biletlerim/{pnr}` | Yolcunun biletleri ve tamamlanmayan işlemleri. Bilet ayrıntısında her bilet için PDF indirme ve iptal (iade tutarı onaydan önce gösterilir) | Yolcu |
 | `/giris`, `/kayit` | Giriş, yolcu kaydı | Herkes |
 | `/hesap/parola` | Parola değiştirme | Giriş yapmış kullanıcı |
+| `/firma` | Firma özeti (Faz 14): önümüzdeki 7 günün seferleri ve doluluğu, son 7 günün satış, iade ve net tutarı, bugün ve yarın kalkacak seferler, dikkat isteyenler (48 saat içinde kalkacak ve doluluğu %30'un altında olanlar, iptal edilenler, pasif otobüsler), hızlı işlemler ve son işlem kayıtları. En altta katlanmış **Yolcu görünümü** (arama ve harita) | Firma yöneticisi |
 | `/firma/seferler` | Firmanın seferleri: ekleme, düzenleme ve silme (satışı başlamamış seferde), iptal (kalkışa kadar), kayıt geçmişi | Firma yöneticisi |
 | `/firma/seferler/yeni`, `/firma/seferler/{id}`, `/firma/seferler/toplu` | Tek sefer ve toplu sefer (tarih aralığı + haftanın günleri) | Firma yöneticisi |
 | `/firma/otobusler` | Otobüsler: ekleme, düzenleme, pasifleştirme, silme | Firma yöneticisi |
@@ -138,6 +139,8 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 
 - Oturum: access token yalnızca bellekte tutulur. Sayfa yenilenince oturumun sürmesi için tarayıcının localStorage'ında yalnızca refresh token (`busticket.refreshToken`) saklanır. Çıkışta silinir.
 - Menü, giriş yapan kullanıcının rolüne göre **Firma paneli** ya da **Yönetim** bağlantısını gösterir. Bu yalnızca arayüz kolaylığıdır. Yetkiyi ve firmayı her istekte sunucu denetler.
+- Firma yöneticisinin ilk ekranı firma özetidir (Faz 14). Girişten sonra, ana sayfaya gelince ve logoya tıklayınca `/firma` açılır. Yolcunun ana sayfası ona gösterilmez; arama ve harita özetin altında katlanmış durur ve yalnızca açılınca yüklenir.
+- Sayfa ilk açılırken, kayıtlı oturum geri yüklenene kadar logo yerinde kalır. Tema düğmesi hesap düğmeleriyle birlikte gelir ve kaydırma çubuğunun yeri baştan ayrılır. Böylece üst çubuk ve içerik yerinden kaymaz.
 - Dar ekranlarda (600 pikselden dar) tablolar her satırı "başlık: değer" satırlarından oluşan bir kart olarak gösterir. Giriş yapmış kullanıcının üst çubuk düğmelerinde yalnızca simge görünür, ekran okuyucu düğmenin adını okumaya devam eder. Giriş yapmamış ziyaretçi telefonda da **Giriş yap** ve **Hesap oluştur** yazılarını görür.
 - Görünüm: iki tema var. Sabah (aydınlık, varsayılan) lagün mavisi, beyaz ve pembedir. Gece (karanlık) siyah, koyu mor ve altın sarısıdır. Üst çubuktaki düğmeyle değiştirilir, seçim tarayıcının localStorage'ında (`busticket.theme`) saklanır.
 - Üst çubuk yarı saydam, buzlu bir camdır ve sayfa kaydırılınca yerinde kalır. Ana sayfanın en üstünde tamamen şeffaftır, hero'nun videosu arkasından devam eder.
@@ -294,6 +297,7 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 
 | Uç | Açıklama |
 |---|---|
+| `GET /api/company/summary` | Firma özeti (Faz 14). Önümüzdeki 7 gün: planlanmış sefer, koltuk, satılmış koltuk, doluluk, iptal sayısı. Son 7 gün: satılan bilet ve tutarı, yapılan iadeler ve tutarı, net, yapılamayan iade sayısı. Bugün ve yarın kalkacak en fazla 20 sefer ve toplam sayı. Dikkat isteyenler: 48 saat içinde kalkacak ve doluluğu %30'un altındaki seferler, kalkmamış iptal seferler, pasif otobüsler (her biri en fazla 5 ve toplam sayı). Günler İstanbul'a göredir |
 | `GET/POST /api/company/bus-types`, `GET/PUT/DELETE /api/company/bus-types/{id}` | Otobüs tipleri ve koltuk şablonları. Kullanılan tip silinemez |
 | `GET/POST /api/company/buses`, `GET/PUT/DELETE /api/company/buses/{id}` | Otobüsler. Plaka normalize edilir (`34 abc 123` → `34 ABC 123`) ve tüm sistemde tekildir. Seferi olan otobüs silinemez, pasifleştirilir |
 | `GET /api/company/trips`, `GET /api/company/trips/{id}` | Firmanın seferleri. İstanbul tarihine göre filtrelenir ve sayfalanır |
