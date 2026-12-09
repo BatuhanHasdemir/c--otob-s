@@ -21,8 +21,11 @@ else
 {
     <MudGrid Spacing="4">
         <MudItem xs="12" md="4">
-            <MudPaper Class="pa-4" Outlined="true">
-                <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-3">@(_editing is null ? "Yeni otobüs" : $"{_editing.PlateNumber} düzenleniyor")</MudText>
+            @* While a bus is being edited, its row and this form are marked; the title rolls in when the target changes. *@
+            <MudPaper Class="@(_editing is null ? "pa-4 panel-form" : "pa-4 panel-form is-editing")" Outlined="true">
+                <MudText @key="(_editing?.Id ?? Guid.Empty)" Typo="Typo.h6" HtmlTag="h2" Class="mb-3 panel-tick">
+                    @(_editing is null ? "Yeni otobüs" : $"{_editing.PlateNumber} düzenleniyor")
+                </MudText>
                 @if (_busTypes.Count == 0)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">
@@ -82,7 +85,7 @@ else
                     <tbody>
                         @foreach (var bus in _buses)
                         {
-                            <tr>
+                            <tr @key="bus.Id" class="@(_editing?.Id == bus.Id ? "is-editing" : null)">
                                 <td class="nowrap" data-label="Plaka"><b>@bus.PlateNumber</b></td>
                                 <td data-label="Tip">@bus.BusTypeName</td>
                                 <td data-label="Koltuk">@bus.SeatCount</td>

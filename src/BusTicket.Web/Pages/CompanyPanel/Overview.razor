@@ -39,7 +39,7 @@
             Otobüs ekle
         </MudButton>
         <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Primary" OnClick="LoadAsync" Disabled="_loading"
-                       aria-label="Özeti yenile" title="Yenile" />
+                       Class="@(_loading ? "overview-refresh is-busy" : "overview-refresh")" aria-label="Özeti yenile" title="Yenile" />
     </div>
 </header>
 
@@ -84,6 +84,7 @@ else
     var attention = summary.Attention;
     var now = Time.GetUtcNow().UtcDateTime;
     var weekFill = CompanyOverview.FillPercent(week.SoldSeatCount, week.SeatCount);
+    var departureIndex = 0; // orders the departures' entrance across both days (phase 16)
 
     <section class="overview-stats" aria-label="Haftanın sayıları">
         <div class="overview-group">
@@ -93,14 +94,14 @@ else
             <div class="overview-tiles">
                 <div class="stat">
                     <span class="stat__label">Sefer</span>
-                    <span class="stat__value">@week.TripCount</span>
+                    <span class="stat__value panel-tick" @key="week.TripCount">@week.TripCount</span>
                     <span class="stat__note">
                         @(week.CancelledTripCount > 0 ? $"Ayrıca {week.CancelledTripCount} iptal edilmiş sefer" : "Planlanmış seferler")
                     </span>
                 </div>
                 <div class="stat">
                     <span class="stat__label">Doluluk</span>
-                    <span class="stat__value">@Display.Percent(week.OccupancyPercent)</span>
+                    <span class="stat__value panel-tick" @key="week.OccupancyPercent">@Display.Percent(week.OccupancyPercent)</span>
                     <span class="fill @CompanyOverview.ToneClass(CompanyOverview.Tone(weekFill, attention.LowOccupancyPercent))" aria-hidden="true">
                         <span style="@($"width:{weekFill}%")"></span>
                     </span>
@@ -115,12 +116,12 @@ else
             <div class="overview-tiles">
                 <div class="stat">
                     <span class="stat__label">Satış</span>
-                    <span class="stat__value">@Display.Money(sales.SalesAmount)</span>
+                    <span class="stat__value panel-tick" @key="sales.SalesAmount">@Display.Money(sales.SalesAmount)</span>
                     <span class="stat__note">@sales.SoldTicketCount bilet</span>
                 </div>
                 <div class="stat">
                     <span class="stat__label">İade</span>
-                    <span class="stat__value">@Display.Money(sales.RefundedAmount)</span>
+                    <span class="stat__value panel-tick" @key="sales.RefundedAmount">@Display.Money(sales.RefundedAmount)</span>
                     <span class="stat__note">
                         @sales.RefundedTicketCount bilet
                         @if (sales.FailedRefundCount > 0)
@@ -133,7 +134,7 @@ else
                 </div>
                 <div class="stat stat--net">
                     <span class="stat__label">Net</span>
-                    <span class="stat__value">@Display.Money(sales.NetAmount)</span>
+                    <span class="stat__value panel-tick" @key="sales.NetAmount">@Display.Money(sales.NetAmount)</span>
                     <span class="stat__note">Satış eksi iade</span>
                 </div>
             </div>
@@ -163,7 +164,7 @@ else
                             var fill = CompanyOverview.FillPercent(trip.TakenSeatCount, trip.TotalSeatCount);
                             var cancelled = trip.Status == TripStatusDto.Cancelled;
                             var departed = CompanyTripRules.HasDeparted(trip, now);
-                            <li>
+                            <li @key="trip.Id" style="@($"--i:{departureIndex++}")">
                                 <a href="@($"firma/seferler/{trip.Id}")"
                                    class="@(cancelled ? "departure is-cancelled" : departed ? "departure is-departed" : "departure")">
                                     <span class="departure__time">@Display.Time(trip.DepartureUtc)</span>

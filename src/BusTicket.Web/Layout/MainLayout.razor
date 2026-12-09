@@ -51,7 +51,8 @@
         </div>
     </MudAppBar>
     <MudMainContent>
-        @* Passenger pages fade in once when they open; panels, used many times a day, show their content at once. *@
+        @* Passenger pages rise in once when they open; panels, used many times a day, have shorter, quieter motion of
+           their own (css/app.css, "Panel motion", phase 16). *@
         <MudContainer MaxWidth="MaxWidth.Large" Class="@ShellClass">
             @Body
         </MudContainer>
@@ -170,7 +171,7 @@
 
     private string ShellClass => IsPanel ? "page-shell page-shell--panel" : "page-shell";
 
-    // The company and platform panels: no entrance fade, no footer (phase 15).
+    // The company and platform panels: their own, shorter entrance (phase 16) and no footer (phase 15).
     private bool IsPanel
     {
         get

@@ -20,7 +20,8 @@ else
 {
     <div class="d-flex flex-wrap align-center gap-2 mb-4">
         <MudText Typo="Typo.h4" HtmlTag="h1">@_company.Name</MudText>
-        <MudChip T="string" Variant="Variant.Outlined" Color="@(_company.IsActive ? Color.Success : Color.Default)">
+        <MudChip @key="_company.IsActive" T="string" Variant="Variant.Outlined" Class="panel-tick"
+                 Color="@(_company.IsActive ? Color.Success : Color.Default)">
             @(_company.IsActive ? "Aktif" : "Pasif")
         </MudChip>
         <MudSpacer />
@@ -110,7 +111,7 @@ else
                     <tbody>
                         @foreach (var admin in _admins)
                         {
-                            <tr>
+                            <tr @key="admin.Id">
                                 <td data-label="Ad soyad">@admin.FullName</td>
                                 <td data-label="E-posta">@admin.Email</td>
                                 <td class="nowrap" data-label="Eklenme">@Display.DateAndTime(admin.CreatedAtUtc)</td>

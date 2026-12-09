@@ -2,6 +2,7 @@ using System.Globalization;
 using BusTicket.Web;
 using BusTicket.Web.Api;
 using BusTicket.Web.Auth;
+using BusTicket.Web.Layout;
 using BusTicket.Web.Map;
 using BusTicket.Web.Ui;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -41,6 +42,9 @@ builder.Services.AddSingleton<HighlightsCache>();
 builder.Services.AddSingleton(new TurkeyMapSource(new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }));
 builder.Services.AddSingleton<IFileDownloader, BrowserFileDownloader>();
 builder.Services.AddSingleton<IThemeStore, BrowserThemeStore>();
+
+// Where a panel's tab highlight was when its page closed, so the next panel page slides it over (phase 16).
+builder.Services.AddSingleton<PanelTabMemory>();
 
 // Client-side authorization only shapes the UI; the API authorizes every request itself.
 builder.Services.AddAuthorizationCore();

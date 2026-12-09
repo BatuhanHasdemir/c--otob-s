@@ -51,7 +51,7 @@
                 <tbody>
                     @foreach (var company in _companies)
                     {
-                        <tr>
+                        <tr @key="company.Id">
                             <td data-label="Firma"><b>@company.Name</b></td>
                             <td data-label="Durum">
                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"

@@ -1,11 +1,15 @@
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject PanelTabMemory Memory
+@inject TimeProvider Time
 @implements IDisposable
 
 @* Section tabs of a panel, in a bar that stays under the app bar while the page scrolls. The current section is
-   highlighted and is marked for screen readers too. *@
+   highlighted and is marked for screen readers too. Every panel page draws its own bar; the highlight slides over
+   from the tab the previous page showed (PanelTabMemory, js/panel.js, phase 16). *@
 <nav aria-label="@Label" class="panel-nav">
     <span class="panel-nav__label" aria-hidden="true">@Label</span>
-    <div class="panel-nav__links">
+    <div class="panel-nav__links" @ref="_links">
         @foreach (var link in Links)
         {
             var current = ReferenceEquals(link, _current);
@@ -15,6 +19,17 @@
                 <span>@link.Text</span>
             </a>
         }
+        @* The highlight: the same tabs again in the active colours, clipped to the current one. Moving the clip slides
+           it, and each word changes colour exactly where it passes. Not read out, not clickable. *@
+        <div class="panel-nav__active" aria-hidden="true">
+            @foreach (var link in Links)
+            {
+                <span class="panel-nav__link">
+                    <MudIcon Icon="@link.Icon" Style="font-size:1.1rem" />
+                    <span>@link.Text</span>
+                </span>
+            }
+        </div>
     </div>
 </nav>
 
@@ -24,10 +39,34 @@
     [Parameter] public string Label { get; set; } = "Panel";
 
     private PanelLink? _current;
+    private ElementReference _links;
+    private string? _shown; // the tab the highlight was last put on
 
     protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
 
     protected override void OnParametersSet() => Update();
+
+    // Synchronous (in-process in WebAssembly): runs before the browser paints the new bar, so the highlight never
+    // shows on the new tab first and then jumps back to start its slide.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var href = _current?.Href;
+        if (!firstRender && href == _shown)
+        {
+            return;
+        }
+
+        var from = firstRender ? Memory.SlideFrom(Label, href, Time.GetUtcNow()) : _shown;
+        _shown = href;
+        try
+        {
+            ((IJSInProcessRuntime)JS).InvokeVoid("busTicketPanel.place", _links, from);
+        }
+        catch (JSException)
+        {
+            // No script: the current tab keeps a highlight of its own, without the slide.
+        }
+    }
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
@@ -37,5 +76,9 @@
 
     private void Update() => _current = PanelLinks.Current(Links, Navigation.ToBaseRelativePath(Navigation.Uri));
 
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        Memory.Leave(Label, _shown, Time.GetUtcNow());
+    }
 }

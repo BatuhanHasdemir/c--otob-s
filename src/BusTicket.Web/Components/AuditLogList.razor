@@ -75,7 +75,7 @@ else
             @foreach (var log in _page.Items)
             {
                 var actor = AuditText.Actor(log.Actor);
-                <tr>
+                <tr @key="log.Id">
                     <td class="nowrap" data-label="Zaman">@Display.DateAndTime(log.OccurredAtUtc)</td>
                     <td data-label="İşlem">
                         <MudText Typo="Typo.body2"><b>@AuditText.Entity(log.Entity)</b></MudText>

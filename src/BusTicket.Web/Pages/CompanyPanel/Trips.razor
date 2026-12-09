@@ -59,7 +59,7 @@ else
         <tbody>
             @foreach (var trip in _page.Items)
             {
-                <tr>
+                <tr @key="trip.Id">
                     <td class="nowrap" data-label="Kalkış">@Display.DateAndTime(trip.DepartureUtc)</td>
                     <td data-label="Güzergâh">@CompanyTripRules.Route(trip)<br /><MudText Typo="Typo.caption">@Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)</MudText></td>
                     <td class="nowrap" data-label="Otobüs">@trip.BusPlateNumber</td>

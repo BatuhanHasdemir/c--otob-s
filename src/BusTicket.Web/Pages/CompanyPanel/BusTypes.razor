@@ -38,7 +38,7 @@ else
         <tbody>
             @foreach (var busType in _busTypes)
             {
-                <tr>
+                <tr @key="busType.Id">
                     <td data-label="Ad">@busType.Name</td>
                     <td data-label="Koltuk">@busType.SeatCount</td>
                     <td data-label="Otobüs">@busType.BusCount</td>

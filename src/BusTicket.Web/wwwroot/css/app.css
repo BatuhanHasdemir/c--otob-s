@@ -8,8 +8,9 @@
  * (search, choose a seat, buy).
  *
  * Motion is functional only: pressed buttons shrink to 0.97, menus and dialogs open in 150-200 ms with a strong
- * ease-out, a passenger page fades in once (200 ms), a chosen seat settles in, and the purchase banner appears.
- * Panels, used many times a day, do not animate their content. Only transform and opacity move; hover effects are
+ * ease-out, a passenger page's blocks rise in once, a chosen seat settles in, and the purchase banner appears.
+ * Panels, used many times a day, move briefly and quietly (phase 16, "Panel motion"): the tab highlight slides, the
+ * content rises in 260 ms, rows follow 25 ms apart. Only transform, opacity and clip-path move; hover effects are
  * for real pointers, and prefers-reduced-motion keeps the fades but drops the movement (end of this file).
  */
 
@@ -74,6 +75,8 @@
     --radius-sm: 8px;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    /* Something that travels across the screen and settles: starts at once, lands softly (the panel tab highlight). */
+    --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
     --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, "Roboto Mono", monospace;
     /* Home hero (Components/HeroScene.razor): the second line of the headline and the glass chips over the film. */
@@ -3497,6 +3500,7 @@ html[data-theme="dark"] .pw-check__icon {
 }
 
 .panel-nav__links {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
@@ -3523,6 +3527,45 @@ html[data-theme="dark"] .pw-check__icon {
     .panel-nav__link.is-current {
         background: var(--brand-soft);
         color: var(--brand);
+    }
+
+/* The highlight (phase 16): the same tabs again in the active colours, over the real ones and clipped to the current
+   tab by js/panel.js. Moving the clip slides the highlight over from the tab the previous page showed; inside the clip
+   the words are already in the active colour, so each one changes exactly where the highlight passes. The background
+   is the copy's own, not each tab's, so the gaps between tabs are covered on the way. Hidden until placed: without
+   the script the current tab keeps the highlight above. */
+.panel-nav__active {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-wrap: inherit;
+    gap: inherit;
+    background: var(--brand-soft);
+    clip-path: inset(0 100% 0 0);
+    visibility: hidden;
+    pointer-events: none;
+    transition: clip-path 280ms var(--ease-slide);
+}
+
+    .panel-nav__active > .panel-nav__link {
+        color: var(--brand);
+        transition: none;
+    }
+
+.panel-nav__links[data-pill] > .panel-nav__active {
+    visibility: visible;
+}
+
+/* Under the highlight the current tab looks like the others, at once (no fade), so a slide never shows it twice.
+   It does not shrink when pressed either: the copy over it would not. */
+.panel-nav__links[data-pill] > .panel-nav__link.is-current {
+    background: none;
+    color: var(--ink-2);
+    transition: none;
+}
+
+    .panel-nav__links[data-pill] > .panel-nav__link.is-current:active {
+        transform: none;
     }
 
 .panel-head {
@@ -3607,8 +3650,8 @@ html[data-theme="dark"] .pw-check__icon {
 /* ------------------------------------------------------------------ Company overview (phase 14) */
 
 /* The company admin's first screen (Pages/CompanyPanel/Overview.razor): a head with the quick actions, two groups of
-   figures, then today's and tomorrow's departures beside what needs attention and the latest records. Static, like
-   every panel; numbers use tabular figures so columns of times and seats line up. */
+   figures, then today's and tomorrow's departures beside what needs attention and the latest records. Numbers use
+   tabular figures so columns of times and seats line up; how it arrives is under "Panel motion". */
 .overview-head {
     display: flex;
     flex-wrap: wrap;
@@ -4108,6 +4151,160 @@ html[data-theme="dark"] .pw-check__icon {
     margin: 0 0 1rem;
     color: var(--ink-2);
     font-size: 0.9rem;
+}
+
+/* ------------------------------------------------------------------ Panel motion (phase 16) */
+
+/* Panels are opened many times a day, so their motion is short, quiet and never in the way: everything can be clicked
+   from the first frame. The tab bar stays put while its highlight slides (above); the content under it rises in,
+   40 ms apart; table rows follow one another 25 ms apart; on the company overview the cards arrive in reading order,
+   the bars fill and a figure that changed rolls into place. Content that replaces a progress bar arrives the same way,
+   so a new page of a table or a reloaded list shows that it changed. */
+.page-shell--panel .mud-alert {
+    animation: panel-in 220ms var(--ease-out) backwards;
+}
+
+.page-shell--panel > :not(.panel-nav) {
+    animation: panel-in 260ms var(--ease-out) backwards;
+}
+
+.page-shell--panel > :nth-child(3) {
+    animation-delay: 40ms;
+}
+
+.page-shell--panel > :nth-child(4) {
+    animation-delay: 80ms;
+}
+
+.page-shell--panel > :nth-child(n + 5) {
+    animation-delay: 120ms;
+}
+
+@keyframes panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+/* Rows of every panel table; with @key on the rows, one added later (a new bus, company or admin) arrives on its own
+   while the others stay. The hover colour fades rather than flicking along the rows. */
+.page-shell--panel .mud-simple-table tbody > tr {
+    animation: panel-row-in 240ms var(--ease-out) backwards;
+    transition: background-color 150ms ease;
+}
+
+    .page-shell--panel .mud-simple-table tbody > tr:nth-child(2) { animation-delay: 25ms; }
+    .page-shell--panel .mud-simple-table tbody > tr:nth-child(3) { animation-delay: 50ms; }
+    .page-shell--panel .mud-simple-table tbody > tr:nth-child(4) { animation-delay: 75ms; }
+    .page-shell--panel .mud-simple-table tbody > tr:nth-child(5) { animation-delay: 100ms; }
+    .page-shell--panel .mud-simple-table tbody > tr:nth-child(6) { animation-delay: 125ms; }
+    .page-shell--panel .mud-simple-table tbody > tr:nth-child(7) { animation-delay: 150ms; }
+    .page-shell--panel .mud-simple-table tbody > tr:nth-child(n + 8) { animation-delay: 175ms; }
+
+@keyframes panel-row-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+/* A value keyed on itself (a figure, a status, a form's title): when it changes, the new one rolls into place. */
+.panel-tick {
+    animation: panel-in 300ms var(--ease-out) backwards;
+}
+
+/* The row being edited and its form are marked in the brand colour, so the eye goes from one to the other. */
+.page-shell--panel .mud-simple-table tbody > tr.is-editing {
+    background: var(--brand-soft);
+}
+
+    .page-shell--panel .mud-simple-table tbody > tr.is-editing > td:first-child {
+        box-shadow: inset 3px 0 0 var(--brand);
+    }
+
+.panel-form.mud-paper-outlined {
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+    .panel-form.mud-paper-outlined.is-editing {
+        border-color: var(--brand-line);
+        box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+/* The overview in reading order: the two groups of figures, the departures, then the cards beside them. Its wrappers
+   only lay the cards out, so they do not move themselves. */
+.page-shell--panel > .overview-stats,
+.page-shell--panel > .overview-grid {
+    animation: none;
+}
+
+.overview-group,
+.overview-card {
+    animation: panel-in 300ms var(--ease-out) 40ms backwards;
+}
+
+.overview-group + .overview-group {
+    animation-delay: 80ms;
+}
+
+.overview-grid > .overview-card {
+    animation-delay: 120ms;
+}
+
+.overview-side > .overview-card {
+    animation-delay: 160ms;
+}
+
+    .overview-side > .overview-card + .overview-card {
+        animation-delay: 200ms;
+    }
+
+/* A bar fills from the left to how full it is. The clip keeps its round ends while it grows. */
+.fill > span {
+    animation: fill-in 700ms var(--ease-out) 220ms backwards;
+}
+
+@keyframes fill-in {
+    from {
+        clip-path: inset(0 100% 0 0 round 999px);
+    }
+
+    to {
+        clip-path: inset(0 0 0 0 round 999px);
+    }
+}
+
+/* Departures follow one another across both days (--i counts them in Overview.razor), each bar a beat after its row. */
+.departures > li {
+    animation: panel-row-in 260ms var(--ease-out) backwards;
+    animation-delay: calc(160ms + min(var(--i, 0), 8) * 30ms);
+}
+
+    .departures > li .fill > span {
+        animation-delay: calc(280ms + min(var(--i, 0), 8) * 30ms);
+    }
+
+.attention__list > li,
+.attention__plates > li,
+.recent > li {
+    animation: panel-row-in 240ms var(--ease-out) 220ms backwards;
+}
+
+    .attention__list > li:nth-child(2), .attention__plates > li:nth-child(2), .recent > li:nth-child(2) { animation-delay: 250ms; }
+    .attention__list > li:nth-child(3), .attention__plates > li:nth-child(3), .recent > li:nth-child(3) { animation-delay: 280ms; }
+    .attention__list > li:nth-child(4), .attention__plates > li:nth-child(4), .recent > li:nth-child(4) { animation-delay: 310ms; }
+    .attention__list > li:nth-child(n + 5), .attention__plates > li:nth-child(n + 5), .recent > li:nth-child(n + 5) { animation-delay: 340ms; }
+
+/* The refresh button turns while the overview is being read again. */
+.overview-refresh.is-busy .mud-icon-root {
+    animation: panel-spin 700ms linear infinite;
+}
+
+@keyframes panel-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* ------------------------------------------------------------------ Hover (real pointers only) */
@@ -4686,6 +4883,19 @@ html[data-theme="dark"] .pw-check__icon {
     .offer-row:active {
         transform: none;
     }
+
+    /* Panels (phase 16): the tab highlight is simply on the current tab, the bars are simply full, nothing turns. */
+    .panel-nav__active {
+        transition: none;
+    }
+
+    .overview-refresh.is-busy .mud-icon-root {
+        animation: none;
+    }
+
+    @keyframes panel-in { from { opacity: 0; } }
+    @keyframes panel-row-in { from { opacity: 0; } }
+    @keyframes fill-in { from { opacity: 0; } }
 
     @keyframes pin-in { from { opacity: 0; } }
 
