@@ -22,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<ITripService, TripService>();
         services.AddScoped<ITripSearchService, TripSearchService>();
+        services.AddScoped<ITripHighlightsService, TripHighlightsService>();
+        services.AddScoped<IRefundPolicyService, RefundPolicyService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IBookingSweeper, BookingSweeper>();
         services.AddSingleton<IPnrGenerator, RandomPnrGenerator>();

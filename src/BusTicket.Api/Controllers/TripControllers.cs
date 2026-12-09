@@ -26,7 +26,7 @@ public sealed class CitiesController(ICityService cities) : ControllerBase
 [Route("api/trips")]
 [AllowAnonymous]
 [Produces("application/json")]
-public sealed class TripsController(ITripSearchService search) : ControllerBase
+public sealed class TripsController(ITripSearchService search, ITripHighlightsService highlights) : ControllerBase
 {
     /// <summary>Scheduled, not yet departed trips of active companies on a Europe/Istanbul day, earliest first.</summary>
     [HttpGet]
@@ -74,6 +74,16 @@ public sealed class TripsController(ITripSearchService search) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<TripWeekDto<CompanyOfferDto>> Offers([FromQuery] WeekOffersQuery query, CancellationToken cancellationToken) =>
         await search.GetWeekOffersAsync(query, cancellationToken);
+
+    /// <summary>
+    /// What is on sale, summed up for the home page (phase 15): counts, the best discounted trips per company and route,
+    /// the routes with the most trips, the busiest origins, the companies and every destination's cheapest trip. Only
+    /// bookable trips with a free seat count, on any future day.
+    /// </summary>
+    [HttpGet("highlights")]
+    [ProducesResponseType<TripHighlightsDto>(StatusCodes.Status200OK)]
+    public async Task<TripHighlightsDto> Highlights(CancellationToken cancellationToken) =>
+        await highlights.GetAsync(cancellationToken);
 
     [HttpGet("{tripId:guid}/seats")]
     [ProducesResponseType<SeatMapDto>(StatusCodes.Status200OK)]

@@ -31,5 +31,14 @@ public static class ContractLimits
     /// </summary>
     public const int TripWeekDays = 7;
 
+    /// <summary>Caps of the lists in <c>GET /api/trips/highlights</c> (phase 15); destinations are never more than 81.</summary>
+    public const int HighlightDeals = 24;
+
+    public const int HighlightPopularRoutes = 12;
+
+    public const int HighlightBusiestCities = 12;
+
+    public const int HighlightCompanies = 24;
+
     public const int AuditLogMaxPageSize = 100;
 }

@@ -239,16 +239,7 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
     private static WeekRow Cheapest(IEnumerable<WeekRow> rows) =>
         rows.OrderBy(r => r.Price).ThenBy(r => r.DepartureUtc).First();
 
-    /// <summary>
-    /// Public view: deliberately crosses companies (the isolation filter would hide everything from an
-    /// anonymous caller). Only scheduled, not yet departed trips of active companies are bookable.
-    /// </summary>
-    private IQueryable<Trip> BookableTrips(DateTime nowUtc) =>
-        db.Trips
-            .IgnoreQueryFilters([QueryFilters.CompanyIsolation])
-            .Where(t => t.Status == TripStatus.Scheduled
-                && t.DepartureUtc > nowUtc
-                && db.Companies.Any(c => c.Id == t.CompanyId && c.IsActive));
+    private IQueryable<Trip> BookableTrips(DateTime nowUtc) => PublicTrips.Bookable(db, nowUtc);
 
     private IQueryable<SummaryRow> Summaries(IQueryable<Trip> trips) =>
         from trip in trips

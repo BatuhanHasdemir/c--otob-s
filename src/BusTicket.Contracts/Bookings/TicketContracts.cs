@@ -14,6 +14,15 @@ public sealed record RefundQuoteDto(
     DateTime DepartureUtc,
     DateTime QuotedAtUtc);
 
+/// <summary>
+/// Answer of <c>GET /api/refund-policy</c> (public, phase 15): the configured refund schedule, longest notice first.
+/// Cancelling with less notice than the last tier refunds nothing.
+/// </summary>
+public sealed record RefundPolicyDto(IReadOnlyList<RefundTierDto> Tiers);
+
+/// <summary>Cancelling at least <c>HoursBeforeDeparture</c> hours before departure refunds <c>RatePercent</c> of the fare.</summary>
+public sealed record RefundTierDto(double HoursBeforeDeparture, int RatePercent);
+
 /// <summary>Answer of <c>POST /api/tickets/{id}/cancel</c>. <c>Refund</c> is null for a 0 % cancellation.</summary>
 public sealed record TicketCancellationDto(
     Guid TicketId,
