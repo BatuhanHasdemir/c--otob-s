@@ -10,10 +10,10 @@
 
 <MudLayout>
     <MudAppBar Elevation="0" Class="appbar">
-        @* A company admin's home is the company overview (phase 14); everyone else's is the passenger home page. The
-           logo stays on screen while the saved session is being restored. *@
-        <AuthorizeView Roles="@JwtClaims.CompanyAdminRole" Context="brandRole">
-            <Authorized>@Brand("firma")</Authorized>
+        @* An admin's home is their panel (phase 14); everyone else's is the passenger home page. The logo stays on
+           screen while the saved session is being restored. *@
+        <AuthorizeView Context="brandUser">
+            <Authorized>@Brand(PanelLinks.HomeFor(brandUser.User))</Authorized>
             <NotAuthorized>@Brand("")</NotAuthorized>
             <Authorizing>@Brand("")</Authorizing>
         </AuthorizeView>
@@ -30,25 +30,8 @@
                             Biletlerim
                         </MudButton>
                     </AuthorizeView>
-                    @* Menus are UX only: every panel endpoint checks the role (and the company) on the server. *@
-                    <AuthorizeView Roles="@JwtClaims.CompanyAdminRole" Context="companyAdmin">
-                        <MudMenu Label="Firma paneli" Color="Color.Inherit" StartIcon="@Icons.Material.Outlined.Business" Class="appbar-action"
-                                 AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
-                            @foreach (var link in PanelLinks.Company)
-                            {
-                                <MudMenuItem Href="@link.Href" Icon="@link.Icon">@link.Text</MudMenuItem>
-                            }
-                        </MudMenu>
-                    </AuthorizeView>
-                    <AuthorizeView Roles="@JwtClaims.PlatformAdminRole" Context="platformAdmin">
-                        <MudMenu Label="Yönetim" Color="Color.Inherit" StartIcon="@Icons.Material.Outlined.AdminPanelSettings" Class="appbar-action"
-                                 AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
-                            @foreach (var link in PanelLinks.Platform)
-                            {
-                                <MudMenuItem Href="@link.Href" Icon="@link.Icon">@link.Text</MudMenuItem>
-                            }
-                        </MudMenu>
-                    </AuthorizeView>
+                    @* No panel menu here: the panels' tabs are on every panel page and the logo leads back to them.
+                       They are UX only; every panel endpoint checks the role (and the company) on the server. *@
                     <MudMenu Label="@(context.User.Identity?.Name ?? "Hesabım")" Color="Color.Inherit" Class="appbar-action appbar-account"
                              StartIcon="@Icons.Material.Outlined.AccountCircle" AnchorOrigin="Origin.BottomRight"
                              TransformOrigin="Origin.TopRight">

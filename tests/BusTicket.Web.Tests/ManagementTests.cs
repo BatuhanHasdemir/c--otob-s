@@ -1,11 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using System.Net;
+using System.Security.Claims;
 using BusTicket.Contracts.Audit;
 using BusTicket.Contracts.Bookings;
 using BusTicket.Contracts.Companies;
 using BusTicket.Contracts.Fleet;
 using BusTicket.Contracts.Trips;
 using BusTicket.Web.Api;
+using BusTicket.Web.Auth;
 using BusTicket.Web.Layout;
 using BusTicket.Web.Management;
 using BusTicket.Web.Ui;
@@ -383,6 +385,20 @@ public sealed class PanelLinksTests
     public void The_current_section_is_the_one_whose_path_contains_the_page(string path, string? expected)
     {
         Assert.Equal(expected, PanelLinks.Current(PanelLinks.Company, path)?.Text);
+    }
+
+    [Theory]
+    [InlineData(JwtClaims.CompanyAdminRole, "firma")]
+    [InlineData(JwtClaims.PlatformAdminRole, "yonetim/firmalar")]
+    [InlineData(JwtClaims.PassengerRole, "")]
+    [InlineData(null, "")]
+    public void The_logo_leads_an_admin_to_their_panel_and_everyone_else_home(string? role, string expected)
+    {
+        var claims = role is null ? [] : new[] { new Claim(JwtClaims.Role, role) };
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, role is null ? null : JwtClaims.AuthenticationType,
+            JwtClaims.Name, JwtClaims.Role));
+
+        Assert.Equal(expected, PanelLinks.HomeFor(user));
     }
 }
 
