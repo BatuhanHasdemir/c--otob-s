@@ -61,7 +61,7 @@ public static class TravelIdeas
             "Beyaz evlerin arasında bir kale",
             "Bodrum Kalesi, begonvilli dar sokaklar ve kordon boyunca uzayan yaz akşamları.",
             "media/ideas/bodrum.jpg",
-            "Koyun karşı kıyısında Bodrum Kalesi ve beyaz evler, önde demirli bir yelkenli",
-            "Muzin Kahraman"),
+            "Tepeden Bodrum: önde beyaz evler, ortada Bodrum Kalesi, arkasında marina ve koy",
+            "Ugur Gurtekin"),
     ];
 }

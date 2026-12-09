@@ -182,7 +182,7 @@ Rota önerilerinin fotoğrafları (Faz 15) da [Pexels](https://www.pexels.com)'t
 | `kapadokya.jpg` | [Pexels 30370450](https://www.pexels.com/photo/30370450/) | Sena |
 | `uzungol.jpg` | [Pexels 9508338](https://www.pexels.com/photo/9508338/) | Abdulrhman Alkady |
 | `antalya.jpg` | [Pexels 35389856](https://www.pexels.com/photo/35389856/) | Elaine Krige |
-| `bodrum.jpg` | [Pexels 33432434](https://www.pexels.com/photo/33432434/) | Muzin Kahraman |
+| `bodrum.jpg` | [Pexels 33135680](https://www.pexels.com/photo/33135680/) | Ugur Gurtekin |
 
 Haritanın il sınırları [Natural Earth](https://www.naturalearthdata.com)'ün 1:10m "Admin 1 – States, Provinces" verisinden alındı. Natural Earth verisi kamu malıdır, kaynak belirtmek zorunlu değildir. Veri `tools/TurkeyMap/build-turkey-map.cs` ile Türkiye'nin 81 iline indirgenip sadeleştirildi ve `src/BusTicket.Web/wwwroot/data/turkey.json` (67 KiB) olarak kaydedildi. Yeniden üretmek için GeoJSON dosyasını indirip:
 
