@@ -58,10 +58,10 @@ public static class TravelIdeas
         new(
             48,
             "Muğla · Bodrum",
-            "Ege'de mavi yolculuk",
-            "Koylar, yelkenliler ve kalenin gölgesinde uzayan yaz akşamları.",
+            "Beyaz evlerin arasında bir kale",
+            "Bodrum Kalesi, begonvilli dar sokaklar ve kordon boyunca uzayan yaz akşamları.",
             "media/ideas/bodrum.jpg",
-            "Bodrum açıklarında masmavi denizde iki direkli bir yelkenli",
+            "Koyun karşı kıyısında Bodrum Kalesi ve beyaz evler, önde demirli bir yelkenli",
             "Muzin Kahraman"),
     ];
 }

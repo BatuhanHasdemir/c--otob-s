@@ -139,6 +139,21 @@ public sealed class HomeHighlightsTests
         });
     }
 
+    [Theory]
+    [InlineData("mavi yolculuk")]
+    [InlineData("tekne turu")]
+    [InlineData("feribot")]
+    [InlineData("gemi")]
+    [InlineData("uçak")]
+    public void Travel_ideas_promise_no_journey_but_the_bus(string other)
+    {
+        Assert.All(TravelIdeas.All, idea =>
+        {
+            Assert.DoesNotContain(other, idea.Title, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(other, idea.Text, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     [Fact]
     public void The_refund_answer_reads_the_schedule_longest_notice_first()
     {

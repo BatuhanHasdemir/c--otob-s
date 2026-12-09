@@ -125,6 +125,7 @@ Faz 13'ün kuralları sürer:
 - Popülerlik, satıştaki sefer sayısıdır. Gerçek satış sayısı kullanılmadı: herkese açık bir uçta satış hacmi göstermek istenmedi.
 - "… tarihine kadar", indirimli son seferin günüdür. Firmanın indirim için bir bitiş tarihi yoktur.
 - Rota önerilerindeki dört yer sabittir (Nevşehir, Trabzon, Antalya, Muğla). Fiyat ve kalkış ili API'den gelir; o ile satışta sefer yoksa kart bunu yazar.
+- Öneriler yalnızca varılan yerde yapılacakları anlatır; yolculuk otobüsledir. Bodrum kartı ilk hâlinde "Ege'de mavi yolculuk" diyordu, bu bir tekne turu demekti. Sonradan "Beyaz evlerin arasında bir kale" oldu. Bir test, önerilerde mavi yolculuk, tekne turu, feribot, gemi ya da uçak geçmediğini denetler.
 - Önbellek süresi 5 dakikadır; fiyat ve boş koltuk değişebildiği için uzun tutulmadı.
 - Fotoğraflar Pexels lisanslıdır. Kaynak belirtmek zorunlu değildir, yine de her kartta ve README'de fotoğrafçının adı yazar.
 
