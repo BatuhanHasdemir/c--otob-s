@@ -188,12 +188,13 @@ public sealed class CompanySummaryTests(BusTicketApiFactory factory) : IClassFix
         Assert.Equal((spare.Id, false), (inactive.Id, inactive.IsActive));
         Assert.Equal((1, 1), (attention.InactiveBusCount, attention.ActiveBusCount));
 
-        // Once departed, a trip no longer needs sales.
+        // Once departed, a trip no longer needs sales and leaves the departures.
         factory.Clock.TravelTo(quarter.DepartureUtc, TimeSpan.FromMinutes(-1));
         try
         {
-            Assert.DoesNotContain(
-                (await SummaryAsync(admin.Client)).Attention.LowOccupancyTrips, t => t.Id == empty.Id || t.Id == quarter.Id);
+            var later = await SummaryAsync(admin.Client);
+            Assert.DoesNotContain(later.Attention.LowOccupancyTrips, t => t.Id == empty.Id || t.Id == quarter.Id);
+            Assert.Equal([third.Id], later.Departures.Select(t => t.Id));
         }
         finally
         {

@@ -51,7 +51,7 @@ public sealed class CompanySummaryService(IApplicationDbContext db, ICurrentUser
         var trips = db.Trips.AsNoTracking().Where(t => t.CompanyId == companyId);
 
         var tomorrowEndUtc = TurkeyTime.DayRangeUtc(today.AddDays(1)).EndUtc;
-        var departing = trips.Where(t => t.DepartureUtc >= todayStartUtc && t.DepartureUtc < tomorrowEndUtc);
+        var departing = trips.Where(t => t.DepartureUtc > now && t.DepartureUtc < tomorrowEndUtc);
         var departureCount = await departing.CountAsync(cancellationToken);
         var departures = await CompanyTripRows.Query(db, departing)
             .OrderBy(r => r.DepartureUtc)

@@ -16,8 +16,11 @@ public sealed record CompanySummaryDto(
     int DepartureCount,
     CompanyAttentionDto Attention)
 {
-    /// <summary>At most this many of today's and tomorrow's departures are listed (<see cref="DepartureCount"/> has all).</summary>
-    public const int MaxDepartures = 40;
+    /// <summary>
+    /// The trips still to depart today and tomorrow, soonest first: at most this many are listed
+    /// (<see cref="DepartureCount"/> has all). Cancelled ones stay in the list, marked by their status.
+    /// </summary>
+    public const int MaxDepartures = 20;
 }
 
 /// <summary>
