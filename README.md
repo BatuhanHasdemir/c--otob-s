@@ -151,6 +151,15 @@ Arayüzde adım adım denenecekler [`docs/demo.md`](docs/demo.md) içinde.
 - Giriş ve kayıt (Faz 13): solda form, sağda ana sayfanın filmi yuvarlak bir çerçevede. İki sayfa arasında geçerken film kesilmez. Parola alanlarında göz düğmesi var; yeni parolanın altındaki liste ("En az 10 karakter", "İki parola aynı") yazdıkça işaretlenir. Telefonda çerçeve formun üstünde kısa bir şerittir ve film yüklenmez.
 - Koltuk haritası (Faz 13): geniş ekranda otobüs yatay durur (ön taraf solda, şoför tarafı altta), yolcu ve ödeme kartı altında iki sütundur. Karar haritanın kutusunun genişliğine göre verilir (container query). Telefonda ve 14 sıradan uzun otobüslerde harita dikeydir.
 - Hareket (Faz 13): yolcu sayfalarının blokları ve kart listeleri sırayla gelir. Ana sayfada kaydırınca hero yazısı solar, bölümler pencereye girerken yükselir (destekleyen tarayıcıda). Bir yere götüren kartlar fareyle hafifçe yükselir. Tema, düğmeden çember hâlinde açılarak değişir. Basılan düğme, açılan menü, seçilen koltuk ve ödeme sonrası başarı şeridi de hareket eder. Panellerde içerik animasyonu yoktur. "Hareketi azalt" açıkken yalnızca solmalar kalır. Ek paket ya da web fontu yoktur.
+- Ana sayfanın arama ve haritanın altındaki bölümleri (Faz 15, obilet'in ana sayfasından yalnızca otobüs için uyarlandı):
+  - **BusTicket'a özel fırsatlar:** firmaların indirimli seferleri, firma ve güzergâh başına bir kart (indirim oranı, liste fiyatı ve fiyat, son indirimli gün). Kartlar yana kayan bir satırdadır; çipler kalkış iline göre süzer. Kart, en iyi indirimli günün arama sonuçlarını açar.
+  - **Otobüs yolculuğunuz için BusTicket:** platformun yaptığı dört şey.
+  - **Seferleri satışta olan firmalar**, **Popüler otobüs seferleri** (en çok seferi olan güzergâhlar ve en düşük fiyatları) ve **BusTicket'ta şu an** (firma, il, güzergâh ve satıştaki sefer sayısı).
+  - **Seferlerin en sık kalktığı iller:** bir ile dokununca arama kutusu ve harita o kalkışa geçer.
+  - **Nasıl çalışır?**, hesap bandı (**Hesap oluştur** / **Giriş yap**, yolcuya **Biletlerim**) ve **Sıkça sorulan sorular** (firmalar ve iade oranları API'den gelir).
+  - **Rota önerileri:** Kapadokya, Uzungöl, Kaleiçi ve Bodrum fotoğraflarıyla, oraya satışta olan en ucuz sefer. **Seferlere bak** rotayı arama kutusuna yazar.
+  - Bütün bölümler tek istekle (`GET /api/trips/highlights`) dolar ve 5 dakika önbellekte tutulur. API'ye ulaşılamazsa fırsatların yerinde bir not görünür, sayfanın geri kalanı çalışır.
+- Alt bilgi (Faz 15): yolcu sayfalarının altında bölüm bağlantıları, hesap bağlantıları, popüler seferler ve firmalar ile "ders projesi" satırı. Başka bir sayfadan bir bölüme (`/#sss` gibi) gidilebilir. Firma ve yönetim panellerinde alt bilgi yoktur.
 
 ### Görseller
 
@@ -164,6 +173,15 @@ Hero videoları [Pexels](https://www.pexels.com)'ten alındı. [Pexels Lisansı]
 | `hero-day-3.mp4` | [Scenic Coastal Drive in Kaş, Turkey](https://www.pexels.com/video/scenic-coastal-drive-in-kas-turkey-aerial-view-33200181/) | Kenan Turguç |
 | `hero-night-2.mp4` | [Drone Shot of the Highway at Night](https://www.pexels.com/video/drone-shot-of-the-highway-at-night-4062948/) | K (@kelly) |
 | `hero-night-3.mp4` | [Vehicles Passing by the Expressway at Night](https://www.pexels.com/video/vehicles-passing-by-the-expressway-at-night-4062951/) | K (@kelly) |
+
+Rota önerilerinin fotoğrafları (Faz 15) da [Pexels](https://www.pexels.com)'tendir ve aynı lisansla kullanılır. 1200×800 JPEG olarak `src/BusTicket.Web/wwwroot/media/ideas/` içindedir; her kartta fotoğrafçının adı yazar.
+
+| Dosya | Kaynak | Çeken |
+|---|---|---|
+| `kapadokya.jpg` | [Pexels 30370450](https://www.pexels.com/photo/30370450/) | Sena |
+| `uzungol.jpg` | [Pexels 9508338](https://www.pexels.com/photo/9508338/) | Abdulrhman Alkady |
+| `antalya.jpg` | [Pexels 35389856](https://www.pexels.com/photo/35389856/) | Elaine Krige |
+| `bodrum.jpg` | [Pexels 33432434](https://www.pexels.com/photo/33432434/) | Muzin Kahraman |
 
 Haritanın il sınırları [Natural Earth](https://www.naturalearthdata.com)'ün 1:10m "Admin 1 – States, Provinces" verisinden alındı. Natural Earth verisi kamu malıdır, kaynak belirtmek zorunlu değildir. Veri `tools/TurkeyMap/build-turkey-map.cs` ile Türkiye'nin 81 iline indirgenip sadeleştirildi ve `src/BusTicket.Web/wwwroot/data/turkey.json` (67 KiB) olarak kaydedildi. Yeniden üretmek için GeoJSON dosyasını indirip:
 
@@ -316,6 +334,8 @@ Tüm uçların ayrıntısı Development ortamında Swagger arayüzündedir (http
 | `GET /api/trips/connections` | Satıştaki rotalar (Faz 12): seferi olan her kalkış ili için `originCityId` ve seferlerinin gittiği `destinationCityIds`. Aramayla aynı kural, gün sınırı yok, dolu seferler de sayılır. Arama kutusu il listelerini bununla süzer |
 | `GET /api/trips/routes?originCityId=34` | Kalkışın bu haftaki varışları (Faz 11). Hafta bugün ve sonraki altı gündür (İstanbul günü). Yalnızca en az bir boş koltuğu olan, aramayla aynı kurala uyan seferler sayılır. Cevap `from`, `to` ve her varış için `destinationCityId`, `destinationCityName`, `tripCount`, `availableSeatCount`, `lowestPrice`, `listPrice` (en ucuz seferin indirimsiz fiyatı, yoksa `null`) ve `discountedTripCount`. En ucuz varış önce |
 | `GET /api/trips/offers?originCityId=34&destinationCityId=6` | Rotanın bu haftaki fiyat listesi (Faz 11): firma başına `companyName`, `tripCount`, `availableSeatCount`, `lowestPrice`, `listPrice`, `lowestPriceDepartureUtc` (en ucuz seferin kalkışı) ve `discountedTripCount`. En ucuz firma önce |
+| `GET /api/trips/highlights` | Ana sayfanın özeti (Faz 15). Aramayla aynı kurala uyan ve en az bir boş koltuğu olan bütün gelecek seferlerden hesaplanır. `stats` (firma, il, güzergâh, sefer ve indirimli sefer sayısı); `deals` (firma ve güzergâh başına en iyi indirim: `price`, `listPrice`, `tripCount`, `date` en iyi seferin günü, `lastDate` son indirimli gün; en çok 24); `popularRoutes` (en çok seferi olan 12 güzergâh, en düşük fiyat ve günü); `busiestCities` (en çok sefer kalkan 12 il); `companies` (en çok 24 firma) ve `destinations` (her varış ilinin en ucuz seferi ve kalkış ili). Günler İstanbul'a göredir |
+| `GET /api/refund-policy` | Yapılandırılmış iade kademeleri (Faz 15), en uzun süre önce: `hoursBeforeDeparture` ve `ratePercent`. Son kademeden daha az süre kaldıysa iade yoktur. Bir biletin iade tutarı yine `refund-quote` ile alınır |
 | `GET /api/trips/{id}/seats` | Koltuk haritası: koltuk no, satır, sütun, yan koltuk, `Available`/`Unavailable`. Dolu koltukta yalnızca cinsiyet görünür, kişisel veri yoktur. Boş koltukta `restrictedToGender`: yan koltuk doluysa bu koltuğa oturabilecek tek cinsiyet, yoksa `null` |
 
 Saatler API'de UTC olarak döner (`...Z`), arayüz İstanbul saatine çevirir.
