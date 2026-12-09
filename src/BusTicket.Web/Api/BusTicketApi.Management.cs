@@ -11,6 +11,12 @@ namespace BusTicket.Web.Api;
 // The server decides the company from the token and checks every role; the client only shows the menus.
 public sealed partial class BusTicketApi
 {
+    // ------------------------------------------------------------ Company: overview
+
+    /// <summary>The first screen of the company panel; every figure is computed by the server (phase 14).</summary>
+    public Task<CompanySummaryDto> GetCompanySummaryAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<CompanySummaryDto>("api/company/summary", cancellationToken);
+
     // ------------------------------------------------------------ Company: bus types
 
     public Task<List<BusTypeSummaryDto>> GetBusTypesAsync(CancellationToken cancellationToken = default) =>

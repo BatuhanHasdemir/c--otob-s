@@ -10,17 +10,20 @@
 
 <MudLayout>
     <MudAppBar Elevation="0" Class="appbar">
-        <MudLink Href="" Color="Color.Inherit" Underline="Underline.None" Class="brand">
-            <span class="brand__mark"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Small" /></span>
-            <span class="brand__name">Bus<span>Ticket</span></span>
-        </MudLink>
+        @* A company admin's home is the company overview (phase 14); everyone else's is the passenger home page. The
+           logo stays on screen while the saved session is being restored. *@
+        <AuthorizeView Roles="@JwtClaims.CompanyAdminRole" Context="brandRole">
+            <Authorized>@Brand("firma")</Authorized>
+            <NotAuthorized>@Brand("")</NotAuthorized>
+            <Authorizing>@Brand("")</Authorizing>
+        </AuthorizeView>
         <MudSpacer />
         <div class="appbar-actions">
-            <MudIconButton Icon="@(_mode == ThemeMode.Dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
-                           Color="Color.Inherit" OnClick="ToggleTheme" aria-label="@ThemeModes.SwitchLabel(_mode)"
-                           title="@ThemeModes.SwitchLabel(_mode)" Class="appbar-theme" />
+            @* The theme switch comes with the account buttons, once the session is known: drawn earlier, it would jump to
+               the left when they arrive (phase 14). *@
             <AuthorizeView>
                 <Authorized>
+                    @ThemeSwitch
                     <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
                         <MudButton Href="biletlerim" Color="Color.Inherit" StartIcon="@Icons.Material.Outlined.ConfirmationNumber"
                                    Class="appbar-action">
@@ -54,6 +57,7 @@
                     </MudMenu>
                 </Authorized>
                 <NotAuthorized>
+                    @ThemeSwitch
                     @* Both stay as words on a phone too; they are the only way in for a new visitor. *@
                     <MudButton Href="giris" Color="Color.Inherit" Variant="Variant.Text" Class="appbar-auth">Giriş yap</MudButton>
                     <MudButton Href="kayit" Color="Color.Primary" Variant="Variant.Filled" Class="appbar-auth appbar-auth--primary">
@@ -161,6 +165,17 @@
         },
         LayoutProperties = new LayoutProperties { DefaultBorderRadius = "8px" },
     };
+
+    private static RenderFragment Brand(string href) =>
+        @<MudLink Href="@href" Color="Color.Inherit" Underline="Underline.None" Class="brand">
+            <span class="brand__mark"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Small" /></span>
+            <span class="brand__name">Bus<span>Ticket</span></span>
+        </MudLink>;
+
+    private RenderFragment ThemeSwitch =>
+        @<MudIconButton Icon="@(_mode == ThemeMode.Dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
+                        Color="Color.Inherit" OnClick="ToggleTheme" aria-label="@ThemeModes.SwitchLabel(_mode)"
+                        title="@ThemeModes.SwitchLabel(_mode)" Class="appbar-theme" />;
 
     private ThemeMode _mode;
     private bool _switchingTheme; // between the click and the new theme on screen; further clicks wait

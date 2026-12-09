@@ -1,0 +1,403 @@
+@page "/firma"
+@attribute [Authorize(Roles = JwtClaims.CompanyAdminRole)]
+@inject BusTicketApi Api
+@inject TimeProvider Time
+
+<PageTitle>Firma özeti - BusTicket</PageTitle>
+
+@* The company admin's first screen (phase 14): what the company runs this week, what it sold, what needs a hand and
+   what just happened. Every figure and the "needs sales" rule come from GET api/company/summary; the passenger's
+   search and map wait folded at the bottom. *@
+<PanelNav Links="PanelLinks.Company" Label="Firma paneli" />
+
+<header class="overview-head">
+    <div class="overview-head__text">
+        <MudText Typo="Typo.h4" HtmlTag="h1">Özet</MudText>
+        <p class="overview-head__meta">
+            @if (_summary is not null)
+            {
+                <span>@_summary.CompanyName</span>
+                <span aria-hidden="true">·</span>
+                <span>@Display.Day(_summary.Today)</span>
+            }
+            else
+            {
+                <MudSkeleton Width="16rem" />
+            }
+        </p>
+    </div>
+    <div class="overview-actions">
+        <MudButton Href="firma/seferler/yeni" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+            Yeni sefer
+        </MudButton>
+        <MudButton Href="firma/seferler/toplu" Variant="Variant.Outlined" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.CalendarMonth">
+            Toplu sefer
+        </MudButton>
+        <MudButton Href="firma/otobusler" Variant="Variant.Outlined" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.DirectionsBus">
+            Otobüs ekle
+        </MudButton>
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Primary" OnClick="LoadAsync" Disabled="_loading"
+                       aria-label="Özeti yenile" title="Yenile" />
+    </div>
+</header>
+
+@if (_loading && _summary is not null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="overview-refreshing" />
+}
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">
+        @_error
+        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" OnClick="LoadAsync" Class="ml-2">Tekrar dene</MudButton>
+    </MudAlert>
+}
+else if (_summary is null)
+{
+    <div class="overview-stats" aria-busy="true">
+        @for (var i = 0; i < 2; i++)
+        {
+            <div class="overview-group">
+                <MudSkeleton Width="9rem" Class="mb-3" />
+                <div class="overview-tiles">
+                    @for (var j = 0; j < 2 + i; j++)
+                    {
+                        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="5.5rem" Class="overview-skeleton" />
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="overview-grid" aria-hidden="true">
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="18rem" Class="overview-skeleton" />
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="18rem" Class="overview-skeleton" />
+    </div>
+}
+else
+{
+    var summary = _summary;
+    var week = summary.UpcomingWeek;
+    var sales = summary.LastSevenDays;
+    var attention = summary.Attention;
+    var now = Time.GetUtcNow().UtcDateTime;
+    var weekFill = CompanyOverview.FillPercent(week.SoldSeatCount, week.SeatCount);
+
+    <section class="overview-stats" aria-label="Haftanın sayıları">
+        <div class="overview-group">
+            <h2 class="overview-group__title">
+                Önümüzdeki 7 gün <span>@Display.DayRange(summary.Today, summary.Today.AddDays(6))</span>
+            </h2>
+            <div class="overview-tiles">
+                <div class="stat">
+                    <span class="stat__label">Sefer</span>
+                    <span class="stat__value">@week.TripCount</span>
+                    <span class="stat__note">
+                        @(week.CancelledTripCount > 0 ? $"Ayrıca {week.CancelledTripCount} iptal edilmiş sefer" : "Planlanmış seferler")
+                    </span>
+                </div>
+                <div class="stat">
+                    <span class="stat__label">Doluluk</span>
+                    <span class="stat__value">@Display.Percent(week.OccupancyPercent)</span>
+                    <span class="fill @CompanyOverview.ToneClass(CompanyOverview.Tone(weekFill, attention.LowOccupancyPercent))" aria-hidden="true">
+                        <span style="@($"width:{weekFill}%")"></span>
+                    </span>
+                    <span class="stat__note">@CompanyOverview.SeatsTaken(week.SoldSeatCount, week.SeatCount)</span>
+                </div>
+            </div>
+        </div>
+        <div class="overview-group">
+            <h2 class="overview-group__title">
+                Son 7 gün <span>@Display.DayRange(summary.Today.AddDays(-6), summary.Today)</span>
+            </h2>
+            <div class="overview-tiles">
+                <div class="stat">
+                    <span class="stat__label">Satış</span>
+                    <span class="stat__value">@Display.Money(sales.SalesAmount)</span>
+                    <span class="stat__note">@sales.SoldTicketCount bilet</span>
+                </div>
+                <div class="stat">
+                    <span class="stat__label">İade</span>
+                    <span class="stat__value">@Display.Money(sales.RefundedAmount)</span>
+                    <span class="stat__note">
+                        @sales.RefundedTicketCount bilet
+                        @if (sales.FailedRefundCount > 0)
+                        {
+                            <MudLink Href="firma/kayitlar?kayit=Refund" Class="stat__warn">
+                                @sales.FailedRefundCount iade yapılamadı
+                            </MudLink>
+                        }
+                    </span>
+                </div>
+                <div class="stat stat--net">
+                    <span class="stat__label">Net</span>
+                    <span class="stat__value">@Display.Money(sales.NetAmount)</span>
+                    <span class="stat__note">Satış eksi iade</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="overview-grid">
+        <section class="overview-card" aria-labelledby="departures-title">
+            <div class="overview-card__head">
+                <h2 id="departures-title">Bugün ve yarın kalkacaklar</h2>
+                <MudLink Href="firma/seferler" Typo="Typo.body2">Tüm seferler</MudLink>
+            </div>
+            @if (summary.Departures.Count == 0)
+            {
+                <p class="overview-empty">
+                    Bugün ve yarın kalkacak sefer kalmadı. <MudLink Href="firma/seferler/yeni">Sefer ekleyin</MudLink>.
+                </p>
+            }
+            else
+            {
+                @foreach (var day in CompanyOverview.ByDay(summary.Departures, summary.Today))
+                {
+                    <h3 class="overview-day">@day.Label <span>@day.Day.ToString("d MMMM dddd", Display.Turkish)</span></h3>
+                    <ul class="departures">
+                        @foreach (var trip in day.Trips)
+                        {
+                            var fill = CompanyOverview.FillPercent(trip.TakenSeatCount, trip.TotalSeatCount);
+                            var cancelled = trip.Status == TripStatusDto.Cancelled;
+                            var departed = CompanyTripRules.HasDeparted(trip, now);
+                            <li>
+                                <a href="@($"firma/seferler/{trip.Id}")"
+                                   class="@(cancelled ? "departure is-cancelled" : departed ? "departure is-departed" : "departure")">
+                                    <span class="departure__time">@Display.Time(trip.DepartureUtc)</span>
+                                    <span class="departure__route">
+                                        <b>@CompanyTripRules.Route(trip)</b>
+                                        <small>@trip.BusPlateNumber · @Display.Duration(trip.DepartureUtc, trip.ArrivalUtc)</small>
+                                    </span>
+                                    <span class="departure__fill">
+                                        <span class="fill @CompanyOverview.ToneClass(CompanyOverview.Tone(fill, attention.LowOccupancyPercent))" aria-hidden="true">
+                                            <span style="@($"width:{fill}%")"></span>
+                                        </span>
+                                        <small>@trip.TakenSeatCount / @trip.TotalSeatCount<span class="visually-hidden"> koltuk dolu</span></small>
+                                    </span>
+                                    @* Always there, so every row keeps the same columns; empty for a trip still to depart. *@
+                                    <span class="departure__status">@(cancelled || departed ? CompanyTripRules.Status(trip, now) : null)</span>
+                                    <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="departure__go" />
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (CompanyOverview.More(summary.Departures.Count, summary.DepartureCount, "sefer") is { } more)
+                {
+                    <p class="overview-more"><MudLink Href="firma/seferler">@more</MudLink></p>
+                }
+            }
+        </section>
+
+        <div class="overview-side">
+            <section class="overview-card" aria-labelledby="attention-title">
+                <div class="overview-card__head">
+                    <h2 id="attention-title">Dikkat isteyenler</h2>
+                </div>
+                @if (CompanyOverview.AllClear(attention))
+                {
+                    <p class="overview-clear">
+                        <MudIcon Icon="@Icons.Material.Outlined.CheckCircle" />
+                        Şu an dikkat isteyen bir şey yok.
+                    </p>
+                }
+                else
+                {
+                    @if (attention.LowOccupancyTripCount > 0)
+                    {
+                        <div class="attention attention--warn">
+                            <h3 class="attention__title">
+                                <MudIcon Icon="@Icons.Material.Outlined.TrendingDown" />
+                                Yakında kalkacak, az dolu
+                                <span class="attention__count">@attention.LowOccupancyTripCount</span>
+                            </h3>
+                            <p class="attention__note">@CompanyOverview.NeedsSalesRule(attention)</p>
+                            <ul class="attention__list">
+                                @foreach (var trip in attention.LowOccupancyTrips)
+                                {
+                                    <li>
+                                        <a href="@($"firma/seferler/{trip.Id}")">
+                                            <span class="attention__when">@Display.ShortDayAndTime(trip.DepartureUtc)</span>
+                                            <span class="attention__what">@CompanyTripRules.Route(trip)</span>
+                                            <small>@trip.TakenSeatCount / @trip.TotalSeatCount</small>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                            @if (CompanyOverview.More(attention.LowOccupancyTrips.Count, attention.LowOccupancyTripCount, "sefer") is { } moreLow)
+                            {
+                                <p class="overview-more"><MudLink Href="firma/seferler">@moreLow</MudLink></p>
+                            }
+                        </div>
+                    }
+                    @if (attention.CancelledTripCount > 0)
+                    {
+                        <div class="attention attention--bad">
+                            <h3 class="attention__title">
+                                <MudIcon Icon="@Icons.Material.Outlined.EventBusy" />
+                                İptal edilen seferler
+                                <span class="attention__count">@attention.CancelledTripCount</span>
+                            </h3>
+                            <p class="attention__note">Kalkış saati henüz gelmemiş, iptal edilmiş seferler.</p>
+                            <ul class="attention__list">
+                                @foreach (var trip in attention.CancelledTrips)
+                                {
+                                    <li>
+                                        <a href="@($"firma/kayitlar?kayit=Trip&id={trip.Id}")" title="Seferin işlem kayıtları">
+                                            <span class="attention__when">@Display.ShortDayAndTime(trip.DepartureUtc)</span>
+                                            <span class="attention__what">@CompanyTripRules.Route(trip)</span>
+                                            <small>@trip.BusPlateNumber</small>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                            @if (CompanyOverview.More(attention.CancelledTrips.Count, attention.CancelledTripCount, "sefer") is { } moreCancelled)
+                            {
+                                <p class="overview-more"><MudLink Href="firma/seferler">@moreCancelled</MudLink></p>
+                            }
+                        </div>
+                    }
+                    @if (attention.InactiveBusCount > 0)
+                    {
+                        <div class="attention">
+                            <h3 class="attention__title">
+                                <MudIcon Icon="@Icons.Material.Outlined.NoTransfer" />
+                                Pasif otobüsler
+                                <span class="attention__count">@attention.InactiveBusCount</span>
+                            </h3>
+                            <p class="attention__note">
+                                Yeni sefere atanamazlar. @attention.ActiveBusCount otobüs aktif.
+                            </p>
+                            <ul class="attention__plates">
+                                @foreach (var bus in attention.InactiveBuses)
+                                {
+                                    <li><a href="firma/otobusler" title="@bus.BusTypeName">@bus.PlateNumber</a></li>
+                                }
+                                @if (CompanyOverview.More(attention.InactiveBuses.Count, attention.InactiveBusCount, "otobüs") is { } moreBuses)
+                                {
+                                    <li><a href="firma/otobusler">@moreBuses</a></li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+            </section>
+
+            <section class="overview-card" aria-labelledby="recent-title">
+                <div class="overview-card__head">
+                    <h2 id="recent-title">Son işlemler</h2>
+                    <MudLink Href="firma/kayitlar" Typo="Typo.body2">Tüm kayıtlar</MudLink>
+                </div>
+                @if (_logsFailed)
+                {
+                    <p class="overview-empty">İşlem kayıtları şu an yüklenemedi.</p>
+                }
+                else if (_logs is null)
+                {
+                    @for (var i = 0; i < 3; i++)
+                    {
+                        <MudSkeleton Height="2.5rem" />
+                    }
+                }
+                else if (_logs.Count == 0)
+                {
+                    <p class="overview-empty">Henüz işlem kaydı yok.</p>
+                }
+                else
+                {
+                    <ol class="recent">
+                        @foreach (var log in _logs)
+                        {
+                            <li class="@($"recent__item recent__item--{AuditText.Tone(log.Action).ToString().ToLowerInvariant()}")">
+                                <span class="recent__what">
+                                    <b>@AuditText.Entity(log.Entity)</b> @AuditText.Action(log.Action).ToLower(Display.Turkish)
+                                </span>
+                                <span class="recent__subject">@AuditText.Subject(log)</span>
+                                <span class="recent__meta">@Display.ShortDayAndTime(log.OccurredAtUtc) · @AuditText.Actor(log.Actor).Kind</span>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+        </div>
+    </div>
+}
+
+@* The passenger's home page parts, folded away: rendered only while open, so the map and its data load on demand. *@
+<MudExpansionPanels Class="overview-passenger" Outlined="true" Elevation="0">
+    <MudExpansionPanel @bind-Expanded="_passengerOpen">
+        <TitleContent>
+            <div class="overview-passenger__title">
+                <MudIcon Icon="@Icons.Material.Outlined.Visibility" />
+                <span>
+                    <b>Yolcu görünümü</b>
+                    <small>Yolcuların ana sayfada gördüğü sefer arama ve rota haritası</small>
+                </span>
+            </div>
+        </TitleContent>
+        <ChildContent>
+            @if (_passengerOpen)
+            {
+                <p class="overview-passenger__lead">
+                    Seferlerinizin yolcuya nasıl göründüğünü buradan deneyebilirsiniz. Bilet yalnızca yolcu hesabıyla alınır.
+                </p>
+                <SearchForm OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
+                <RouteExplorer OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
+            }
+        </ChildContent>
+    </MudExpansionPanel>
+</MudExpansionPanels>
+
+@code {
+    private const int RecentCount = 5;
+
+    private CompanySummaryDto? _summary;
+    private IReadOnlyList<AuditLogDto>? _logs;
+    private bool _logsFailed;
+    private bool _loading;
+    private string? _error;
+    private bool _passengerOpen;
+    private RoutePick _route;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var logs = LoadLogsAsync();
+        try
+        {
+            _summary = await Api.GetCompanySummaryAsync();
+            _error = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        await logs;
+    }
+
+    // The latest records are a side note: if they fail, the rest of the overview still shows.
+    private async Task LoadLogsAsync()
+    {
+        try
+        {
+            _logs = (await Api.GetCompanyAuditLogsAsync(new AuditLogQuery { Size = RecentCount })).Items;
+            _logsFailed = false;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _logsFailed = true;
+        }
+    }
+
+    private void SetRoute(RoutePick route) => _route = route;
+}

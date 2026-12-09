@@ -1,100 +1,107 @@
 @page "/"
+@inject NavigationManager Navigation
 
 <PageTitle>BusTicket - Otobüs bileti</PageTitle>
 
-<AuthorizeView Roles="@JwtClaims.CompanyAdminRole">
-    <MudAlert Severity="Severity.Info" Class="admin-hint">
-        Firma yöneticisi olarak oturum açtınız. <MudLink Href="firma/seferler">Firma paneline gidin</MudLink>.
-    </MudAlert>
-</AuthorizeView>
-<AuthorizeView Roles="@JwtClaims.PlatformAdminRole">
-    <MudAlert Severity="Severity.Info" Class="admin-hint">
-        Platform yöneticisi olarak oturum açtınız. <MudLink Href="yonetim/firmalar">Yönetim paneline gidin</MudLink>.
-    </MudAlert>
-</AuthorizeView>
-
-@* The first screen (phase 9, third round): the whole window, a short film behind short lines that arrive one after
-   another (--i orders them). The button leads to the search right below; the address keeps "#sefer-ara". *@
-<section class="intro" aria-labelledby="intro-title">
-    <HeroScene />
-    <div class="intro__copy">
-        <p class="intro__kicker intro__glass intro__enter" style="--i:0">
-            <MudIcon Icon="@Icons.Material.Filled.VerifiedUser" Style="font-size:1rem" />
-            BusTicket · 81 ilde otobüs bileti
-        </p>
-        <h1 id="intro-title" class="intro__title">
-            <span class="intro__enter" style="--i:1">Türkiye'yi BusTicket ile</span>
-            <span class="intro__title-accent intro__enter" style="--i:2">güvenle gezin.</span>
-        </h1>
-        <p class="intro__lead intro__enter" style="--i:3">
-            Güvenilir firmaların seferleri tek ekranda. Koltuğunuzu otobüsün planından seçin, ödeme onaylanınca biletiniz
-            hazır.
-        </p>
-        <ul class="intro__claims">
-            @foreach (var (claim, index) in Claims.Select((claim, index) => (claim, index)))
-            {
-                <li class="intro__claim intro__glass intro__enter" style="@($"--i:{index + 4}")">
-                    <MudIcon Icon="@claim.Icon" Style="font-size:1.1rem" />
-                    @claim.Text
-                </li>
-            }
-        </ul>
-        <div class="intro__actions intro__enter" style="--i:8">
-            <MudButton Href="#sefer-ara" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large"
-                       EndIcon="@Icons.Material.Filled.ArrowDownward" Class="cta intro__cta">
-                Sefer ara
-            </MudButton>
-            <MudButton Href="#nasil-calisir" Variant="Variant.Text" Color="Color.Inherit" Size="Size.Large" Class="intro__more intro__glass">
-                Nasıl çalışır?
-            </MudButton>
+@* A company admin has no use for the passenger's home page: they land on the company overview (phase 14), where the
+   search and the map wait folded at the bottom. Nothing is drawn meanwhile, so the hero does not flash. *@
+@if (!_redirecting)
+{
+    @* The first screen (phase 9, third round): the whole window, a short film behind short lines that arrive one after
+       another (--i orders them). The button leads to the search right below; the address keeps "#sefer-ara". *@
+    <section class="intro" aria-labelledby="intro-title">
+        <HeroScene />
+        <div class="intro__copy">
+            <p class="intro__kicker intro__glass intro__enter" style="--i:0">
+                <MudIcon Icon="@Icons.Material.Filled.VerifiedUser" Style="font-size:1rem" />
+                BusTicket · 81 ilde otobüs bileti
+            </p>
+            <h1 id="intro-title" class="intro__title">
+                <span class="intro__enter" style="--i:1">Türkiye'yi BusTicket ile</span>
+                <span class="intro__title-accent intro__enter" style="--i:2">güvenle gezin.</span>
+            </h1>
+            <p class="intro__lead intro__enter" style="--i:3">
+                Güvenilir firmaların seferleri tek ekranda. Koltuğunuzu otobüsün planından seçin, ödeme onaylanınca biletiniz
+                hazır.
+            </p>
+            <ul class="intro__claims">
+                @foreach (var (claim, index) in Claims.Select((claim, index) => (claim, index)))
+                {
+                    <li class="intro__claim intro__glass intro__enter" style="@($"--i:{index + 4}")">
+                        <MudIcon Icon="@claim.Icon" Style="font-size:1.1rem" />
+                        @claim.Text
+                    </li>
+                }
+            </ul>
+            <div class="intro__actions intro__enter" style="--i:8">
+                <MudButton Href="#sefer-ara" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large"
+                           EndIcon="@Icons.Material.Filled.ArrowDownward" Class="cta intro__cta">
+                    Sefer ara
+                </MudButton>
+                <MudButton Href="#nasil-calisir" Variant="Variant.Text" Color="Color.Inherit" Size="Size.Large" Class="intro__more intro__glass">
+                    Nasıl çalışır?
+                </MudButton>
+            </div>
         </div>
-    </div>
-    <a class="intro__scroll intro__glass" href="#sefer-ara" tabindex="-1" aria-hidden="true">
-        <MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" />
-    </a>
-</section>
+        <a class="intro__scroll intro__glass" href="#sefer-ara" tabindex="-1" aria-hidden="true">
+            <MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" />
+        </a>
+    </section>
 
-@* The search and, right under it, the map of this week's routes (phase 11). Both show the same route: a choice in
-   either is kept here and passed to the other. *@
-<section id="sefer-ara" class="search-section" aria-labelledby="search-title">
-    <h2 id="search-title" class="search-section__title">Nereye gidiyorsunuz?</h2>
-    <p class="search-section__lead">
-        Kalkış şehrini seçin, bu hafta yer bulunan rotalar haritada belirsin. Varışı da seçince firmaların fiyatları ve
-        seferi olan günler gelir.
-    </p>
-    <SearchForm OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
-    <RouteExplorer OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
-</section>
+    @* The search and, right under it, the map of this week's routes (phase 11). Both show the same route: a choice in
+       either is kept here and passed to the other. *@
+    <section id="sefer-ara" class="search-section" aria-labelledby="search-title">
+        <h2 id="search-title" class="search-section__title">Nereye gidiyorsunuz?</h2>
+        <p class="search-section__lead">
+            Kalkış şehrini seçin, bu hafta yer bulunan rotalar haritada belirsin. Varışı da seçince firmaların fiyatları ve
+            seferi olan günler gelir.
+        </p>
+        <SearchForm OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
+        <RouteExplorer OriginCityId="_route.OriginCityId" DestinationCityId="_route.DestinationCityId" RouteChanged="SetRoute" />
+    </section>
 
-<section id="nasil-calisir" class="steps" aria-labelledby="steps-title">
-    <h2 id="steps-title" class="section-title">Nasıl çalışır?</h2>
-    <ol class="steps__list">
-        <li class="step">
-            <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.Search" /></span>
-            <div>
-                <h3>Seferi bulun</h3>
-                <p>Kalkış ve varış şehrini, tarihi seçip Sefer ara'ya basın; listelerde yalnızca seferi olan iller çıkar. Seferi olan günler en düşük fiyatlarıyla da listelenir. O günün seferleri saatleriyle, süreleriyle ve boş koltuk sayısıyla gelir.</p>
-            </div>
-        </li>
-        <li class="step">
-            <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.EventSeat" /></span>
-            <div>
-                <h3>Koltuğunuzu seçin</h3>
-                <p>Otobüsün planında dolu, boş ve yalnızca kadın ya da erkek yolcuya açık koltukları renginden tanıyın. Tek seferde @ContractLimits.MaxPassengersPerBooking koltuğa kadar seçin.</p>
-            </div>
-        </li>
-        <li class="step">
-            <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></span>
-            <div>
-                <h3>Biletinizi alın</h3>
-                <p>Ödeme onaylanınca bilet PNR koduyla oluşur. Biletlerim sayfasından PDF'ini indirin ya da kalkıştan önce iptal edin.</p>
-            </div>
-        </li>
-    </ol>
-</section>
+    <section id="nasil-calisir" class="steps" aria-labelledby="steps-title">
+        <h2 id="steps-title" class="section-title">Nasıl çalışır?</h2>
+        <ol class="steps__list">
+            <li class="step">
+                <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.Search" /></span>
+                <div>
+                    <h3>Seferi bulun</h3>
+                    <p>Kalkış ve varış şehrini, tarihi seçip Sefer ara'ya basın; listelerde yalnızca seferi olan iller çıkar. Seferi olan günler en düşük fiyatlarıyla da listelenir. O günün seferleri saatleriyle, süreleriyle ve boş koltuk sayısıyla gelir.</p>
+                </div>
+            </li>
+            <li class="step">
+                <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.EventSeat" /></span>
+                <div>
+                    <h3>Koltuğunuzu seçin</h3>
+                    <p>Otobüsün planında dolu, boş ve yalnızca kadın ya da erkek yolcuya açık koltukları renginden tanıyın. Tek seferde @ContractLimits.MaxPassengersPerBooking koltuğa kadar seçin.</p>
+                </div>
+            </li>
+            <li class="step">
+                <span class="step__icon"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></span>
+                <div>
+                    <h3>Biletinizi alın</h3>
+                    <p>Ödeme onaylanınca bilet PNR koduyla oluşur. Biletlerim sayfasından PDF'ini indirin ya da kalkıştan önce iptal edin.</p>
+                </div>
+            </li>
+        </ol>
+    </section>
+}
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
     private RoutePick _route;
+    private bool _redirecting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is not null && (await AuthenticationState).User.IsInRole(JwtClaims.CompanyAdminRole))
+        {
+            _redirecting = true;
+            Navigation.NavigateTo("firma", replace: true);
+        }
+    }
 
     private void SetRoute(RoutePick route) => _route = route;
 

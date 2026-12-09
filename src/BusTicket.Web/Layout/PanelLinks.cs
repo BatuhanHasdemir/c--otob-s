@@ -9,6 +9,7 @@ public static class PanelLinks
 {
     public static IReadOnlyList<PanelLink> Company { get; } =
     [
+        new("firma", "Özet", Icons.Material.Filled.SpaceDashboard),
         new("firma/seferler", "Seferler", Icons.Material.Filled.Route),
         new("firma/otobusler", "Otobüsler", Icons.Material.Filled.DirectionsBus),
         new("firma/otobus-tipleri", "Otobüs tipleri", Icons.Material.Filled.EventSeat),

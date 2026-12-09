@@ -372,6 +372,8 @@ public sealed class QueryStringTests
 public sealed class PanelLinksTests
 {
     [Theory]
+    [InlineData("firma", "Özet")]
+    [InlineData("/firma/", "Özet")]
     [InlineData("firma/seferler", "Seferler")]
     [InlineData("firma/seferler/yeni", "Seferler")]
     [InlineData("firma/otobusler", "Otobüsler")]
@@ -381,6 +383,70 @@ public sealed class PanelLinksTests
     public void The_current_section_is_the_one_whose_path_contains_the_page(string path, string? expected)
     {
         Assert.Equal(expected, PanelLinks.Current(PanelLinks.Company, path)?.Text);
+    }
+}
+
+public sealed class CompanyOverviewTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 9);
+
+    private static CompanyTripDto Trip(DateTime departureUtc, int taken = 0, int total = 12) =>
+        new(Guid.NewGuid(), 34, "İstanbul", 6, "Ankara", Guid.NewGuid(), "34 ABC 123", departureUtc, departureUtc.AddHours(6), 650m,
+            null, TripStatusDto.Scheduled, total, taken);
+
+    private static CompanyAttentionDto Attention(int low = 0, int cancelled = 0, int inactive = 0) =>
+        new([], low, [], cancelled, [], inactive, 3, 30, 48);
+
+    [Fact]
+    public void Departures_are_grouped_by_turkey_day_with_today_and_tomorrow_named()
+    {
+        // 22:30 UTC on the 9th is 01:30 on the 10th in Turkey: tomorrow, not today.
+        var late = Trip(new DateTime(2026, 12, 9, 22, 30, 0, DateTimeKind.Utc));
+        var morning = Trip(new DateTime(2026, 12, 9, 5, 0, 0, DateTimeKind.Utc));
+        var evening = Trip(new DateTime(2026, 12, 9, 17, 0, 0, DateTimeKind.Utc));
+
+        var days = CompanyOverview.ByDay([late, evening, morning], Today);
+
+        Assert.Equal(
+            [("Bugün", new DateOnly(2026, 12, 9)), ("Yarın", new DateOnly(2026, 12, 10))],
+            days.Select(d => (d.Label, d.Day)));
+        Assert.Equal([morning.Id, evening.Id], days[0].Trips.Select(t => t.Id));
+        Assert.Equal("12 Aralık Cumartesi", CompanyOverview.DayLabel(new DateOnly(2026, 12, 12), Today));
+    }
+
+    [Theory]
+    [InlineData(0, 12, 0)]
+    [InlineData(3, 24, 13)]
+    [InlineData(199, 200, 99)] // only a full trip shows a full bar
+    [InlineData(12, 12, 100)]
+    [InlineData(0, 0, 0)]
+    public void Fill_matches_the_server_rounding(int taken, int total, int expected) =>
+        Assert.Equal(expected, CompanyOverview.FillPercent(taken, total));
+
+    [Theory]
+    [InlineData(29, FillTone.Low)]
+    [InlineData(30, FillTone.Filling)]
+    [InlineData(79, FillTone.Filling)]
+    [InlineData(80, FillTone.High)]
+    public void The_bar_turns_amber_below_the_servers_line_and_green_when_nearly_full(int percent, FillTone expected) =>
+        Assert.Equal(expected, CompanyOverview.Tone(percent, lowBelowPercent: 30));
+
+    [Fact]
+    public void Texts_name_the_rule_and_what_is_left_out()
+    {
+        Assert.Equal("48 saat içinde kalkacak, doluluğu %30 altında", CompanyOverview.NeedsSalesRule(Attention()));
+        Assert.Equal("3 / 12 koltuk dolu", CompanyOverview.SeatsTaken(3, 12));
+        Assert.Equal("2 sefer daha", CompanyOverview.More(5, 7, "sefer"));
+        Assert.Null(CompanyOverview.More(5, 5, "sefer"));
+    }
+
+    [Fact]
+    public void Attention_is_clear_only_when_nothing_is_counted()
+    {
+        Assert.True(CompanyOverview.AllClear(Attention()));
+        Assert.False(CompanyOverview.AllClear(Attention(low: 1)));
+        Assert.False(CompanyOverview.AllClear(Attention(cancelled: 1)));
+        Assert.False(CompanyOverview.AllClear(Attention(inactive: 1)));
     }
 }
 
@@ -455,6 +521,26 @@ public sealed class ManagementApiTests
                 $"https://api.test/api/admin/companies/{companyId}/admins/{Id}/activate",
             ],
             handler.Sent.Select(s => s.Uri!.ToString()));
+    }
+
+    [Fact]
+    public async Task The_company_summary_is_read_from_its_own_url()
+    {
+        var handler = new RecordingHandler(_ => RecordingHandler.Json(
+            HttpStatusCode.OK,
+            """
+            {"companyName":"Anadolu","today":"2026-12-09",
+             "upcomingWeek":{"tripCount":2,"seatCount":24,"soldSeatCount":3,"occupancyPercent":13,"cancelledTripCount":1},
+             "lastSevenDays":{"soldTicketCount":3,"salesAmount":1500,"refundedTicketCount":1,"refundedAmount":450,"netAmount":1050,"failedRefundCount":2},
+             "departures":[],"departureCount":0,
+             "attention":{"lowOccupancyTrips":[],"lowOccupancyTripCount":0,"cancelledTrips":[],"cancelledTripCount":0,
+                          "inactiveBuses":[],"inactiveBusCount":0,"activeBusCount":4,"lowOccupancyPercent":30,"departingSoonHours":48}}
+            """));
+
+        var summary = await Api(handler).GetCompanySummaryAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("https://api.test/api/company/summary", handler.Sent.Single().Uri!.ToString());
+        Assert.Equal((new DateOnly(2026, 12, 9), 13, 1050m, 2), (summary.Today, summary.UpcomingWeek.OccupancyPercent, summary.LastSevenDays.NetAmount, summary.LastSevenDays.FailedRefundCount));
     }
 
     [Fact]

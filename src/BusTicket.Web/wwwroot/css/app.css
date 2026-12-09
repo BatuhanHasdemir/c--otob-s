@@ -186,6 +186,9 @@ html[data-theme="dark"] {
 
 html {
     background: var(--bg);
+    /* Room for the scroll bar is kept even on a short page (such as the bar shown while the session is restored), so
+       the content does not move sideways when the page grows past the window (phase 14). */
+    scrollbar-gutter: stable;
 }
 
 body {
@@ -875,10 +878,6 @@ html[data-theme="dark"] .company__badge {
 .empty-state p {
     margin: 0;
     color: var(--ink-2);
-}
-
-.admin-hint {
-    margin-bottom: 1.25rem;
 }
 
 /* ------------------------------------------------------------------ Home */
@@ -3605,6 +3604,512 @@ html[data-theme="dark"] .pw-check__icon {
     text-align: right;
 }
 
+/* ------------------------------------------------------------------ Company overview (phase 14) */
+
+/* The company admin's first screen (Pages/CompanyPanel/Overview.razor): a head with the quick actions, two groups of
+   figures, then today's and tomorrow's departures beside what needs attention and the latest records. Static, like
+   every panel; numbers use tabular figures so columns of times and seats line up. */
+.overview-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.overview-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-height: 1.5rem;
+    margin: 0.35rem 0 0;
+    color: var(--ink-2);
+    font-size: 0.95rem;
+}
+
+.overview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.overview-refreshing {
+    margin-bottom: 0.75rem;
+}
+
+.overview-stats {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.overview-group,
+.overview-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.overview-group {
+    padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.overview-group__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+    margin: 0 0 0.9rem;
+    color: var(--ink-3);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+    .overview-group__title span {
+        font-size: 0.8rem;
+        font-weight: 500;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+.overview-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 1.25rem;
+}
+
+.overview-skeleton {
+    border-radius: var(--radius);
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.stat__label {
+    color: var(--ink-2);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.stat__value {
+    color: var(--ink);
+    font: 700 clamp(1.45rem, 2.3vw, 1.85rem)/1.1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+
+.stat--net .stat__value {
+    color: var(--brand);
+}
+
+.stat__note {
+    color: var(--ink-3);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.stat__warn.mud-link {
+    display: block;
+    color: var(--warn);
+    font-weight: 600;
+}
+
+/* How full: amber below the "needs sales" line, the brand colour while filling, green when nearly full. */
+.fill {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-3);
+}
+
+    .fill > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--brand);
+    }
+
+.fill--low > span {
+    background: var(--warn);
+}
+
+.fill--high > span {
+    background: var(--ok-bar);
+}
+
+.overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.overview-side {
+    display: grid;
+    gap: 1rem;
+}
+
+.overview-card {
+    padding: 1.25rem;
+}
+
+.overview-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+    .overview-card__head h2 {
+        margin: 0;
+        font: 650 1.1rem/1.3 var(--font-display);
+    }
+
+.overview-empty {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 0.92rem;
+}
+
+.overview-more {
+    margin: 0.6rem 0 0;
+    font-size: 0.875rem;
+}
+
+.overview-clear {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--ok);
+    font-weight: 600;
+}
+
+.overview-day {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 1.1rem 0 0.25rem;
+    font: 650 0.95rem/1.3 var(--font-display);
+}
+
+    .overview-card__head + .overview-day {
+        margin-top: 0;
+    }
+
+    .overview-day span {
+        color: var(--ink-3);
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+
+.departures,
+.attention__list,
+.attention__plates,
+.recent {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One departure per row: time, route with plate and duration, how full, status, and a way into the trip. */
+.departure {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr) 7rem minmax(0, auto) 1.25rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 -0.5rem;
+    padding: 0.6rem 0.5rem;
+    border-top: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+}
+
+.departures li:first-child .departure {
+    border-top: 0;
+}
+
+.departure__time {
+    font: 700 1.05rem/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+.departure__route {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+    .departure__route b {
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .departure__route small {
+        color: var(--ink-3);
+        font-size: 0.8rem;
+    }
+
+.departure__fill {
+    display: grid;
+    gap: 0.3rem;
+}
+
+    .departure__fill small {
+        color: var(--ink-2);
+        font-size: 0.78rem;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+.departure__status {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+    .departure__status:empty {
+        padding: 0;
+        background: none;
+    }
+
+.departure__go {
+    color: var(--ink-3);
+}
+
+.departure.is-departed .departure__time {
+    color: var(--ink-3);
+}
+
+.departure.is-cancelled .departure__route b {
+    color: var(--ink-2);
+    text-decoration: line-through;
+}
+
+.departure.is-cancelled .departure__status {
+    background: var(--bad-soft);
+    color: var(--bad);
+}
+
+.attention {
+    padding: 0.9rem 0;
+    border-top: 1px solid var(--line);
+}
+
+    .overview-card__head + .attention {
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .attention:last-child {
+        padding-bottom: 0;
+    }
+
+.attention__title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    font: 650 0.95rem/1.3 var(--font-display);
+}
+
+    .attention__title .mud-icon-root {
+        color: var(--ink-3);
+        font-size: 1.15rem;
+    }
+
+.attention__count {
+    min-width: 1.6rem;
+    margin-left: auto;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--ink-2);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.attention--warn .attention__title .mud-icon-root,
+.attention--warn .attention__count {
+    color: var(--warn);
+}
+
+.attention--warn .attention__count {
+    background: var(--warn-soft);
+}
+
+.attention--bad .attention__title .mud-icon-root,
+.attention--bad .attention__count {
+    color: var(--bad);
+}
+
+.attention--bad .attention__count {
+    background: var(--bad-soft);
+}
+
+.attention__note {
+    margin: 0.2rem 0 0.5rem;
+    color: var(--ink-3);
+    font-size: 0.8rem;
+}
+
+.attention__list a {
+    display: grid;
+    grid-template-columns: 7.25rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0 -0.4rem;
+    padding: 0.35rem 0.4rem;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    font-size: 0.875rem;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+}
+
+.attention__when {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.attention__what {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attention__list small {
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.attention__plates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+    .attention__plates a {
+        display: inline-block;
+        padding: 0.2rem 0.55rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        color: var(--ink);
+        font: 600 0.8rem/1.4 var(--font-mono);
+        text-decoration: none;
+        transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+/* The latest records, each with a dot in the colour of what happened (added, changed, removed, security). */
+.recent__item {
+    position: relative;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.55rem 0 0.55rem 1.1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
+}
+
+    .recent__item:first-child {
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .recent__item::before {
+        content: "";
+        position: absolute;
+        top: 1.05rem;
+        left: 0.1rem;
+        width: 0.45rem;
+        height: 0.45rem;
+        border-radius: 50%;
+        background: var(--brand);
+    }
+
+    .recent__item:first-child::before {
+        top: 0.5rem;
+    }
+
+.recent__item--created::before {
+    background: var(--ok-bar);
+}
+
+.recent__item--deleted::before {
+    background: var(--bad);
+}
+
+.recent__item--security::before {
+    background: var(--warn);
+}
+
+.recent__subject {
+    overflow-wrap: anywhere;
+}
+
+.recent__meta {
+    color: var(--ink-3);
+    font-size: 0.78rem;
+}
+
+/* The passenger's search and map, folded at the bottom. */
+.overview-passenger.mud-expansion-panels {
+    border-color: var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.overview-passenger__title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+    .overview-passenger__title .mud-icon-root {
+        color: var(--brand);
+    }
+
+    .overview-passenger__title span {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .overview-passenger__title small {
+        color: var(--ink-3);
+        font-size: 0.82rem;
+    }
+
+.overview-passenger__lead {
+    margin: 0 0 1rem;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+}
+
 /* ------------------------------------------------------------------ Hover (real pointers only) */
 
 @media (hover: hover) and (pointer: fine) {
@@ -3655,6 +4160,20 @@ html[data-theme="dark"] .pw-check__icon {
     .panel-nav__link:not(.is-current):hover {
         background: var(--surface-3);
         color: var(--ink);
+    }
+
+    .departure:hover,
+    .attention__list a:hover {
+        background: var(--surface-2);
+    }
+
+    .departure:hover .departure__go {
+        color: var(--brand);
+    }
+
+    .attention__plates a:hover {
+        border-color: var(--brand-line);
+        background: var(--brand-soft);
     }
 
     .date-card:not([aria-current]):hover {
@@ -3730,6 +4249,12 @@ html[data-theme="dark"] .pw-check__icon {
 }
 
 @media (max-width: 959.98px) {
+    /* Company overview: the figures and the two columns stack. */
+    .overview-stats,
+    .overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     .trip-card {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
@@ -3800,6 +4325,50 @@ html[data-theme="dark"] .pw-check__icon {
 @media (max-width: 599.98px) {
     .page-shell {
         padding-top: 1.25rem;
+    }
+
+    /* A departure: time and route on top, how full and the status under the route. */
+    .departure {
+        grid-template-columns: 3rem minmax(0, 1fr) 1.25rem;
+        grid-template-areas:
+            "time route go"
+            "time fill go"
+            "time status go";
+        row-gap: 0.4rem;
+    }
+
+    .departure__time {
+        grid-area: time;
+        align-self: start;
+    }
+
+    .departure__route {
+        grid-area: route;
+    }
+
+    .departure__fill {
+        grid-area: fill;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .departure__status {
+        grid-area: status;
+        justify-self: start;
+    }
+
+    .departure__go {
+        grid-area: go;
+    }
+
+    .attention__list a {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .attention__when {
+        grid-column: 1 / -1;
+        font-size: 0.8rem;
     }
 
     /* Origin above destination; the swap button sits between them at the right. */
