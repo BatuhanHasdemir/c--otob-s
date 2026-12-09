@@ -258,63 +258,7 @@ public sealed class TripService(IApplicationDbContext db, ICurrentUser currentUs
     private static TimeOnly ParseLocalTime(string value) =>
         TimeOnly.ParseExact(value, "HH:mm", CultureInfo.InvariantCulture);
 
-    private IQueryable<TripRow> Rows(IQueryable<Trip> trips) =>
-        from trip in trips
-        join bus in db.Buses on trip.BusId equals bus.Id
-        join origin in db.Cities on trip.OriginCityId equals origin.Id
-        join destination in db.Cities on trip.DestinationCityId equals destination.Id
-        select new TripRow
-        {
-            Id = trip.Id,
-            OriginCityId = origin.Id,
-            OriginCityName = origin.Name,
-            DestinationCityId = destination.Id,
-            DestinationCityName = destination.Name,
-            BusId = bus.Id,
-            BusPlateNumber = bus.PlateNumber,
-            DepartureUtc = trip.DepartureUtc,
-            ArrivalUtc = trip.ArrivalUtc,
-            Price = trip.Price,
-            ListPrice = trip.ListPrice,
-            Status = trip.Status,
-            TotalSeatCount = trip.Seats.Count(),
-            TakenSeatCount = trip.Seats.Count(s => s.Status != TripSeatStatus.Available),
-        };
+    private IQueryable<CompanyTripRow> Rows(IQueryable<Trip> trips) => CompanyTripRows.Query(db, trips);
 
-    private static CompanyTripDto ToDto(TripRow r) => new(
-        r.Id, r.OriginCityId, r.OriginCityName, r.DestinationCityId, r.DestinationCityName, r.BusId,
-        PlateNumbers.Format(r.BusPlateNumber), r.DepartureUtc, r.ArrivalUtc, r.Price, r.ListPrice, r.Status.ToDto(),
-        r.TotalSeatCount, r.TakenSeatCount);
-
-    /// <summary>Flat projection EF can sort and page in SQL before mapping to the DTO.</summary>
-    private sealed class TripRow
-    {
-        public Guid Id { get; init; }
-
-        public int OriginCityId { get; init; }
-
-        public string OriginCityName { get; init; } = string.Empty;
-
-        public int DestinationCityId { get; init; }
-
-        public string DestinationCityName { get; init; } = string.Empty;
-
-        public Guid BusId { get; init; }
-
-        public string BusPlateNumber { get; init; } = string.Empty;
-
-        public DateTime DepartureUtc { get; init; }
-
-        public DateTime ArrivalUtc { get; init; }
-
-        public decimal Price { get; init; }
-
-        public decimal? ListPrice { get; init; }
-
-        public TripStatus Status { get; init; }
-
-        public int TotalSeatCount { get; init; }
-
-        public int TakenSeatCount { get; init; }
-    }
+    private static CompanyTripDto ToDto(CompanyTripRow row) => CompanyTripRows.ToDto(row);
 }

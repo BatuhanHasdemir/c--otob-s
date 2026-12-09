@@ -16,6 +16,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICompanyService, CompanyService>();
+        services.AddScoped<ICompanySummaryService, CompanySummaryService>();
         services.AddScoped<IBusTypeService, BusTypeService>();
         services.AddScoped<IBusService, BusService>();
         services.AddScoped<ICityService, CityService>();
