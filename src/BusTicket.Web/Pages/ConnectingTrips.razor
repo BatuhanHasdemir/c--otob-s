@@ -1,0 +1,141 @@
+@page "/aktarmali-seferler"
+@implements IDisposable
+@inject BusTicketApi Api
+@inject CityCache Cities
+@inject TimeProvider Time
+
+<PageTitle>Aktarmalı seferler</PageTitle>
+<section class="connections">
+    <h1>Aktarmalı seferler</h1>
+    <p>İki sefer arasında aktarma garantisi yoktur. İki bileti birlikte satın alma henüz desteklenmiyor.</p>
+    <form @onsubmit="Search" @onsubmit:preventDefault novalidate>
+        <label>Nereden
+            <select @bind="_origin">
+                <option value="0">Kalkış ili seçin</option>
+                @foreach (var city in _cities) { <option value="@city.Id">@city.Name</option> }
+            </select>
+        </label>
+        <label>Nereye
+            <select @bind="_destination">
+                <option value="0">Varış ili seçin</option>
+                @foreach (var city in _cities) { <option value="@city.Id">@city.Name</option> }
+            </select>
+        </label>
+        <label>İlk kalkış tarihi<input type="date" @bind="_date" /></label>
+        <label>Sayfa boyutu
+            <select @bind="_size"><option>1</option><option>10</option><option>20</option></select>
+        </label>
+        <button type="submit">Sefer ara</button>
+    </form>
+
+    <div aria-live="polite">
+        @if (_error is not null) { <p role="alert">@_error</p> }
+        else if (_loading) { <p>Seferler aranıyor…</p> }
+        else if (_result is { TotalCount: 0 }) { <p>Bu rota ve tarihte uygun aktarmalı sefer bulunamadı.</p> }
+        else if (_result is { } result)
+        {
+            <p>@result.TotalCount yolculuk · Son varış saatine göre sıralı</p>
+            @foreach (var journey in result.Items)
+            {
+                <article>
+                    <h2>@journey.FirstLeg.OriginCityName → @journey.SecondLeg.DestinationCityName</h2>
+                    <p>@Display.Duration(journey.FirstLeg.DepartureUtc, journey.SecondLeg.ArrivalUtc) · Kişi başı <strong>@Display.Money(journey.TotalPricePerPassenger)</strong></p>
+                    <div class="legs">
+                        <ConnectingLeg Leg="journey.FirstLeg" />
+                        <strong class="transfer">Aktarma · @journey.FirstLeg.DestinationCityName · @journey.TransferWaitMinutes dk</strong>
+                        <ConnectingLeg Leg="journey.SecondLeg" />
+                    </div>
+                </article>
+            }
+            <nav aria-label="Sonuç sayfaları">
+                <button disabled="@(result.Page <= 1)" @onclick="() => Load(result.Page - 1)">Önceki</button>
+                <span>Sayfa @result.Page / @((result.TotalCount + result.Size - 1) / result.Size)</span>
+                <button disabled="@(result.Page * result.Size >= result.TotalCount)" @onclick="() => Load(result.Page + 1)">Sonraki</button>
+            </nav>
+        }
+    </div>
+</section>
+
+@code {
+    private IReadOnlyList<CityDto> _cities = [];
+    private int _origin, _destination;
+    private int _size = 20;
+    private DateOnly? _date;
+    private (int Origin, int Destination, DateOnly Date, int Size) _submitted;
+    private CancellationTokenSource? _active;
+    private PagedResult<ConnectingJourneyDto>? _result;
+    private string? _error;
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _date = Display.TodayInTurkey(Time);
+        try { _cities = await Cities.GetAsync(); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ErrorMessages.ForException(ex);
+        }
+    }
+
+    private async Task Search()
+    {
+        _active?.Cancel();
+        _active = null;
+        _loading = false;
+        _result = null;
+        if (_origin == 0 || _destination == 0 || _date is null)
+        {
+            _error = "Kalkış, varış ve tarih seçin.";
+            return;
+        }
+        if (_origin == _destination)
+        {
+            _error = "Kalkış ve varış şehri aynı olamaz.";
+            return;
+        }
+
+        _submitted = (_origin, _destination, _date.Value, _size);
+        await Load(1);
+    }
+
+    private async Task Load(int page)
+    {
+        _active?.Cancel();
+        using var request = new CancellationTokenSource();
+        _active = request;
+        _loading = true;
+        _error = null;
+        _result = null;
+        try
+        {
+            var result = await Api.SearchConnectingTripsAsync(_submitted.Origin, _submitted.Destination,
+                _submitted.Date, page, _submitted.Size, request.Token);
+            if (_active == request && page > 1 && result.TotalCount > 0 && result.Items.Count == 0)
+                result = await Api.SearchConnectingTripsAsync(_submitted.Origin, _submitted.Destination,
+                    _submitted.Date, 1, _submitted.Size, request.Token);
+            if (_active == request)
+                _result = result;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (_active == request)
+                _error = ex is ApiException { Code: ConnectingTripErrors.SearchLimit }
+                    ? "Bu rota ve tarih için arama sınırı aşıldı. Farklı bir tarih deneyin." : ErrorMessages.ForException(ex);
+        }
+        finally
+        {
+            if (_active == request)
+            {
+                _loading = false;
+                _active = null;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _active?.Cancel();
+        _active = null;
+    }
+}
