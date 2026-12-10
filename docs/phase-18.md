@@ -6,8 +6,9 @@ Bu faz PLAN.md'de yoktu, sonradan istendi. İstek:
 
 Kapsam:
 
-- Yalnızca Blazor istemcisinin görünümü (CSS) değişti, bir de onu denetleyen test eklendi.
-- Sunucu, sözleşmeler, veri modeli ve işaretleme (Razor) değişmedi. Migration yok, yeni paket yok, iş kuralı değişmedi.
+- İlk turda yalnızca Blazor istemcisinin görünümü (CSS) değişti, bir de onu denetleyen test eklendi.
+- 2. turda renkler arama sonuçlarına ve sefer sayfasına taşındı. Bunun için birkaç Razor satırı ve istemcinin iki küçük sınıfı (`CompanyMark`, `TripDateCard`) değişti. Ayrıntılar "2. tur" bölümünde.
+- Sunucu, sözleşmeler ve veri modeli değişmedi. Migration yok, yeni paket yok, iş kuralı değişmedi.
 - PLAN.md'ye dokunulmadı.
 
 ## Tasarım okuması
@@ -112,13 +113,96 @@ Tarayıcıda Release derlemesiyle (kendi geçici portlarımda), 1280, 1024 ve 39
 
 ## Varsayımlar
 
-- **Kapsam ana sayfa ve alt bilgi.** İstek "sayfa genel olarak" diyordu ve şikâyet edilen tek düzelik ana sayfanın alt bölümlerindeydi. Alt bilgi bütün yolcu sayfalarında olduğu için renk şeridi oralarda da görünür. Arama, sefer ve bilet sayfaları ile paneller değişmedi. Oralarda renk zaten durumlardan (dolu ve boş koltuk, kadın ve erkek koltuğu, iade, iptal) ve firma rozetlerinden geliyor.
+- **İlk turun kapsamı ana sayfa ve alt bilgiydi.** İstek "sayfa genel olarak" diyordu ve şikâyet edilen tek düzelik ana sayfanın alt bölümlerindeydi. Alt bilgi bütün yolcu sayfalarında olduğu için renk şeridi oralarda da görünür. Arama sonuçları ve sefer sayfası 2. turda, istek üzerine renk aldı. Bilet sayfaları ve paneller değişmedi; oralarda renk durumlardan (iade, iptal, doluluk) ve firma rozetlerinden geliyor.
 - **Renklerin adları ve değerleri benim seçimim.** Altı renk, bir otobüs yolculuğunun manzaralarından seçildi: deniz, orman, güneş, gün batımı, çiçek ve alacakaranlık. Değerler kontrast ölçülerek ayarlandı. İlk seçilen sarı (`#e39b0b`) ve mercan (`#ee6a3f`) beyazda 3:1'in altında kaldığı için koyulaştırıldı.
 - **Hangi bölümün hangi rengi aldığı süs içindir.** Yalnızca yan yana iki bölümün aynı renkte olmaması gözetildi. Altı renk sekiz başlıklı bölüme yetmediği için menekşe (firmalar ve sorular) ile güneş sarısı (neden BusTicket ve rota önerileri) iki kez kullanıldı. Aynı renkteki bölümler birbirinden uzakta.
 - **Fırsat kuponlarının rengi sırayla gelir.** Bir kalkış şehri seçilince (çip) kuponların sırası, dolayısıyla renkleri değişebilir. Renk bir anlam taşımadığı için bu kabul edildi.
 
 ## Bilinen eksikler ve notlar
 
-- **Arama sonuçları, sefer sayfası ve bilet sayfaları renk almadı.** İstenirse aynı değerlerle küçük bir adımda yapılabilir: örneğin sonuç listesinde her firmanın satırı kendi rengini alabilir.
+- **Bilet sayfaları ve paneller renk almadı.** Yalnızca firma rozetleri oralarda da yeni renklerdedir (2. tur). İstenirse bilet listesinde her biletin rota çizgisi de firmanın rengini alabilir.
 - **Gece bantlarının ışıltısı küçük ve parlak olmayan ekranlarda zor seçilebilir.** Gecede bantları asıl ayıran, içlerindeki çizgilerin rengi ve başlık hattıdır.
 - **`color-mix` gerekir.** Uygulamanın geri kalanı da ona dayanıyor. Desteklemeyen eski bir tarayıcıda karıştırılmış zeminler ve yazı tonları görünmez: simge kutuları zeminsiz kalır, sayılar yazı renginde yazılır. Sayfa bozulmaz.
+
+## 2. tur: arama sonuçları ve sefer sayfası
+
+İstek: ilk turun sonunda sorduğum "Aynı renkleri arama sonuçlarına ve sefer sayfasına da uygulayayım mı?" sorusuna "Evet, uygula".
+
+### Tasarım okuması
+
+Bu iki sayfa firmalar üzerine kurulu: her satır bir firmanın seferi, sefer sayfası bir firmanın otobüsü. Bu yüzden buradaki renk, bölümden değil firmadan gelmeli. Firma rozetleri zaten firmanın adından bir renk alıyordu (Faz 9). Ama bu renk 360 derecelik bir çemberden seçiliyordu ve üç demo firmanın üçü de mavi-mor aralığına düşüyordu (Anadolu Ekspres 244°, Karadeniz Hatları 183°, Ege Yıldızı Turizm 263°). Satırları bu renklerle boyamak, şikâyet edilen "yalnızca mavi, yalnızca mor" görünümü tekrarlardı.
+
+Çözüm: bir firmanın rengi artık altı yolculuk renginden biri. Aynı çemberdeki açı altıya bölünerek seçiliyor, yani bir firma her sayfada ve her oturumda yine aynı rengi alıyor. Üç demo firması üç ayrı renk aldı: Anadolu Ekspres gül pembesi, Karadeniz Hatları mercan, Ege Yıldızı Turizm menekşe. Renkler, ilk turdaki gibi her temanın kendi değeriyle çizilir.
+
+Koltukların renkleri değişmedi. Orada renk bir anlam taşır: boş, seçili, kadın yolcunun, erkek yolcunun ve yalnızca bir cinsiyete açık koltuk. Düğmeler de renklerini korudu.
+
+### Ne yapıldı
+
+- **Firma rengi** (`Ui/CompanyMark.cs`):
+  - `TripColours`: stil dosyasındaki altı rengin adları (`lagoon` … `violet`).
+  - `Colour(name)`: firmanın rengi, `TripColours[Hue(name) % 6]`. 360 altının katı olduğundan bu, adın FNV-1a özetinin altıya göre kalanıdır. `Hue` değişmedi.
+  - `ToneStyle(name)`: `--tone:var(--hue-coral)` gibi satır içi stil.
+- **Firma rozeti** (`Components/CompanyTag.razor`, `Components/Home/HomeCompanies.razor`, `.company__badge`):
+  - Rozet `ToneStyle` ile rengini alır. Zemini, çerçevesi ve harfleri bu renkten `color-mix` ile karıştırılır.
+  - Gece teması için ayrı kural gerekmedi; renk temanın yüzeyi ve yazı rengiyle karıştığı için kendiliğinden uyar.
+  - Rozet her yerde değişti: ana sayfadaki firmalar, arama sonuçları, haritanın altındaki fiyat listesi, sefer sayfası, Biletlerim ve bilet ayrıntısı.
+- **Arama sonuçları** (`Pages/Search.razor`):
+  - Her satır (`.trip-card`) firmanın rengini `--tone` olarak alır.
+  - Satırın rota çizgisi bu renkte: kalkışta dolu, varışta halka bir durak, aralarında rengin yarı tonunda bir çizgi.
+  - Fareyle üstüne gelinen satırın zemini bu rengin çok açık bir tonuna döner.
+  - Dolu seferin çizgisi gri kalır.
+  - Başlıktaki iki şehir arasındaki ok mercan rengindedir.
+- **Seferi olan günler** (`Components/TripDateStrip.razor`, `Ui/TripDateCard.cs`):
+  - Hafta sonu günlerinin gün adı ("Cmt", "Paz") takvimlerdeki gibi mercan rengindedir.
+  - `TripDateCard`'a `IsWeekend` ve kartın sınıflarını veren `ClassName` eklendi. Ekrandaki gün marka rengini korur.
+- **Sefer sayfası** (`Pages/Trip.razor`):
+  - Üstteki şerit (`.trip-hero`) firmanın rengini alır. Üst çizgisi 2 piksel kalınlığında ve bu renkte; rota çizgisi ve rozet de aynı renkte.
+  - Üç başlığın solunda ana sayfadaki gibi kısa, duraklı bir hat var: "Koltuk seçin" lagün, "Yolcu bilgileri" menekşe, "Ödeme" yaprak yeşili.
+  - Hat başlığın üstünde değil yanında, böylece Koltuk seçin'in yanındaki yenile düğmesi başlıkla aynı hizada kalır.
+
+### Uçtan uca iz: Karadeniz Hatları'nın bir seferi
+
+1. **Arama:** Yolcu Ankara → İstanbul, 12 Aralık için arar. `Pages/Search.razor` `GET api/trips` ile seferleri alır (sunucu tarafı değişmedi).
+2. **Firmanın rengi:** Her satır için `CompanyMark.ToneStyle("Karadeniz Hatları")` çağrılır. Adın FNV-1a özeti 183°'yi verir. 183 mod 6 = 3, yani `TripColours[3]` = `coral`. Satır `style="--tone:var(--hue-coral)"` ile çizilir.
+3. **Rozet:** Satırdaki `CompanyTag` aynı stili kendi rozetine verir. `.company__badge` harfleri rengin yüzde 62'si ile yazı rengini karıştırarak yazar, zemini rengin yüzde 14'ü ile yüzeyi karıştırarak boyar.
+4. **Rota çizgisi:** `RouteLine` her zamanki gibi çizilir. `.trip-card .route__line` kuralları çizgiyi, dolu durağı ve halkayı `--tone`'dan boyar. Gece temasında `--hue-coral` `#ff8f70`, sabahta `#dd5527` olur.
+5. **Sefer sayfası:** Yolcu Koltuk seç'e basar. `Pages/Trip.razor` aynı stili `.trip-hero`'ya verir. Şeridin üst çizgisi, rozet ve rota çizgisi mercan rengindedir.
+6. **Başlıklar:** Altında `.trip-columns` lagün, `.checkout__people` menekşe, `.checkout__pay` yaprak tonunu tanımlar. `.panel-card__head h2::before` her başlığın solunda kendi tonunda bir hat çizer.
+
+### Kararlar ve nedenleri
+
+- **Firmanın rengi altı renkten seçiliyor, çemberden değil.**
+  - Altı rengin her temada kontrastı ölçülmüş değerleri var (ilk tur). Çemberden seçilen bir ton, sarı ya da açık yeşile düşünce beyaz zeminde okunmayabilirdi.
+  - Sayfanın bütün renkleri tek bir takımdan geliyor.
+  - Bedeli: altı renk olduğu için iki firma aynı rengi alabilir. Rozetin harfleri ve firmanın adı onları yine ayırır. Çemberde de birbirine çok yakın tonlar zaten çıkıyordu (Anadolu Ekspres 244°, Ege Yıldızı 263°).
+- **Seçim yine addan yapılıyor.** Hiçbir şey saklanmıyor, veri modeli değişmiyor. Firma adı değişirse rengi de değişir; bu Faz 9'dan beri böyle.
+- **Koltuklar ve düğmeler renk almadı.** Koltuk haritasında renk kimin nereye oturabileceğini söyler. Ana eylem düğmeleri (Koltuk seç, satın al) vurgu renginde kalır.
+- **Rota çizgisinin rengi yalnızca arama satırında ve sefer şeridinde değişti.** `RouteLine` bilet sayfalarında da kullanılıyor; oradaki çizgi istenmeyen bir değişiklik olmasın diye kurallar `.trip-card` ve `.trip-hero` ile sınırlı.
+- **Hafta sonu bir anlam taşıyor.** Takvimlerde hafta sonu kırmızıyla yazılır. Bu yüzden renk sırayla değil günün kendisine göre veriliyor.
+
+### Testler
+
+Yeni ve değişen testler (10 yeni test):
+
+- `CompanyMarkTests`:
+  - `Colour` her zaman `Hue`'nun işaret ettiği renktir (iki örnekle, `""` → yaprak, `"a"` → gül pembesi).
+  - Üç demo firması üç ayrı renk alır.
+  - `ToneStyle` rengin değerini adıyla verir.
+- `TripDateCardTests`:
+  - Cumartesi ve pazar `date-card--weekend` alır, pazartesi ve cuma almaz.
+  - Dolu bir hafta sonu günü her iki sınıfı da alır.
+- `TripColourTests`: altı renk artık `CompanyMark.TripColours`'tan okunuyor. Böylece bir firmaya verilebilecek her rengin iki temada da stil dosyasında tanımlı olduğu denetleniyor.
+
+Sonuç: Release derlemesi uyarısız. Bütün testler yeşil (1037, bunların 456'sı web testi).
+
+Tarayıcıda Release derlemesiyle (kendi geçici portlarımda), iki temada bakıldı:
+
+- **Arama sonuçları:** Ankara → İstanbul, 12 Aralık. Anadolu Ekspres'in satırları gül pembesi, Karadeniz Hatları'nınki mercan. Cumartesi ve pazar mercan, ekrandaki gün marka renginde. Başlıktaki ok mercan.
+- **Sefer sayfası:** Karadeniz Hatları seferinde şeridin üst çizgisi, rozet ve rota mercan. Yolcu ve ödeme başlıklarını görmek için yerel, geçici veritabanında bir deneme yolcu hesabı açıldı; başlıklar sırayla lagün, menekşe ve yaprak renkli hatlarla göründü.
+- **Taşma:** 1280 ve 390 piksel genişlikte sayfa yana taşmıyor.
+
+### Varsayımlar
+
+- **Renklerin sırası ilk turdaki sıra:** lagün, yaprak, güneş, mercan, gül, menekşe. Bu sıra hangi firmanın hangi rengi alacağını belirler. Demo firmalarına göre ayarlanmadı; yalnızca üçünün ayrı renk aldığı bir testle denetlendi.
+- **Hafta sonu rengi mercan.** Takvimlerin kırmızısına en yakın yolculuk rengi.
+- **Sefer sayfasındaki başlık renkleri süs içindir.** Koltuk için lagün (marka rengine yakın), yolcu için menekşe, ödeme için yaprak (onay) seçildi.
