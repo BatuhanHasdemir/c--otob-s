@@ -5,7 +5,8 @@
  * swaps them; the MudBlazor palettes in Layout/MainLayout.razor use the same values. Morning (light) is lagoon blue,
  * white and bubblegum pink; night (dark) is black, deep purple and sun gold. The brand colour (lagoon blue, or lilac
  * at night) is for controls; the accent (pink, or gold at night) is kept for the passenger's main actions
- * (search, choose a seat, buy).
+ * (search, choose a seat, buy). Six trip colours (lagoon, leaf, sun, coral, rose, violet; phase 18) only decorate:
+ * each home section, its icons and chips, two bands, the live numbers and the footer's opening rule.
  *
  * Motion is functional only: pressed buttons shrink to 0.97, menus and dialogs open in 150-200 ms with a strong
  * ease-out, a passenger page's blocks rise in once, a chosen seat settles in, and the purchase banner appears.
@@ -111,6 +112,24 @@
     --map-arc-deal: #e0559b;
     --map-flow: rgba(255, 255, 255, 0.95);
     --map-stage: radial-gradient(120% 90% at 50% 10%, #ffffff 0%, #eef8fa 55%, #e2f2f5 100%);
+    /* Six trip colours (phase 18, "Colour" at the end of this file): white and lagoon alone made every block of the
+       home page look alike. They tell blocks apart and decorate; controls keep the brand, main actions the accent.
+       Each is at least 3:1 on white; text in a trip colour is mixed with the ink first. */
+    --hue-lagoon: #0a8aa0;
+    --hue-leaf: #23924f;
+    --hue-sun: #bf7c00;
+    --hue-coral: #dd5527;
+    --hue-rose: #d6408c;
+    --hue-violet: #7b61e8;
+    /* Bands behind two sections, warm sand and cool lilac, and the live numbers running from lagoon into indigo
+       with their figures in four light colours. */
+    --band-warm: linear-gradient(180deg, #fff6e8 0%, #fff0ea 100%);
+    --band-cool: linear-gradient(180deg, #f3f0ff 0%, #edf6fb 100%);
+    --stats-bg: radial-gradient(120% 140% at 0% 0%, #0d7285 0%, #0a4f5c 45%, #2b1f6b 100%);
+    --stats-hue-1: #ffd27a;
+    --stats-hue-2: #8ff0d8;
+    --stats-hue-3: #ffb59e;
+    --stats-hue-4: #ffb8da;
 }
 
 html[data-theme="dark"] {
@@ -189,6 +208,17 @@ html[data-theme="dark"] {
     --map-arc-deal: #f7b844;
     --map-flow: rgba(255, 248, 230, 0.95);
     --map-stage: radial-gradient(120% 90% at 50% 10%, #1e1533 0%, #120d1d 55%, #0b0811 100%);
+    /* The trip colours at night: lit, so they read on black, and mostly not purple, so the night is not purple only.
+       The bands are faint washes of gold and teal; the live numbers run from deep teal into the night's purple. */
+    --hue-lagoon: #4fd1d9;
+    --hue-leaf: #5fd39a;
+    --hue-sun: #f7b844;
+    --hue-coral: #ff8f70;
+    --hue-rose: #ff7eb6;
+    --hue-violet: #b89cff;
+    --band-warm: linear-gradient(180deg, rgba(247, 184, 68, 0.075) 0%, rgba(255, 143, 112, 0.05) 100%);
+    --band-cool: linear-gradient(180deg, rgba(79, 209, 217, 0.075) 0%, rgba(95, 211, 154, 0.045) 100%);
+    --stats-bg: radial-gradient(120% 140% at 0% 0%, #0f4654 0%, #1a1030 55%, #2d1856 100%);
 }
 
 /* ------------------------------------------------------------------ Base */
@@ -6441,5 +6471,284 @@ html[data-theme="dark"] .idea-card__place {
 
     .faq::details-content {
         transition-property: opacity, content-visibility;
+    }
+}
+
+/* ================================================================== Colour (phase 18) */
+
+/* The home page was white and lagoon from top to bottom, and purple at night. Each section now takes one of the six
+   trip colours as its tone (--tone): a short stretch of route over its title, the rule that opens it, and its icons,
+   chips and coupons in turn. Two sections stand on a band, the live numbers run from one colour into another with
+   each figure in its own, the account band shades from violet into rose, and the footer opens with all six colours.
+   Softer shades are mixed from the tone (color-mix), so one value per colour and theme is enough. Nothing here moves;
+   the colour of a hovered chip changes like before. */
+
+.home-section {
+    --tone: var(--brand);
+}
+
+.home-section.deals {
+    --tone: var(--hue-rose);
+}
+
+.home-section.why {
+    --tone: var(--hue-sun);
+}
+
+.home-section.companies,
+.home-section.faq-section {
+    --tone: var(--hue-violet);
+}
+
+.home-section.popular {
+    --tone: var(--hue-lagoon);
+}
+
+.home-section.busy-cities {
+    --tone: var(--hue-coral);
+}
+
+.home-section.steps {
+    --tone: var(--hue-leaf);
+}
+
+.home-section.ideas {
+    --tone: var(--hue-sun);
+}
+
+/* The section's tone as a short stretch of route over its title, ending in a stop like the routes of phase 17. */
+.home-section__title::before {
+    content: "";
+    display: block;
+    width: 2.75rem;
+    height: 8px;
+    margin-bottom: 0.65rem;
+    background:
+        radial-gradient(circle at calc(100% - 4px) 50%, var(--tone) 3.5px, transparent 4px),
+        linear-gradient(var(--tone), var(--tone)) 0 50% / calc(100% - 6px) 2px no-repeat;
+}
+
+.home-section__head--center .home-section__title::before {
+    margin-inline: auto;
+}
+
+/* The rule that opens a block takes a little of the tone. */
+.why-grid,
+.company-grid,
+.popular-grid,
+.faq-list {
+    border-top-color: color-mix(in srgb, var(--tone) 55%, var(--line-strong));
+}
+
+/* Bands from edge to edge of the window, like the live numbers: warm sand behind the reasons, cool lilac behind the
+   questions (gold and teal washes at night). border-image paints past the content's edges without widening the
+   page, so nothing scrolls sideways; inside a band the hairlines take its colour too. */
+.home-section.why,
+.home-section.faq-section {
+    padding-block: clamp(2rem, 5vw, 3rem);
+    border-image: var(--band-warm) fill 0 / 0 / 0 100vw;
+}
+
+.home-section.why {
+    --line: color-mix(in srgb, var(--hue-sun) 22%, transparent);
+}
+
+.home-section.faq-section {
+    --line: color-mix(in srgb, var(--hue-violet) 22%, transparent);
+    border-image-source: var(--band-cool);
+}
+
+/* Each reason, step, city, coupon and place in turn takes the next colour. */
+.why-card:nth-child(4n + 1),
+.step:nth-child(3n + 2),
+.city-cloud > li:nth-child(6n + 2),
+.deal-list > li:nth-child(6n + 4),
+.idea-grid > li:nth-child(4n + 2) {
+    --tone: var(--hue-lagoon);
+}
+
+.why-card:nth-child(4n + 2),
+.step:nth-child(3n),
+.city-cloud > li:nth-child(6n + 5),
+.deal-list > li:nth-child(6n + 2),
+.idea-grid > li:nth-child(4n + 4) {
+    --tone: var(--hue-leaf);
+}
+
+.why-card:nth-child(4n + 3),
+.step:nth-child(3n + 1),
+.city-cloud > li:nth-child(6n + 1),
+.deal-list > li:nth-child(6n + 5),
+.idea-grid > li:nth-child(4n + 3) {
+    --tone: var(--hue-coral);
+}
+
+.why-card:nth-child(4n),
+.city-cloud > li:nth-child(6n + 4),
+.deal-list > li:nth-child(6n + 3),
+.idea-grid > li:nth-child(4n + 1) {
+    --tone: var(--hue-violet);
+}
+
+.city-cloud > li:nth-child(6n + 3),
+.deal-list > li:nth-child(6n) {
+    --tone: var(--hue-sun);
+}
+
+.city-cloud > li:nth-child(6n),
+.deal-list > li:nth-child(6n + 1) {
+    --tone: var(--hue-rose);
+}
+
+.why-card__icon {
+    background: color-mix(in srgb, var(--tone) 14%, var(--surface));
+    color: var(--tone);
+}
+
+.step__icon {
+    background: color-mix(in srgb, var(--tone) 14%, var(--surface));
+    box-shadow: inset 0 0 0 2px var(--tone);
+    color: var(--tone);
+}
+
+.step:last-child .step__icon {
+    background: var(--tone);
+    color: var(--surface);
+}
+
+    /* The dashes to the next stop leave in this step's colour. */
+    .step:not(:last-child)::after {
+        border-top-color: color-mix(in srgb, var(--tone) 50%, transparent);
+    }
+
+.city-chip {
+    border-color: color-mix(in srgb, var(--tone) 35%, var(--line));
+    background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+}
+
+.city-chip__trips {
+    color: color-mix(in srgb, var(--tone) 60%, var(--ink));
+}
+
+/* A coupon has a band of its colour along the top, and its tag in the same colour. Not the grey placeholders. */
+.deal-card:not(.deal-card--placeholder) {
+    box-shadow: inset 0 3px 0 var(--tone), var(--shadow-sm);
+}
+
+.deal-card__tag {
+    background: color-mix(in srgb, var(--tone) 12%, var(--surface));
+    color: color-mix(in srgb, var(--tone) 60%, var(--ink));
+}
+
+.idea-card__place::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: var(--tone);
+    vertical-align: 0.05em;
+}
+
+.idea-card__price {
+    color: color-mix(in srgb, var(--tone) 60%, var(--ink));
+}
+
+.faq-section .faq[open] {
+    border-bottom-color: color-mix(in srgb, var(--tone) 60%, transparent);
+}
+
+.faq-section .faq[open] .faq__chevron {
+    color: var(--tone);
+}
+
+/* The live numbers: one colour running into another, each figure and its upright in a colour of its own. */
+.stats-band {
+    background: var(--stats-bg);
+}
+
+.home-stat:nth-child(4n + 1) {
+    --figure: var(--stats-hue-1);
+}
+
+.home-stat:nth-child(4n + 2) {
+    --figure: var(--stats-hue-2);
+}
+
+.home-stat:nth-child(4n + 3) {
+    --figure: var(--stats-hue-3);
+}
+
+.home-stat:nth-child(4n) {
+    --figure: var(--stats-hue-4);
+}
+
+.home-stat {
+    border-left-color: color-mix(in srgb, var(--figure) 60%, transparent);
+}
+
+.home-stat__value {
+    color: var(--figure);
+}
+
+/* The account band shades from violet into rose between two rules in the same colours. */
+.account-cta {
+    border-image: linear-gradient(90deg, var(--hue-violet), var(--hue-rose) 55%, var(--hue-sun)) 1;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--hue-violet) 11%, transparent),
+        color-mix(in srgb, var(--hue-rose) 8%, transparent) 45%,
+        transparent 85%);
+}
+
+.account-cta__icon {
+    background: linear-gradient(135deg, var(--hue-violet), var(--hue-rose));
+    color: var(--on-brand);
+}
+
+/* The footer, on every passenger page, opens with all six colours, and each column's heading takes one. */
+.site-footer {
+    border-top: 3px solid;
+    border-image: linear-gradient(90deg, var(--hue-lagoon), var(--hue-leaf), var(--hue-sun), var(--hue-coral),
+        var(--hue-rose), var(--hue-violet)) 1;
+}
+
+.site-footer__nav > :nth-child(4n + 1) {
+    --tone: var(--hue-lagoon);
+}
+
+.site-footer__nav > :nth-child(4n + 2) {
+    --tone: var(--hue-coral);
+}
+
+.site-footer__nav > :nth-child(4n + 3) {
+    --tone: var(--hue-violet);
+}
+
+.site-footer__nav > :nth-child(4n) {
+    --tone: var(--hue-leaf);
+}
+
+.site-footer__heading {
+    color: color-mix(in srgb, var(--tone, var(--ink)) 62%, var(--ink));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .deal-card:not(.deal-card--placeholder):hover {
+        border-color: color-mix(in srgb, var(--tone) 45%, var(--line));
+        box-shadow: inset 0 3px 0 var(--tone), var(--shadow-lg);
+    }
+
+    .city-chip:hover {
+        border-color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 18%, var(--surface));
+    }
+
+        .city-chip:hover .city-chip__trips {
+            color: color-mix(in srgb, var(--tone) 60%, var(--ink));
+        }
+
+    .popular-row:hover .popular-row__chevron {
+        color: var(--tone);
     }
 }

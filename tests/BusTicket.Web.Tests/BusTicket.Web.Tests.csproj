@@ -19,6 +19,8 @@
   <ItemGroup>
     <!-- The shipped map, to check its 81 provinces and lay out real routes on it (TurkeyMapTests). -->
     <None Include="..\..\src\BusTicket.Web\wwwroot\data\turkey.json" Link="Data\turkey.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The shipped stylesheet, to check that both themes define the trip colours and that they stay legible (TripColourTests). -->
+    <None Include="..\..\src\BusTicket.Web\wwwroot\css\app.css" Link="Data\app.css" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
