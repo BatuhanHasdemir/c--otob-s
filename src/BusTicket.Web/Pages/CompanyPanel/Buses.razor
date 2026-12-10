@@ -19,7 +19,7 @@ else if (_error is not null)
 }
 else
 {
-    <MudGrid Spacing="4">
+    <MudGrid Spacing="0" Class="split split--ruled">
         <MudItem xs="12" md="4">
             @* While a bus is being edited, its row and this form are marked; the title rolls in when the target changes. *@
             <MudPaper Class="@(_editing is null ? "pa-4 panel-form" : "pa-4 panel-form is-editing")" Outlined="true">

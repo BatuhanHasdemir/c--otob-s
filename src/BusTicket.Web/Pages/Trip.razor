@@ -38,7 +38,8 @@ else if (_selection is { } selection)
         </div>
     </section>
 
-    <MudGrid Spacing="4">
+    @* Two columns under the trip's strip, parted by an upright (phase 17); under a turned bus they stack. *@
+    <MudGrid Spacing="0" Class="@(turns ? "split split--stacked trip-columns" : "split trip-columns")">
         <MudItem xs="12" md="@(turns ? 12 : 5)">
             <div class="panel-card">
                 <div class="panel-card__head">

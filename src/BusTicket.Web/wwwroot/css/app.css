@@ -12,6 +12,12 @@
  * Panels, used many times a day, move briefly and quietly (phase 16, "Panel motion"): the tab highlight slides, the
  * content rises in 260 ms, rows follow 25 ms apart. Only transform, opacity and clip-path move; hover effects are
  * for real pointers, and prefers-reduced-motion keeps the fades but drops the movement (end of this file).
+ *
+ * Layout is drawn with lines, not cards (phase 17): content sits on the page itself, and hairlines that meet hold it
+ * together. A strong rule opens a block, hairlines part its rows, a vertical rule parts its columns and meets the
+ * rules above and below it, and things that happen in order hang on a route line with a stop each (today's
+ * departures, the latest records, the three steps of a purchase, the days of the date strip). Only real objects stay
+ * cards: e-tickets, deal coupons, travel photos, the search box, the map, dialogs and menus.
  */
 
 /* ------------------------------------------------------------------ Tokens */
@@ -466,16 +472,19 @@ html[data-at-top]:has(.intro) .appbar.mud-appbar {
     transition: transform 200ms var(--ease-out);
 }
 
-.mud-simple-table {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
+/* A table is ruled, not boxed (phase 17): a strong rule above the header and under the last row, hairlines between. */
+.mud-simple-table,
+.mud-simple-table.mud-table-outlined {
+    background: transparent;
+    border: 0;
+    border-block: 1px solid var(--line-strong);
+    border-radius: 0;
+    box-shadow: none;
 }
 
     .mud-simple-table table thead th {
-        background: var(--surface-2);
+        background: transparent;
+        border-bottom-color: var(--line-strong);
         color: var(--ink-2);
         font-size: 0.75rem;
         font-weight: 600;
@@ -857,14 +866,13 @@ html[data-theme="dark"] .company__badge {
     }
 }
 
+/* Nothing to show: a quiet stretch between two dashed rules, like a road with no traffic on it. */
 .empty-state {
     display: grid;
     justify-items: center;
     gap: 0.75rem;
     padding: 2.5rem 1.5rem;
-    border: 1px dashed var(--line-strong);
-    border-radius: var(--radius);
-    background: var(--surface);
+    border-block: 1px dashed var(--line-strong);
     text-align: center;
 }
 
@@ -1575,17 +1583,20 @@ html[data-theme="dark"] .scene__grade--night {
     background: var(--map-arc-deal);
 }
 
-/* The week's routes: one card per destination, cheapest first. */
+/* The week's routes, cheapest first, as stops on a line (phase 17): each column is one line that starts at the rule
+   above, with a dot per destination, pink where a trip is discounted, and a hairline between two stops. */
 .route-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    gap: 0.75rem;
+    gap: 0 2rem;
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--line-strong);
     list-style: none;
 }
 
 .route-card {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -1595,25 +1606,46 @@ html[data-theme="dark"] .scene__grade--night {
     gap: 0.2rem 0.75rem;
     width: 100%;
     height: 100%;
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--map-arc);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    padding: 0.8rem 0.4rem 0.8rem 1.6rem;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
     color: var(--ink);
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: transform 120ms var(--ease-out), box-shadow 150ms ease, border-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
-.route-card--deal {
-    border-left-color: var(--map-arc-deal);
+    .route-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: -1px;
+        left: calc(0.45rem - 1px);
+        width: 2px;
+        background: color-mix(in oklab, var(--map-arc) 35%, transparent);
+    }
+
+    .route-card::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0.15rem;
+        width: 0.6rem;
+        height: 0.6rem;
+        margin-top: -0.3rem;
+        border-radius: 50%;
+        background: var(--map-arc);
+        box-shadow: 0 0 0 3px var(--bg);
+    }
+
+.route-card--deal::after {
+    background: var(--map-arc-deal);
 }
 
 .route-card:active {
-    transform: scale(0.98);
+    background: var(--surface-3);
 }
 
 .route-card:focus-visible {
@@ -1651,14 +1683,16 @@ html[data-theme="dark"] .scene__grade--night {
 
 .skeleton--route {
     height: 4.5rem;
+    margin-top: 0.75rem;
 }
 
-/* A route's price list: one row per company, cheapest first; a row opens the search on that day. */
+/* A route's price list: one row per company, cheapest first, ruled like a timetable (phase 17); a row opens the
+   search on that day. */
 .offer-list {
     display: grid;
-    gap: 0.6rem;
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--line-strong);
     list-style: none;
 }
 
@@ -1667,18 +1701,15 @@ html[data-theme="dark"] .scene__grade--night {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 1rem;
-    padding: 0.9rem 0.75rem 0.9rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    padding: 0.9rem 0.5rem 0.9rem 0.75rem;
+    border-bottom: 1px solid var(--line);
     color: var(--ink);
     text-decoration: none;
-    transition: transform 120ms var(--ease-out), box-shadow 150ms ease, border-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
 .offer-row:active {
-    transform: scale(0.99);
+    background: var(--surface-3);
 }
 
 .offer-row:focus-visible {
@@ -1710,6 +1741,7 @@ html[data-theme="dark"] .scene__grade--night {
 
 .skeleton--offer {
     height: 4.6rem;
+    margin-top: 0.6rem;
 }
 
 #nasil-calisir {
@@ -2004,10 +2036,11 @@ html[data-theme="dark"] .scene__grade--night {
     position: relative;
 }
 
+/* The days stand on one line, like marks on a ruler (phase 17): a short tick between two days, the day on screen
+   underlined where it meets the line. */
 .date-strip__list {
     position: relative;
     display: flex;
-    gap: 0.5rem;
     /* Room for the focus outline, which the scrolling box would otherwise clip. */
     margin: -5px;
     padding: 5px;
@@ -2037,21 +2070,30 @@ html[data-theme="dark"] .scene__grade--night {
     }
 
     .date-strip__list > li {
+        position: relative;
         flex: none;
+        border-bottom: 1px solid var(--line-strong);
         scroll-snap-align: start;
     }
+
+        .date-strip__list > li + li::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 1px;
+            height: 0.75rem;
+            background: var(--line-strong);
+        }
 
 .date-card {
     display: grid;
     gap: 0.1rem;
     min-width: 6.25rem;
-    padding: 0.6rem 0.8rem 0.65rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
+    padding: 0.6rem 0.8rem 0.7rem;
     color: var(--ink);
     text-decoration: none;
-    transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    transition: transform 120ms var(--ease-out), background-color 150ms ease, box-shadow 150ms ease;
 }
 
 
@@ -2087,9 +2129,8 @@ html[data-theme="dark"] .scene__grade--night {
 
 /* The day whose results are on screen. */
 .date-card[aria-current] {
-    border-color: var(--brand);
     background: var(--brand-soft);
-    box-shadow: inset 0 0 0 1px var(--brand);
+    box-shadow: inset 0 -3px 0 var(--brand);
 }
 
     .date-card[aria-current] .date-card__weekday {
@@ -2103,15 +2144,16 @@ html[data-theme="dark"] .scene__grade--night {
 
 .date-card--placeholder {
     display: block;
+    flex: none;
     width: 6.25rem;
     height: 5.4rem;
-    border: 0;
+    margin-right: 0.5rem;
+    border-radius: var(--radius-sm);
 }
 
-/* "Sonraki 30 gün": a day card's shape with a dashed edge, so it reads as an action rather than a day. */
+/* "Sonraki 30 gün": a day's shape in the brand colour, so it reads as an action rather than a day. */
 .date-card--more {
-    border-style: dashed;
-    border-color: var(--brand-line);
+    border: 0;
     background: transparent;
     font: inherit;
     text-align: left;
@@ -2196,10 +2238,13 @@ html[data-theme="dark"] .scene__grade--night {
     margin-top: 2.5rem;
 }
 
+/* Three stops on one dashed route (phase 17): each step's icon is a stop, and the dashes run from one to the next. On
+   a narrow screen the route turns downwards. */
 .steps__list {
+    --step-gap: 2rem;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    gap: var(--step-gap);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -2207,14 +2252,20 @@ html[data-theme="dark"] .scene__grade--night {
 }
 
 .step {
+    position: relative;
     display: flex;
-    gap: 1rem;
-    padding: 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    flex-direction: column;
+    gap: 0.9rem;
 }
+
+    .step:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 21px;
+        left: calc(44px + 0.75rem);
+        right: calc(0.75rem - var(--step-gap));
+        border-top: 2px dashed var(--brand-line);
+    }
 
 .step__icon {
     flex: none;
@@ -2222,9 +2273,15 @@ html[data-theme="dark"] .scene__grade--night {
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 50%;
     background: var(--brand-soft);
+    box-shadow: inset 0 0 0 2px var(--brand);
     color: var(--brand);
+}
+
+.step:last-child .step__icon {
+    background: var(--brand);
+    color: var(--on-brand);
 }
 
 .step h3 {
@@ -2260,10 +2317,18 @@ html[data-theme="dark"] .scene__grade--night {
         color: var(--ink);
     }
 
+/* The trips are rows of one list under a strong rule, parted by hairlines (phase 17); each row's own route line
+   carries the eye from departure to arrival. */
 .trip-list {
     display: grid;
-    gap: 0.75rem;
+    border-top: 1px solid var(--line-strong);
 }
+
+    .trip-list > .skeleton--card {
+        height: 100px;
+        margin-top: 0.75rem;
+        border-radius: var(--radius-sm);
+    }
 
 .trip-card {
     display: grid;
@@ -2271,12 +2336,9 @@ html[data-theme="dark"] .scene__grade--night {
     grid-template-areas: "company route meter buy";
     align-items: center;
     gap: 1.5rem;
-    padding: 1.25rem 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
-    transition: transform 200ms var(--ease-out), box-shadow 150ms ease, border-color 150ms ease;
+    padding: 1.25rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 150ms ease;
 }
 
 .trip-card__company { grid-area: company; }
@@ -2291,12 +2353,7 @@ html[data-theme="dark"] .scene__grade--night {
     gap: 0.5rem;
 }
 
-.trip-card--full {
-    background: var(--surface-2);
-    box-shadow: none;
-}
-
-    .trip-card--full .price {
+.trip-card--full .price {
         color: var(--ink-3);
     }
 
@@ -2362,30 +2419,53 @@ html[data-theme="dark"] .scene__grade--night {
 
 /* ------------------------------------------------------------------ Trip page and seat map */
 
+/* The trip runs as one strip between two rules (phase 17): company, route and price, parted by uprights that meet
+   both rules. The seat map and the checkout hang from its lower rule as two columns with an upright between them
+   (MudGrid "split" in Pages/Trip.razor); under a turned bus, or on a narrow screen, they stack with a hairline. */
 .trip-hero {
     display: grid;
     grid-template-columns: minmax(180px, 1fr) minmax(280px, 2.4fr) auto;
-    align-items: center;
-    gap: 2rem;
-    margin-bottom: 1.25rem;
-    padding: 1.5rem 1.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border-block: 1px solid var(--line-strong);
 }
 
+    .trip-hero > * {
+        padding-block: 1.5rem;
+    }
+
+        .trip-hero > :not(:last-child) {
+            padding-right: 2rem;
+        }
+
+        .trip-hero > * + * {
+            padding-left: 2rem;
+            border-left: 1px solid var(--line);
+        }
+
+    .trip-hero > .route {
+        align-content: center;
+    }
+
 .trip-hero__price {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
     text-align: right;
 }
 
 .panel-card {
     height: 100%;
-    padding: 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    padding-top: 1.5rem;
+}
+
+.trip-columns.split--stacked > .mud-grid-item + .mud-grid-item {
+    border-top: 1px solid var(--line);
+}
+
+@media (max-width: 959.98px) {
+    .trip-columns > .mud-grid-item + .mud-grid-item {
+        border-top: 1px solid var(--line);
+    }
 }
 
 .panel-card__head {
@@ -2668,12 +2748,10 @@ html[data-theme="dark"] .scene__grade--night {
         }
 }
 
+/* Each passenger under a dashed line, like the perforation between two tickets (phase 17). */
 .passenger {
-    margin-bottom: 0.75rem;
-    padding: 1rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface-2);
+    padding: 1rem 0 1.1rem;
+    border-top: 1px dashed var(--line-strong);
     animation: page-in 200ms var(--ease-out) backwards;
 }
 
@@ -2783,19 +2861,23 @@ html[data-theme="dark"] .scene__grade--night {
 }
 
 @media (min-width: 960px) {
+    /* The upright between passengers and payment starts at the hairline above them (phase 17). */
     .checkout--split {
         display: grid;
         grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
         align-items: start;
+        padding-top: 0;
     }
 
         .checkout--split .checkout__people {
+            padding-top: 1.5rem;
             padding-right: 2rem;
         }
 
         .checkout--split .checkout__pay {
             align-self: stretch;
             margin-top: 0;
+            padding-top: 1.5rem;
             padding-left: 2rem;
             border-left: 1px solid var(--line);
         }
@@ -3273,12 +3355,10 @@ html[data-theme="dark"] .scene__grade--night {
     margin: clamp(0rem, 3vw, 2rem) auto 0;
 }
 
+    /* The form under a rule in the brand colour, not in a box (phase 17). */
     .auth-single .auth-form__body {
-        padding: 1.5rem;
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        background: var(--surface);
-        box-shadow: var(--shadow-md);
+        padding-top: 1.5rem;
+        border-top: 2px solid var(--brand);
     }
 
 /* The main button carries a soft shadow in the brand colour, so it reads as the way forward. */
@@ -3461,20 +3541,19 @@ html[data-theme="dark"] .pw-check__icon {
 
 /* ------------------------------------------------------------------ Panels */
 
+/* The tabs sit on a rule that runs the width of the page (phase 17); the current tab is underlined where it meets
+   the rule, and the label is parted from the tabs by a short upright that stands on it. The bar keeps the page's own
+   colour, so it hides what scrolls under it without looking like a box. */
 .panel-nav {
     position: sticky;
     top: calc(var(--mud-appbar-height, 64px) + 0.75rem);
     z-index: 10;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+    align-items: stretch;
     margin-bottom: 1.5rem;
-    padding: 0.3rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--bg);
 }
 
 /* Covers the gap between the app bar and the stuck nav, so scrolled content does not show through it. */
@@ -3490,7 +3569,11 @@ html[data-theme="dark"] .pw-check__icon {
 }
 
 .panel-nav__label {
-    padding: 0 0.5rem 0 0.75rem;
+    display: flex;
+    align-items: center;
+    margin-right: 0.35rem;
+    padding: 0 1rem 0 0;
+    border-right: 1px solid var(--line);
     color: var(--ink-3);
     font-size: 0.7rem;
     font-weight: 700;
@@ -3499,25 +3582,26 @@ html[data-theme="dark"] .pw-check__icon {
     white-space: nowrap;
 }
 
+/* Tabs touch (no gap), so an underline sliding from one to another never breaks; the list overlaps the rule by a
+   pixel, so the underline covers it. */
 .panel-nav__links {
     position: relative;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    margin-bottom: -1px;
 }
 
 .panel-nav__link {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.5rem 0.8rem;
-    border-radius: var(--radius-sm);
+    padding: 0.8rem 0.8rem 0.75rem;
     color: var(--ink-2);
     font-size: 0.9rem;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
-    transition: color 150ms ease, background-color 150ms ease, transform 120ms var(--ease-out);
+    transition: color 150ms ease, box-shadow 150ms ease, transform 120ms var(--ease-out);
 }
 
     .panel-nav__link:active {
@@ -3525,22 +3609,20 @@ html[data-theme="dark"] .pw-check__icon {
     }
 
     .panel-nav__link.is-current {
-        background: var(--brand-soft);
+        box-shadow: inset 0 -2px 0 var(--brand);
         color: var(--brand);
     }
 
 /* The highlight (phase 16): the same tabs again in the active colours, over the real ones and clipped to the current
    tab by js/panel.js. Moving the clip slides the highlight over from the tab the previous page showed; inside the clip
-   the words are already in the active colour, so each one changes exactly where the highlight passes. The background
-   is the copy's own, not each tab's, so the gaps between tabs are covered on the way. Hidden until placed: without
-   the script the current tab keeps the highlight above. */
+   the words are already in the active colour, so each one changes exactly where the highlight passes. Since phase 17
+   the highlight is an underline: every tab of the copy carries one and the tabs touch, so the line slides unbroken.
+   Hidden until placed: without the script the current tab keeps the underline above. */
 .panel-nav__active {
     position: absolute;
     inset: 0;
     display: flex;
     flex-wrap: inherit;
-    gap: inherit;
-    background: var(--brand-soft);
     clip-path: inset(0 100% 0 0);
     visibility: hidden;
     pointer-events: none;
@@ -3548,6 +3630,7 @@ html[data-theme="dark"] .pw-check__icon {
 }
 
     .panel-nav__active > .panel-nav__link {
+        box-shadow: inset 0 -2px 0 var(--brand);
         color: var(--brand);
         transition: none;
     }
@@ -3559,7 +3642,7 @@ html[data-theme="dark"] .pw-check__icon {
 /* Under the highlight the current tab looks like the others, at once (no fade), so a slide never shows it twice.
    It does not shrink when pressed either: the copy over it would not. */
 .panel-nav__links[data-pill] > .panel-nav__link.is-current {
-    background: none;
+    box-shadow: none;
     color: var(--ink-2);
     transition: none;
 }
@@ -3575,6 +3658,68 @@ html[data-theme="dark"] .pw-check__icon {
     justify-content: space-between;
     gap: 0.75rem;
     margin-bottom: 1rem;
+}
+
+/* A form or a filter in a panel is a section under a rule, not a box (phase 17): the fields line up with the page's
+   edges, the rule above says where the section starts. */
+.page-shell--panel .mud-paper {
+    border: 0;
+    border-top: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+    .page-shell--panel .mud-paper.pa-3,
+    .page-shell--panel .mud-paper.pa-4,
+    .page-shell--panel .mud-paper.pa-6 {
+        padding-inline: 0 !important;
+    }
+
+/* Columns parted by an upright (phase 17): a MudGrid with Spacing="0" and the class "split". With "split--ruled" a
+   strong rule runs over all the columns and the upright hangs from it; a column's own opening rule (a form's, a
+   table's) gives way to it. Below MudBlazor's md breakpoint (960 px) the columns stack. */
+.split > .mud-grid-item {
+    min-width: 0;
+}
+
+.split--ruled {
+    border-top: 1px solid var(--line-strong);
+}
+
+    .split--ruled > .mud-grid-item {
+        position: relative;
+        padding-top: 1.25rem;
+    }
+
+        .split--ruled > .mud-grid-item > .mud-paper:first-child {
+            border-top: 0;
+            padding-top: 0 !important;
+        }
+
+        .split--ruled > .mud-grid-item > .mud-simple-table:first-child {
+            border-top: 0;
+        }
+
+@media (min-width: 960px) {
+    .split:not(.split--stacked) > .mud-grid-item:not(:last-child) {
+        padding-right: 2rem;
+    }
+
+    .split:not(.split--stacked) > .mud-grid-item + .mud-grid-item {
+        padding-left: 2rem;
+        border-left: 1px solid var(--line);
+    }
+}
+
+.split--stacked > .mud-grid-item + .mud-grid-item {
+    margin-top: 1.5rem;
+}
+
+@media (max-width: 959.98px) {
+    .split > .mud-grid-item + .mud-grid-item {
+        margin-top: 1.5rem;
+    }
 }
 
 /* Bus type editor: empty cells are dashed, paired seats green with a bar towards the neighbour. */
@@ -3682,24 +3827,25 @@ html[data-theme="dark"] .pw-check__icon {
     margin-bottom: 0.75rem;
 }
 
+/* The figures run as one strip between two rules (phase 17); an upright parts the two weeks and meets both rules. */
 .overview-stats {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-.overview-group,
-.overview-card {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border-block: 1px solid var(--line-strong);
 }
 
 .overview-group {
-    padding: 1.1rem 1.25rem 1.25rem;
+    min-width: 0;
+    padding: 1.1rem 1.5rem 1.25rem;
 }
+
+    .overview-group:first-child {
+        padding-left: 0;
+    }
+
+    .overview-group + .overview-group {
+        border-left: 1px solid var(--line);
+    }
 
 .overview-group__title {
     display: flex;
@@ -3792,22 +3938,39 @@ html[data-theme="dark"] .pw-check__icon {
     background: var(--ok-bar);
 }
 
+/* Under the strip, two columns with an upright between them that hangs from the strip's lower rule down to the rule
+   that closes the screen; on the right, its two parts are parted by a hairline. */
 .overview-grid {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line-strong);
+}
+
+    .overview-grid[aria-hidden="true"] {
+        column-gap: 2rem;
+        padding-block: 1.25rem;
+    }
+
+.overview-card {
+    min-width: 0;
+    padding: 1.25rem 0 1.5rem;
+}
+
+.overview-grid > .overview-card {
+    padding-right: 2rem;
 }
 
 .overview-side {
     display: grid;
-    gap: 1rem;
+    align-content: start;
+    min-width: 0;
+    padding-left: 2rem;
+    border-left: 1px solid var(--line);
 }
 
-.overview-card {
-    padding: 1.25rem;
-}
+    .overview-side > .overview-card + .overview-card {
+        border-top: 1px solid var(--line);
+    }
 
 .overview-card__head {
     display: flex;
@@ -3842,16 +4005,50 @@ html[data-theme="dark"] .pw-check__icon {
     font-weight: 600;
 }
 
+/* Today's and tomorrow's departures hang on one route line (phase 17): a ring for each day, a dot for each trip. The
+   line is drawn in pieces (each day's heading, each departure), which meet end to end; it starts at the first ring
+   and stops at the last dot. */
 .overview-day {
+    --day-gap: 1.1rem;
+    position: relative;
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
-    margin: 1.1rem 0 0.25rem;
+    margin: 0;
+    padding: var(--day-gap) 0 0.25rem 1.5rem;
     font: 650 0.95rem/1.3 var(--font-display);
 }
 
     .overview-card__head + .overview-day {
-        margin-top: 0;
+        --day-gap: 0rem;
+    }
+
+    .overview-day::before,
+    .departures > li::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: calc(0.45rem - 1px);
+        width: 2px;
+        background: var(--brand-line);
+    }
+
+    .overview-card__head + .overview-day::before {
+        top: 0.6rem;
+    }
+
+    .overview-day::after {
+        content: "";
+        position: absolute;
+        top: calc(var(--day-gap) + 0.17rem);
+        left: 0;
+        width: 0.9rem;
+        height: 0.9rem;
+        box-sizing: border-box;
+        border: 2px solid var(--brand);
+        border-radius: 50%;
+        background: var(--bg);
     }
 
     .overview-day span {
@@ -3869,22 +4066,67 @@ html[data-theme="dark"] .pw-check__icon {
     list-style: none;
 }
 
-/* One departure per row: time, route with plate and duration, how full, status, and a way into the trip. */
+.departures {
+    padding-left: 1.5rem;
+}
+
+    .departures > li {
+        position: relative;
+    }
+
+        .departures > li::before {
+            left: calc(-1.05rem - 1px);
+        }
+
+    .departures:last-of-type > li:last-child::before {
+        bottom: 50%;
+    }
+
+        /* The trip's stop: brand for one still to go, grey once it has left, red when it was cancelled. */
+        .departures > li::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: -1.35rem;
+            width: 0.6rem;
+            height: 0.6rem;
+            margin-top: -0.3rem;
+            border-radius: 50%;
+            background: var(--brand);
+            box-shadow: 0 0 0 3px var(--bg);
+        }
+
+        .departures > li:has(> .is-departed)::after {
+            background: var(--line-strong);
+        }
+
+        .departures > li:has(> .is-cancelled)::after {
+            background: var(--bad);
+        }
+
+/* One departure per row: time, route with plate and duration, how full, status, and a way into the trip. The hairline
+   between two departures starts at the route line, so each row branches off it. */
 .departure {
+    position: relative;
     display: grid;
     grid-template-columns: 3.4rem minmax(0, 1fr) 7rem minmax(0, auto) 1.25rem;
     align-items: center;
     gap: 0.75rem;
     margin: 0 -0.5rem;
     padding: 0.6rem 0.5rem;
-    border-top: 1px solid var(--line);
     color: inherit;
     text-decoration: none;
     transition: background-color 150ms ease;
 }
 
-.departures li:first-child .departure {
-    border-top: 0;
+.departures > li + li > .departure::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: -0.55rem;
+    height: 1px;
+    background: var(--line);
 }
 
 .departure__time {
@@ -4068,25 +4310,29 @@ html[data-theme="dark"] .pw-check__icon {
         transition: border-color 150ms ease, background-color 150ms ease;
     }
 
-/* The latest records, each with a dot in the colour of what happened (added, changed, removed, security). */
+/* The latest records, each with a dot in the colour of what happened (added, changed, removed, security), joined by a
+   thin line from one dot to the next (phase 17); the hairline between two records starts after the line. */
 .recent__item {
+    --dot: 1.05rem;
     position: relative;
     display: grid;
     gap: 0.1rem;
     padding: 0.55rem 0 0.55rem 1.1rem;
-    border-top: 1px solid var(--line);
+    background: linear-gradient(var(--line), var(--line)) 1.1rem 0 / calc(100% - 1.1rem) 1px no-repeat;
     font-size: 0.875rem;
 }
 
     .recent__item:first-child {
+        --dot: 0.5rem;
         padding-top: 0;
-        border-top: 0;
+        background: none;
     }
 
     .recent__item::before {
         content: "";
         position: absolute;
-        top: 1.05rem;
+        z-index: 1;
+        top: var(--dot);
         left: 0.1rem;
         width: 0.45rem;
         height: 0.45rem;
@@ -4094,8 +4340,14 @@ html[data-theme="dark"] .pw-check__icon {
         background: var(--brand);
     }
 
-    .recent__item:first-child::before {
-        top: 0.5rem;
+    .recent__item:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: calc(var(--dot) + 0.225rem);
+        bottom: -1.275rem;
+        left: calc(0.325rem - 0.5px);
+        width: 1px;
+        background: var(--line-strong);
     }
 
 .recent__item--created::before {
@@ -4119,13 +4371,26 @@ html[data-theme="dark"] .pw-check__icon {
     font-size: 0.78rem;
 }
 
-/* The passenger's search and map, folded at the bottom. */
+/* The passenger's search and map, folded at the bottom: one more row under the screen's closing rule (phase 17). */
 .overview-passenger.mud-expansion-panels {
-    border-color: var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border: 0;
+    border-bottom: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
+
+    .overview-passenger .mud-expand-panel {
+        background: transparent;
+    }
+
+        .overview-passenger .mud-expand-panel .mud-expand-panel-header.mud-expand-panel-header-gutters {
+            padding-inline: 0 0.25rem;
+        }
+
+        .overview-passenger .mud-expand-panel .mud-expand-panel-content.mud-expand-panel-gutters {
+            padding-inline: 0;
+        }
 
 .overview-passenger__title {
     display: flex;
@@ -4214,7 +4479,9 @@ html[data-theme="dark"] .pw-check__icon {
     animation: panel-in 300ms var(--ease-out) backwards;
 }
 
-/* The row being edited and its form are marked in the brand colour, so the eye goes from one to the other. */
+/* The row being edited and its form are marked in the brand colour, so the eye goes from one to the other: the row is
+   tinted with a bar at its start, and the stretch of the rule over the form turns brand and thicker, drawn from the
+   left (phase 17). */
 .page-shell--panel .mud-simple-table tbody > tr.is-editing {
     background: var(--brand-soft);
 }
@@ -4223,40 +4490,48 @@ html[data-theme="dark"] .pw-check__icon {
         box-shadow: inset 3px 0 0 var(--brand);
     }
 
-.panel-form.mud-paper-outlined {
-    transition: border-color 200ms ease, box-shadow 200ms ease;
+.split--ruled > .mud-grid-item:has(> .panel-form.is-editing)::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--brand);
+    animation: rule-in 280ms var(--ease-slide);
 }
 
-    .panel-form.mud-paper-outlined.is-editing {
-        border-color: var(--brand-line);
-        box-shadow: 0 0 0 3px var(--focus-ring);
+@keyframes rule-in {
+    from {
+        clip-path: inset(0 100% 0 0);
     }
+}
 
-/* The overview in reading order: the two groups of figures, the departures, then the cards beside them. Its wrappers
-   only lay the cards out, so they do not move themselves. */
+/* The overview in reading order: the two groups of figures, the departures, then the parts beside them. The boxes
+   hold the rules, which stay put (phase 17); what is inside them rises in. */
 .page-shell--panel > .overview-stats,
 .page-shell--panel > .overview-grid {
     animation: none;
 }
 
-.overview-group,
-.overview-card {
+.overview-group > *,
+.overview-card > * {
     animation: panel-in 300ms var(--ease-out) 40ms backwards;
 }
 
-.overview-group + .overview-group {
+.overview-group + .overview-group > * {
     animation-delay: 80ms;
 }
 
-.overview-grid > .overview-card {
+.overview-grid > .overview-card > * {
     animation-delay: 120ms;
 }
 
-.overview-side > .overview-card {
+.overview-side > .overview-card > * {
     animation-delay: 160ms;
 }
 
-    .overview-side > .overview-card + .overview-card {
+    .overview-side > .overview-card + .overview-card > * {
         animation-delay: 200ms;
     }
 
@@ -4319,25 +4594,26 @@ html[data-theme="dark"] .pw-check__icon {
         fill: color-mix(in oklab, var(--map-reach), var(--map-arc) 22%);
     }
 
-    .tmap-pin:not(.tmap-pin--origin):hover,
-    .route-card:hover,
-    .offer-row:hover {
+    .tmap-pin:not(.tmap-pin--origin):hover {
         border-color: var(--brand-line, var(--line-strong));
         box-shadow: var(--shadow-lg);
     }
 
-    .trip-card:not(.trip-card--full):hover,
     .ticket-mini:hover {
         border-color: var(--line-strong);
         box-shadow: var(--shadow-md);
     }
 
-    /* A card that leads somewhere lifts a little under the pointer; pressing it settles it again. */
+    /* A ticket that leads somewhere lifts a little under the pointer; pressing it settles it again. A row of a ruled
+       list (a trip, a route, a company's offer) stays where it is and is tinted from line to line (phase 17). */
+    .ticket-mini:hover:not(:active) {
+        transform: translateY(-2px);
+    }
+
     .route-card:hover:not(:active),
     .offer-row:hover:not(:active),
-    .ticket-mini:hover:not(:active),
     .trip-card:not(.trip-card--full):hover {
-        transform: translateY(-2px);
+        background: var(--surface);
     }
 
     /* A button's arrow leans the way it leads. */
@@ -4355,13 +4631,13 @@ html[data-theme="dark"] .pw-check__icon {
     }
 
     .panel-nav__link:not(.is-current):hover {
-        background: var(--surface-3);
+        box-shadow: inset 0 -2px 0 var(--line-strong);
         color: var(--ink);
     }
 
     .departure:hover,
     .attention__list a:hover {
-        background: var(--surface-2);
+        background: var(--surface);
     }
 
     .departure:hover .departure__go {
@@ -4374,12 +4650,10 @@ html[data-theme="dark"] .pw-check__icon {
     }
 
     .date-card:not([aria-current]):hover {
-        border-color: var(--brand-line);
-        background: var(--surface-2);
+        background: var(--surface);
     }
 
     .date-card.date-card--more:hover {
-        border-color: var(--brand);
         background: var(--brand-soft);
     }
 
@@ -4446,10 +4720,29 @@ html[data-theme="dark"] .pw-check__icon {
 }
 
 @media (max-width: 959.98px) {
-    /* Company overview: the figures and the two columns stack. */
+    /* Company overview: the figures and the two columns stack, and the uprights between them turn into hairlines. */
     .overview-stats,
     .overview-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .overview-group {
+        padding-inline: 0;
+    }
+
+        .overview-group + .overview-group {
+            border-top: 1px solid var(--line);
+            border-left: 0;
+        }
+
+    .overview-grid > .overview-card {
+        padding-right: 0;
+    }
+
+    .overview-side {
+        padding-left: 0;
+        border-top: 1px solid var(--line);
+        border-left: 0;
     }
 
     .trip-card {
@@ -4461,14 +4754,25 @@ html[data-theme="dark"] .pw-check__icon {
         gap: 1.1rem;
     }
 
+    /* The trip's strip: company and price above, parted by an upright; the route under a hairline. */
     .trip-hero {
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 1.25rem;
     }
 
-        .trip-hero .route {
+        .trip-hero > :not(:last-child) {
+            padding-right: 1.25rem;
+        }
+
+        .trip-hero > * + * {
+            padding-left: 1.25rem;
+        }
+
+        .trip-hero > .route {
             grid-column: 1 / -1;
             grid-row: 2;
+            padding-inline: 0;
+            border-top: 1px solid var(--line);
+            border-left: 0;
         }
 
     /* Sign-in and sign-up: the frame becomes a short strip above the form, with its still frame only (no film to
@@ -4502,9 +4806,25 @@ html[data-theme="dark"] .pw-check__icon {
         padding-block: 0;
     }
 
+    /* The steps' route turns downwards: the icon beside the words, the dashes from one icon down to the next. */
     .steps__list {
+        --step-gap: 1.5rem;
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .step {
+        flex-direction: row;
+        gap: 1rem;
+    }
+
+        .step:not(:last-child)::after {
+            top: calc(44px + 0.5rem);
+            right: auto;
+            bottom: calc(0.5rem - var(--step-gap));
+            left: 21px;
+            border-top: 0;
+            border-left: 2px dashed var(--brand-line);
+        }
 
     .ticket__facts {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4532,6 +4852,16 @@ html[data-theme="dark"] .pw-check__icon {
             "time fill go"
             "time status go";
         row-gap: 0.4rem;
+    }
+
+    /* The row is taller than its time, so the stop sits level with the time, and the line ends there. */
+    .departures > li::after {
+        top: 0.825rem;
+        margin-top: 0;
+    }
+
+    .departures:last-of-type > li:last-child::before {
+        bottom: calc(100% - 1.125rem);
     }
 
     .departure__time {
@@ -4758,15 +5088,15 @@ html[data-theme="dark"] .pw-check__icon {
     }
 
     .trip-card {
-        padding: 1.1rem;
+        padding: 1.1rem 0.25rem;
     }
 
-    .trip-hero {
-        padding: 1.25rem;
+    .trip-hero > * {
+        padding-block: 1.1rem;
     }
 
     .panel-card {
-        padding: 1.1rem;
+        padding-top: 1.25rem;
     }
 
     .bus {
@@ -4896,6 +5226,7 @@ html[data-theme="dark"] .pw-check__icon {
     @keyframes panel-in { from { opacity: 0; } }
     @keyframes panel-row-in { from { opacity: 0; } }
     @keyframes fill-in { from { opacity: 0; } }
+    @keyframes rule-in { from { opacity: 0; } }
 
     @keyframes pin-in { from { opacity: 0; } }
 
@@ -4975,10 +5306,8 @@ html[data-theme="dark"] .pw-check__icon {
 
 .home-note {
     margin: 0;
-    padding: 1rem 1.25rem;
-    border: 1px dashed var(--line-strong);
-    border-radius: var(--radius);
-    background: var(--surface-2);
+    padding: 1rem 0;
+    border-block: 1px dashed var(--line-strong);
     color: var(--ink-2);
 }
 
@@ -5269,12 +5598,13 @@ html[data-theme="dark"] .pw-check__icon {
 
 /* ---------------------------------------------------------- Why BusTicket */
 
+/* Four reasons in four columns under one rule, parted by uprights that stand on it (phase 17). */
 .why-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--line-strong);
     list-style: none;
 }
 
@@ -5282,12 +5612,16 @@ html[data-theme="dark"] .pw-check__icon {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
-    padding: 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    padding: 1.5rem 1.5rem 0.5rem;
 }
+
+    .why-card:first-child {
+        padding-left: 0;
+    }
+
+    .why-card + .why-card {
+        border-left: 1px solid var(--line);
+    }
 
 .why-card__icon {
     display: grid;
@@ -5314,12 +5648,14 @@ html[data-theme="dark"] .pw-check__icon {
 
 /* ---------------------------------------------------------- Companies */
 
+/* The companies as a ruled list in columns (phase 17): a rule above, a hairline under each company. */
 .company-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 1rem;
+    gap: 0 2rem;
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--line-strong);
     list-style: none;
 }
 
@@ -5328,11 +5664,8 @@ html[data-theme="dark"] .pw-check__icon {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0.9rem;
-    padding: 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--line);
 }
 
 .company__badge--lg {
@@ -5367,7 +5700,7 @@ html[data-theme="dark"] .pw-check__icon {
     justify-content: space-between;
     gap: 0.25rem 0.75rem;
     padding-top: 0.75rem;
-    border-top: 1px solid var(--line);
+    border-top: 1px dashed var(--line);
     color: var(--ink-2);
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
@@ -5379,12 +5712,14 @@ html[data-theme="dark"] .pw-check__icon {
 
 /* ---------------------------------------------------------- Popular routes */
 
+/* Popular routes as a timetable in three columns (phase 17): a rule above, a hairline under each route. */
 .popular-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 0 2rem;
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--line-strong);
     list-style: none;
 }
 
@@ -5394,17 +5729,15 @@ html[data-theme="dark"] .pw-check__icon {
     align-items: center;
     gap: 0.75rem;
     height: 100%;
-    padding: 0.85rem 0.75rem 0.85rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    padding: 0.85rem 0.4rem;
+    border-bottom: 1px solid var(--line);
     color: var(--ink);
     text-decoration: none;
-    transition: transform 160ms var(--ease-out), border-color 160ms ease, box-shadow 200ms ease;
+    transition: background-color 160ms ease;
 }
 
     .popular-row:active {
-        transform: scale(0.98);
+        background: var(--surface-3);
     }
 
     .popular-row .price-tag {
@@ -5437,6 +5770,8 @@ html[data-theme="dark"] .pw-check__icon {
 
 /* ---------------------------------------------------------- Live numbers (in place of an award band) */
 
+/* A band from edge to edge of the window (phase 17), not a card: its content lines up with the page's, and its
+   figures are parted by uprights. */
 .stats-band {
     position: relative;
     display: grid;
@@ -5444,11 +5779,10 @@ html[data-theme="dark"] .pw-check__icon {
     align-items: center;
     gap: 1.5rem 2.5rem;
     overflow: hidden;
-    padding: clamp(1.5rem, 4vw, 2.5rem);
-    border-radius: calc(var(--radius) + 8px);
+    margin-inline: calc(50% - 50vw);
+    padding: clamp(2rem, 5vw, 3rem) max(1.5rem, calc(50vw - 640px + 1.5rem));
     background: radial-gradient(120% 140% at 0% 0%, var(--hero-2) 0%, var(--hero) 62%);
     color: var(--on-hero);
-    box-shadow: var(--shadow-lg);
     isolation: isolate;
 }
 
@@ -5557,15 +5891,15 @@ html[data-theme="dark"] .pw-check__icon {
 
 /* ---------------------------------------------------------- Account band (in place of the app download band) */
 
+/* Between two rules in the brand colour, with a wash that fades to the right (phase 17). */
 .account-cta {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 1rem 1.5rem;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border: 1px solid var(--brand-line);
-    border-radius: calc(var(--radius) + 8px);
-    background: linear-gradient(135deg, var(--brand-soft), var(--surface) 70%);
+    padding: clamp(1.25rem, 3vw, 2rem) clamp(0.75rem, 2vw, 1.5rem);
+    border-block: 1px solid var(--brand-line);
+    background: linear-gradient(90deg, var(--brand-soft), transparent 75%);
 }
 
 .account-cta__icon {
@@ -5601,25 +5935,23 @@ html[data-theme="dark"] .pw-check__icon {
 
 /* ---------------------------------------------------------- Questions: native details, opened with a short slide */
 
+/* Questions under one rule, a hairline under each (phase 17); an open one's line turns the brand colour. */
 .faq-list {
     display: grid;
-    gap: 0.6rem;
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--line-strong);
     list-style: none;
 }
 
 .faq {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    border-bottom: 1px solid var(--line);
     interpolate-size: allow-keywords;
-    transition: border-color 200ms ease, box-shadow 200ms ease;
+    transition: border-color 200ms ease;
 }
 
     .faq[open] {
-        border-color: var(--brand-line);
-        box-shadow: var(--shadow-md);
+        border-bottom-color: var(--brand-line);
     }
 
     .faq summary {
@@ -5627,8 +5959,7 @@ html[data-theme="dark"] .pw-check__icon {
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        padding: 1rem 1.1rem 1rem 1.25rem;
-        border-radius: inherit;
+        padding: 1rem 0.25rem;
         font-weight: 650;
         list-style: none;
         cursor: pointer;
@@ -5671,7 +6002,7 @@ html[data-theme="dark"] .pw-check__icon {
 .faq__answer {
     max-width: 75ch;
     margin: 0;
-    padding: 0 1.25rem 1.1rem;
+    padding: 0 0.25rem 1.1rem;
     color: var(--ink-2);
     line-height: 1.6;
 }
@@ -5941,8 +6272,7 @@ html[data-theme="dark"] .idea-card__place {
     }
 
     .popular-row:hover {
-        border-color: var(--brand-line);
-        box-shadow: var(--shadow-md);
+        background: var(--surface);
     }
 
         .popular-row:hover .popular-row__chevron {
@@ -5993,8 +6323,18 @@ html[data-theme="dark"] .idea-card__place {
 }
 
 @media (max-width: 959.98px) {
+    /* Two reasons a row: an upright parts each pair, a hairline the rows. */
     .why-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .why-card:nth-child(odd) {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .why-card:nth-child(n + 3) {
+        border-top: 1px solid var(--line);
     }
 
     .stats-band {
@@ -6055,6 +6395,16 @@ html[data-theme="dark"] .idea-card__place {
     .idea-grid {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .why-card {
+        padding-inline: 0;
+        border-left: 0;
+    }
+
+        .why-card + .why-card {
+            border-top: 1px solid var(--line);
+            border-left: 0;
+        }
 
     .site-footer__inner,
     .site-footer__legal {

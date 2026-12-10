@@ -22,7 +22,7 @@ else
 {
     <EditForm Model="_form" OnValidSubmit="SaveAsync">
         <DataAnnotationsValidator />
-        <MudGrid Spacing="4">
+        <MudGrid Spacing="0" Class="split split--ruled">
             <MudItem xs="12" md="5">
                 <MudStack Spacing="3">
                     <MudTextField T="string" Label="Ad" @bind-Value="_form.Name" For="@(() => _form.Name)"
