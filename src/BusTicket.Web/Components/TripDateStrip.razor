@@ -56,7 +56,7 @@
                 @foreach (var card in _cards)
                 {
                     <li @key="card.Date">
-                        <a href="@card.Href" class="@(card.IsFull ? "date-card date-card--full" : "date-card")"
+                        <a href="@card.Href" class="@card.ClassName"
                            data-date="@card.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
                            aria-current="@(card.Date == Selected ? "date" : null)" aria-label="@card.AccessibleName">
                             <span class="date-card__weekday">@card.Weekday</span>

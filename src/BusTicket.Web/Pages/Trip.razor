@@ -28,7 +28,8 @@ else if (_selection is { } selection)
     // each the full width. A long bus stays upright beside the checkout.
     var turns = SeatMapShape.CanTurn(selection.Map);
     <h1 class="visually-hidden">@trip.OriginCityName → @trip.DestinationCityName, @trip.CompanyName</h1>
-    <section class="trip-hero">
+    @* The strip takes the company's colour (phase 18): its upper rule, the badge and the route line. *@
+    <section class="trip-hero" style="@CompanyMark.ToneStyle(trip.CompanyName)">
         <CompanyTag Name="@trip.CompanyName" Sub="@Display.Day(trip.DepartureUtc)" />
         <RouteLine DepartureUtc="trip.DepartureUtc" ArrivalUtc="trip.ArrivalUtc" Origin="@trip.OriginCityName"
                    Destination="@trip.DestinationCityName" Large="true" />

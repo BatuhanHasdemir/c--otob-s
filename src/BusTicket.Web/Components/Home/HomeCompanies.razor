@@ -12,7 +12,7 @@
         @foreach (var company in Companies.Select(CompanyCard.From))
         {
             <li @key="company.Name" class="company-card">
-                <span class="company__badge company__badge--lg" style="@($"--hue:{CompanyMark.Hue(company.Name)}")" aria-hidden="true">
+                <span class="company__badge company__badge--lg" style="@CompanyMark.ToneStyle(company.Name)" aria-hidden="true">
                     @CompanyMark.Initials(company.Name)
                 </span>
                 <span class="company-card__text">

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using BusTicket.Web.Ui;
 
 namespace BusTicket.Web.Tests;
 
@@ -10,7 +11,8 @@ namespace BusTicket.Web.Tests;
 /// </summary>
 public sealed partial class TripColourTests
 {
-    private static readonly string[] Colours = ["lagoon", "leaf", "sun", "coral", "rose", "violet"];
+    // The colours a company can be given (Ui/CompanyMark.cs) are the ones the stylesheet must define.
+    private static readonly IReadOnlyList<string> Colours = CompanyMark.TripColours;
 
     public static TheoryData<string> Themes => new() { "light", "dark" };
 

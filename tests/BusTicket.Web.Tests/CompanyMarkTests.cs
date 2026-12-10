@@ -47,6 +47,32 @@ public sealed class CompanyMarkTests
     [Fact]
     public void Different_companies_usually_get_different_hues() =>
         Assert.NotEqual(CompanyMark.Hue("Anadolu Ekspres"), CompanyMark.Hue("Ege Yıldızı Turizm"));
+
+    [Theory]
+    [InlineData("")] // hue 61: 61 mod 6 = 1
+    [InlineData("a")] // hue 340: 340 mod 6 = 4
+    public void Colour_is_the_trip_colour_its_hue_points_to(string name) =>
+        Assert.Equal(CompanyMark.TripColours[CompanyMark.Hue(name) % 6], CompanyMark.Colour(name));
+
+    [Fact]
+    public void Colour_of_the_examples()
+    {
+        Assert.Equal("leaf", CompanyMark.Colour(""));
+        Assert.Equal("rose", CompanyMark.Colour("a"));
+    }
+
+    [Fact]
+    public void The_three_demo_companies_get_three_different_colours()
+    {
+        // The seeded companies (DemoDataSeeder) side by side on the home page and in search results.
+        string[] demo = ["Anadolu Ekspres", "Karadeniz Hatları", "Ege Yıldızı Turizm"];
+
+        Assert.Equal(3, demo.Select(CompanyMark.Colour).Distinct().Count());
+    }
+
+    [Fact]
+    public void Tone_style_names_the_colour_s_token() =>
+        Assert.Equal("--tone:var(--hue-rose)", CompanyMark.ToneStyle("a"));
 }
 
 public sealed class DaysLaterTests

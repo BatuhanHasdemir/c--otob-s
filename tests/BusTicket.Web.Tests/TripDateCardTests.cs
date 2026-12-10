@@ -50,6 +50,22 @@ public class TripDateCardTests
     }
 
     [Theory]
+    [InlineData(2026, 12, 12, "date-card date-card--weekend")] // Saturday
+    [InlineData(2026, 12, 13, "date-card date-card--weekend")] // Sunday
+    [InlineData(2026, 12, 14, "date-card")] // Monday
+    [InlineData(2026, 12, 18, "date-card")] // Friday
+    public void Weekend_days_are_marked(int year, int month, int day, string expected) =>
+        Assert.Equal(expected, TripDateCard.From(new TripDateDto(new DateOnly(year, month, day), 1, 500m, 10), 34, 6, Today).ClassName);
+
+    [Fact]
+    public void A_full_weekend_day_is_both_full_and_weekend()
+    {
+        var card = TripDateCard.From(new TripDateDto(new DateOnly(2026, 12, 20), 2, 450m, 0), 34, 6, Today);
+
+        Assert.Equal("date-card date-card--full date-card--weekend", card.ClassName);
+    }
+
+    [Theory]
     [InlineData("650", "₺650")]
     [InlineData("1300", "₺1.300")]
     [InlineData("499.90", "₺499,90")]

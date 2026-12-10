@@ -33,4 +33,21 @@ public static class CompanyMark
 
         return (int)(hash % 360);
     }
+
+    /// <summary>
+    /// The six trip colours of the stylesheet (phase 18), each a <c>--hue-*</c> token with a morning and a night value.
+    /// </summary>
+    public static IReadOnlyList<string> TripColours { get; } = ["lagoon", "leaf", "sun", "coral", "rose", "violet"];
+
+    /// <summary>
+    /// The company's colour: one of the six trip colours, picked by its hue. Since 360 is a multiple of six, this is
+    /// the FNV-1a of the name modulo six.
+    /// </summary>
+    public static string Colour(string name) => TripColours[Hue(name) % TripColours.Count];
+
+    /// <summary>
+    /// The inline style that gives an element the company's colour as its tone: its badge, and in a trip row or on the
+    /// trip page also its route line (phase 18).
+    /// </summary>
+    public static string ToneStyle(string name) => $"--tone:var(--hue-{Colour(name)})";
 }

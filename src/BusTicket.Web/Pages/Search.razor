@@ -62,7 +62,9 @@
             @foreach (var trip in _result.Items)
             {
                 var full = trip.AvailableSeatCount == 0;
-                <article @key="trip.TripId" class="@(full ? "trip-card trip-card--full" : "trip-card")">
+                @* The row takes its company's colour (phase 18): the badge and the route line from departure to arrival. *@
+                <article @key="trip.TripId" class="@(full ? "trip-card trip-card--full" : "trip-card")"
+                         style="@CompanyMark.ToneStyle(trip.CompanyName)">
                     <div class="trip-card__company">
                         <CompanyTag Name="@trip.CompanyName" Sub="@($"{trip.OriginCityName} → {trip.DestinationCityName}")" />
                     </div>

@@ -25,6 +25,13 @@ public sealed record TripDateCard(
     string Href,
     string AccessibleName)
 {
+    /// <summary>Saturday or Sunday: the strip writes the weekday in coral, as calendars do (phase 18).</summary>
+    public bool IsWeekend => Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    /// <summary>The card's classes: a full day is greyed out, a weekend day has its weekday in coral.</summary>
+    public string ClassName =>
+        "date-card" + (IsFull ? " date-card--full" : string.Empty) + (IsWeekend ? " date-card--weekend" : string.Empty);
+
     public static TripDateCard From(TripDateDto day, int originCityId, int destinationCityId, DateOnly today)
     {
         var isFull = day.AvailableSeatCount == 0;

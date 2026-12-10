@@ -6,7 +6,8 @@
  * white and bubblegum pink; night (dark) is black, deep purple and sun gold. The brand colour (lagoon blue, or lilac
  * at night) is for controls; the accent (pink, or gold at night) is kept for the passenger's main actions
  * (search, choose a seat, buy). Six trip colours (lagoon, leaf, sun, coral, rose, violet; phase 18) only decorate:
- * each home section, its icons and chips, two bands, the live numbers and the footer's opening rule.
+ * each home section, its icons and chips, two bands, the live numbers and the footer's opening rule; every company
+ * (its badge, and its route line in trip rows and on the trip page); the trip page's headings; weekend days.
  *
  * Motion is functional only: pressed buttons shrink to 0.97, menus and dialogs open in 150-200 ms with a strong
  * ease-out, a passenger page's blocks rise in once, a chosen seat settles in, and the purchase banner appears.
@@ -699,7 +700,8 @@ html[data-at-top]:has(.intro) .appbar.mud-appbar {
     color: var(--bad);
 }
 
-/* Company mark: two letters in the company's own colour (Ui/CompanyMark.cs). */
+/* Company mark: two letters in the company's own colour (Ui/CompanyMark.cs), one of the six trip colours since phase 18
+   (set inline as --tone). The shades are mixed with the theme's surface, line and ink, so one rule fits both themes. */
 .company {
     display: flex;
     align-items: center;
@@ -716,15 +718,9 @@ html[data-at-top]:has(.intro) .appbar.mud-appbar {
     border-radius: 10px;
     font: 700 0.85rem/1 var(--font-display);
     letter-spacing: 0.02em;
-    color: hsl(var(--hue) 70% 30%);
-    background: hsl(var(--hue) 85% 94%);
-    box-shadow: inset 0 0 0 1px hsl(var(--hue) 60% 84%);
-}
-
-html[data-theme="dark"] .company__badge {
-    color: hsl(var(--hue) 90% 80%);
-    background: hsl(var(--hue) 60% 50% / 0.16);
-    box-shadow: inset 0 0 0 1px hsl(var(--hue) 70% 65% / 0.35);
+    color: color-mix(in srgb, var(--tone, var(--brand)) 62%, var(--ink));
+    background: color-mix(in srgb, var(--tone, var(--brand)) 14%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--brand)) 35%, transparent);
 }
 
 .company__text {
@@ -6750,5 +6746,84 @@ html[data-theme="dark"] .idea-card__place {
 
     .popular-row:hover .popular-row__chevron {
         color: var(--tone);
+    }
+}
+
+/* ---------------------------------------------------------- Search results and the trip page (phase 18, second round) */
+
+/* A company's colour is one of the six (Ui/CompanyMark.cs). A trip row and the trip page's strip take it as their tone
+   (inline --tone): its route line runs from a filled stop to a ringed one in that colour, a hovered row is washed with
+   it, and the strip's upper rule is drawn in it. A full trip's line stays grey. The seats keep their own colours,
+   since there colour says who may sit where, and the buttons keep theirs. */
+.trip-card .route__line,
+.trip-hero .route__line {
+    background: color-mix(in srgb, var(--tone) 50%, var(--line-strong));
+}
+
+    .trip-card .route__line::before,
+    .trip-hero .route__line::before {
+        background: var(--tone);
+    }
+
+    .trip-card .route__line::after,
+    .trip-hero .route__line::after {
+        border-color: var(--tone);
+    }
+
+.trip-card--full .route__line {
+    background: var(--line-strong);
+}
+
+    .trip-card--full .route__line::before {
+        background: var(--ink-3);
+    }
+
+    .trip-card--full .route__line::after {
+        border-color: var(--ink-3);
+    }
+
+.trip-hero {
+    border-top: 2px solid var(--tone);
+}
+
+/* The arrow between the two cities of the results page. */
+.page-head__arrow {
+    color: var(--hue-coral);
+}
+
+/* Weekends in the strip of days with trips, as calendars mark them; the day on screen keeps the brand colour. */
+.date-card--weekend .date-card__weekday {
+    color: color-mix(in srgb, var(--hue-coral) 70%, var(--ink));
+}
+
+/* The trip page's headings, each beside a short stretch of route in its own colour: the seats lagoon, the passengers
+   violet, the payment leaf. Beside the text rather than above it, so the refresh button stays level with it. */
+.trip-columns {
+    --tone: var(--hue-lagoon);
+}
+
+.checkout__people {
+    --tone: var(--hue-violet);
+}
+
+.checkout__pay {
+    --tone: var(--hue-leaf);
+}
+
+.trip-columns .panel-card__head h2::before {
+    content: "";
+    display: inline-block;
+    width: 1.75rem;
+    height: 8px;
+    margin-right: 0.6rem;
+    vertical-align: 0.2em;
+    background:
+        radial-gradient(circle at calc(100% - 4px) 50%, var(--tone) 3.5px, transparent 4px),
+        linear-gradient(var(--tone), var(--tone)) 0 50% / calc(100% - 6px) 2px no-repeat;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .trip-card:not(.trip-card--full):hover {
+        background: color-mix(in srgb, var(--tone) 6%, var(--surface));
     }
 }
