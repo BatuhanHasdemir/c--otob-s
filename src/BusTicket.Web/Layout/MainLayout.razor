@@ -19,6 +19,8 @@
             <MudIconButton Icon="@(_mode == ThemeMode.Dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
                            Color="Color.Inherit" OnClick="ToggleTheme" aria-label="@ThemeModes.SwitchLabel(_mode)"
                            title="@ThemeModes.SwitchLabel(_mode)" Class="appbar-theme" />
+            <MudButton Href="aktarmali-seferler" Color="Color.Inherit" StartIcon="@Icons.Material.Outlined.SwapHoriz"
+                       Class="appbar-action" title="Aktarmalı Seferler">Aktarmalı Seferler</MudButton>
             <AuthorizeView>
                 <Authorized>
                     <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
