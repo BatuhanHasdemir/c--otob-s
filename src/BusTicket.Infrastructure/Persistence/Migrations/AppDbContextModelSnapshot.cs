@@ -15,7 +15,7 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("BusTicket.Domain.Audit.AuditLog", b =>
                 {
@@ -174,6 +174,142 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                     b.ToTable("Bookings", (string)null);
                 });
 
+            modelBuilder.Entity("BusTicket.Domain.Bookings.ConnectingPassenger", b =>
+                {
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FirstSeat")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SecondSeat")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PurchaseId", "Position");
+
+                    b.HasIndex("PurchaseId", "FirstSeat")
+                        .IsUnique();
+
+                    b.HasIndex("PurchaseId", "SecondSeat")
+                        .IsUnique();
+
+                    b.ToTable("ConnectingPassengers");
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Bookings.ConnectingPurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FailureCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("State", "ExpiresUtc");
+
+                    b.HasIndex("UserId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("ConnectingPurchases");
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Bookings.ConnectingPurchaseLeg", b =>
+                {
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("AllocationPaymentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ArrivalUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DepartureUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DestinationCityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OriginCityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UnitPrice")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PurchaseId", "Position");
+
+                    b.HasIndex("AllocationPaymentId")
+                        .IsUnique();
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("DestinationCityId");
+
+                    b.HasIndex("OriginCityId");
+
+                    b.ToTable("ConnectingPurchaseLegs", t =>
+                        {
+                            t.HasCheckConstraint("CK_ConnectingPurchaseLeg_Position", "Position IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("BusTicket.Domain.Bookings.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -247,6 +383,56 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                         .HasFilter("\"TicketId\" IS NOT NULL");
 
                     b.ToTable("Refunds", (string)null);
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Bookings.SimulatedPurchaseOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("BusinessKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ChargeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FailureCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChargeId");
+
+                    b.HasIndex("PurchaseId");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasFilter("Succeeded = 1");
+
+                    b.HasIndex("Kind", "BusinessKey")
+                        .IsUnique();
+
+                    b.ToTable("SimulatedPurchaseOperations");
                 });
 
             modelBuilder.Entity("BusTicket.Domain.Bookings.Ticket", b =>
@@ -1252,6 +1438,62 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BusTicket.Domain.Bookings.ConnectingPassenger", b =>
+                {
+                    b.HasOne("BusTicket.Domain.Bookings.ConnectingPurchase", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Bookings.ConnectingPurchase", b =>
+                {
+                    b.HasOne("BusTicket.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Bookings.ConnectingPurchaseLeg", b =>
+                {
+                    b.HasOne("BusTicket.Domain.Bookings.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("AllocationPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BusTicket.Domain.Bookings.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BusTicket.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BusTicket.Domain.Locations.City", null)
+                        .WithMany()
+                        .HasForeignKey("DestinationCityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BusTicket.Domain.Locations.City", null)
+                        .WithMany()
+                        .HasForeignKey("OriginCityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BusTicket.Domain.Bookings.ConnectingPurchase", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BusTicket.Domain.Bookings.Payment", b =>
                 {
                     b.HasOne("BusTicket.Domain.Bookings.Booking", null)
@@ -1273,6 +1515,20 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TicketId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("BusTicket.Domain.Bookings.SimulatedPurchaseOperation", b =>
+                {
+                    b.HasOne("BusTicket.Domain.Bookings.SimulatedPurchaseOperation", null)
+                        .WithMany()
+                        .HasForeignKey("ChargeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BusTicket.Domain.Bookings.ConnectingPurchase", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BusTicket.Domain.Bookings.Ticket", b =>

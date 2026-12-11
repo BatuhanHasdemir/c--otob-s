@@ -89,6 +89,7 @@ public sealed class GlobalExceptionHandler(
         ErrorKind.Conflict => StatusCodes.Status409Conflict,
         ErrorKind.BusinessRule => StatusCodes.Status422UnprocessableEntity,
         ErrorKind.PaymentDeclined => StatusCodes.Status402PaymentRequired,
+        ErrorKind.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
         ErrorKind.ExternalServiceFailure => StatusCodes.Status502BadGateway,
         _ => StatusCodes.Status500InternalServerError,
     };

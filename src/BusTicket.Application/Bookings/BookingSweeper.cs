@@ -32,7 +32,8 @@ public sealed class BookingSweeper(
     {
         var cutoff = clock.UtcNow - options.Value.PendingTimeout;
         var staleIds = await db.Bookings
-            .Where(b => b.Status == BookingStatus.PendingPayment && b.CreatedAtUtc < cutoff)
+            .Where(b => b.Status == BookingStatus.PendingPayment && b.CreatedAtUtc < cutoff
+                && !db.ConnectingPurchaseLegs.Any(l => l.BookingId == b.Id))
             .OrderBy(b => b.CreatedAtUtc)
             .Select(b => b.Id)
             .ToListAsync(cancellationToken);
@@ -56,7 +57,8 @@ public sealed class BookingSweeper(
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             var booking = await db.Bookings.SingleAsync(b => b.Id == bookingId, cancellationToken);
-            if (booking.Status != BookingStatus.PendingPayment)
+            if (booking.Status != BookingStatus.PendingPayment
+                || await db.ConnectingPurchaseLegs.AnyAsync(l => l.BookingId == bookingId, cancellationToken))
             {
                 return false;
             }

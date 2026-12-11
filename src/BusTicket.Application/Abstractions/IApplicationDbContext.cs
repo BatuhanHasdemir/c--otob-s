@@ -34,6 +34,14 @@ public interface IApplicationDbContext
 
     DbSet<TripSeat> TripSeats { get; }
 
+    DbSet<ConnectingPurchase> ConnectingPurchases { get; }
+
+    DbSet<ConnectingPurchaseLeg> ConnectingPurchaseLegs { get; }
+
+    DbSet<ConnectingPassenger> ConnectingPassengers { get; }
+
+    DbSet<SimulatedPurchaseOperation> SimulatedPurchaseOperations { get; }
+
     DbSet<Booking> Bookings { get; }
 
     DbSet<Ticket> Tickets { get; }
@@ -53,6 +61,8 @@ public interface IApplicationDbContext
 
     /// <summary>Cleared before a step that must re-read rows another request may have changed meanwhile.</summary>
     ChangeTracker ChangeTracker { get; }
+
+    bool IsWriteLockTimeout(Exception exception);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

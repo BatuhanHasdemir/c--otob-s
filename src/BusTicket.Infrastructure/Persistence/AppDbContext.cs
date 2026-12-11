@@ -38,6 +38,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     public DbSet<TripSeat> TripSeats => Set<TripSeat>();
 
+    public DbSet<ConnectingPurchase> ConnectingPurchases => Set<ConnectingPurchase>();
+
+    public DbSet<ConnectingPurchaseLeg> ConnectingPurchaseLegs => Set<ConnectingPurchaseLeg>();
+
+    public DbSet<ConnectingPassenger> ConnectingPassengers => Set<ConnectingPassenger>();
+
+    public DbSet<SimulatedPurchaseOperation> SimulatedPurchaseOperations => Set<SimulatedPurchaseOperation>();
+
     public DbSet<Booking> Bookings => Set<Booking>();
 
     public DbSet<Ticket> Tickets => Set<Ticket>();
@@ -51,6 +59,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     /// <summary>The caller's company, used by the company isolation query filter. Only CompanyAdmins have one.</summary>
     public Guid? CurrentCompanyId =>
         currentUser.Role == Application.Auth.Roles.CompanyAdmin ? currentUser.CompanyId : null;
+
+    public bool IsWriteLockTimeout(Exception exception) =>
+        exception.GetBaseException() is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 5 or 6 };
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

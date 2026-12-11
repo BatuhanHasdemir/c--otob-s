@@ -158,7 +158,7 @@ public sealed class BookingService(
         return trip;
     }
 
-    private static void EnsureSelectionAllowed(IReadOnlyCollection<TripSeat> seats, IReadOnlyCollection<SeatRequest> requests)
+    internal static void EnsureSelectionAllowed(IReadOnlyCollection<TripSeat> seats, IReadOnlyCollection<SeatRequest> requests)
     {
         var result = SeatSelectionPolicy.Evaluate(
             seats.Select(s => new SeatSnapshot(s.SeatNumber, s.AdjacentSeatNumber, s.IsTaken, s.OccupantGender)).ToList(),
