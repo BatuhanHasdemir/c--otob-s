@@ -51,3 +51,43 @@ Kapsamdaki yolcu davranışları doğrulandı. Açık kabul koşulu uyarısız R
 Tarayıcı betikleri `%TEMP%\bt-navigation-review-6e4a3767` içinde. Fixture için API `51180`, baz Web `51181`, inceleme Web `51182` portlarında çalıştı. İki geçici Web kopyasında `appsettings.Development.json` ve HTML’nin `connect-src` API portu `51180` olarak ayarlandı. Her Web kopyası `dotnet build src/BusTicket.Web/BusTicket.Web.csproj -c Release -v:q --no-restore '-p:WarningsNotAsErrors=NU1902%3BNU1903'` ile yeniden derlendi. Gerçek API istekleri ve tarayıcı güvenlik kontrolleri kullanıldı. Geçici süreçler kapatıldı. Kullanıcının açık geliştirme süreçleri ve veritabanları korundu.
 
 BLOCKED — VERIFICATION INCOMPLETE
+
+# Güncel main sonrası son inceleme
+
+11 Aralık 2026 · `feat/connecting-trips-navigation` · `da88f66cb26fd78e5b9093a14c8adddc8729e008`
+
+## Git kapsamı ve main entegrasyonu
+
+İnceleme başında çalışma ağacı ve indeks temizdi. `git ls-remote origin refs/heads/main refs/heads/feat/connecting-trips-navigation`, uzak dal uçlarının yerel kayıtlarla eşleştiğini gösterdi. `main` ve `origin/main` aynı `bb537920cf41db8cf76b511bd5c8a3ef337af56d` revizyonunda. Bu revizyon, `da88f66` birleştirmesinin ikinci ebeveyni ve `git merge-base --is-ancestor origin/main HEAD` çıkış kodu 0 verdi.
+
+`git diff --name-status origin/main HEAD` yalnızca iki gezinme raporunu ve `MainLayout.razor` dosyasını gösterdi. Tek uygulama farkı `AuthorizeView` öncesindeki iki satırlık **Aktarmalı Seferler** bağlantısı. İlk ebeveyn `338e07d` ile karşılaştırmada yalnızca merkezi paket dosyası ve iki güvenlik raporu değişti. `Directory.Packages.props` için HEAD, `origin/main` ve güvenlik commit’i `f2b1b87` aynı Git blob kimliğini taşıyor (`1cc865c96cfecababdb8fa0e0555faef2184db9d`).
+
+## Standart Release derlemesi
+
+`git archive --format=zip -o $archive HEAD` ile oluşturulan temiz kopyada `dotnet build BusTicket.slnx -c Release -v:q` çıkış kodu 0 verdi. **0 uyarı, 0 hata**. Komut uyarı bastırma parametresi içermiyordu. Yerel x64 çalıştırıcıda .NET ve ASP.NET Core paylaşılan runtime’ları 10.0.16.
+
+## NuGet denetimi ve CT-NAV-01
+
+`dotnet restore BusTicket.slnx --force --no-http-cache` dokuz projeyi başarıyla geri yükledi. `dotnet package list --project BusTicket.slnx --vulnerable --include-transitive --no-restore --format json` çıkış kodu 0 verdi. Nuget.org dokuz projenin hiçbirinde açık bildirmedi.
+
+Dokuz projenin Release MSBuild değerlendirmesinde `NuGetAudit=true`, `NuGetAuditMode=all`, `NuGetAuditLevel=low` ve `TreatWarningsAsErrors=true`. `NuGetAuditSuppress` öğesi veya NU190x uyarı istisnası yok. Çözümlenen `project.assets.json` dosyalarında önceki uyarılara konu Identity.EntityFrameworkCore, Identity.Core, Validation ve Bcl.Cryptography, ilgili paket yollarında 10.0.16. **CT-NAV-01 kapandı.** [Bağımsız güvenlik incelemesi](../dotnet-security-updates/reviewer.md)
+
+## Aktarmalı Seferler gezinmesi
+
+`dotnet publish src/BusTicket.Web/BusTicket.Web.csproj -c Release --no-restore -o ../web-publish -v:q` başarılı oldu. `node browser-check/check-navigation.cjs`, Chrome 159.0.8154.58 ve Playwright 1.66.0 ile güncel Release çıktısını gerçek API’ye bağladı. 390 px anonim mobil oturumda erişilebilir adıyla bulunan tek üst çubuk bağlantısı `/aktarmali-seferler` rotasını ve **Aktarmalı seferler** başlığını açtı. 1440 px oturumda demo yolcusu giriş yaptı (HTTP 200), **Biletlerim** sayfasını açtı ve oradaki tek bağlantıyla aynı rotaya ulaştı. Mobil ve masaüstü genişliklerinde önceki yerleşim kanıtı geçerli. Birleştirme, bağlantıyı veya stillerini değiştirmedi.
+
+## Direkt sefer araması ve CT-NAV-02
+
+Aynı mobil kontrolde `GET /api/cities` HTTP 200 ile 81 il döndürdü. CORS başlığı testteki Web origin’ini kabul etti. Ankara seçeneği 383 ms’de tıklandı. Ankara → Ankara seçimi mevcut uyarıyı gösterdi ve ana sayfada kaldı. Ankara → İstanbul seçimi `/seferler?kalkis=6&varis=34&tarih=2026-12-12` adresini açtı. Gerçek `GET /api/trips` yanıtı HTTP 200 verdi ve üç sefer kartı işlendi.
+
+**CT-NAV-02 · P2 · Engellemeyen ortam bulgusu.** Önceki çift protokollü geliştirme profilinin HTTP yönlendirmesiyle ilgili. Profil, ilgili API middleware sırası ve Web yapılandırması birleştirmede değişmedi. Bu turda yalnız HTTP kullanan izole ortamda zaman aşımı görülmedi. Çift protokollü ortam yeniden açılmadı. O profil için hedefli tekrar kontrolü, önceki bulgudaki HTTP ve HTTPS adreslerinde ilk şehir isteğinin durumunu karşılaştırmaktır.
+
+## Birleştirme ve regresyon kontrolleri
+
+`git diff --check origin/main HEAD`, `git ls-files -u`, `git show --remerge-diff --format=short HEAD` ve kaynaklarda çatışma işareti taraması boşluk hatası, birleştirilmemiş giriş, çatışma çözümü farkı veya çatışma işareti göstermedi. API, arama, test ve proje sözleşmesi dosyalarında yeni fark yok.
+
+`dotnet test --project tests/BusTicket.IntegrationTests -c Release --no-build --filter-class '*TripSearchTests'` ile direkt ve aktarmalı aramayı kapsayan **28 test geçti, 0 başarısız, 0 atlandı**. Seçilen testler sonuç filtreleme ve geçersiz sorgu yanıtlarını da doğruluyor. Tam test paketi tekrar çalıştırılmadı. Tarayıcı kontrolü için gerçek API ve Web geçici loopback portlarında çalıştı. Test betiği Web’in API adresini ve CSP origin’ini yalnızca geçici HTTP yanıtında ayarladı. İncelemeye ait süreçler kapatıldı ve geçici SQLite dosyaları temizlendi. Betik ve derleme çıktıları `%TEMP%\BusTicket-navigation-rereview-2beecfe8f8314dc89282521d8858a1ba` altında.
+
+Yeni engelleyici bulgu veya regresyon gözlenmedi.
+
+APPROVED — READY FOR USER DECISION
