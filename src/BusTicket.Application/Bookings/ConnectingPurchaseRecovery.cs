@@ -37,7 +37,7 @@ public sealed class ConnectingPurchaseRecovery(IServiceScopeFactory scopes, IClo
                 query = query.Where(p => p.Id.CompareTo(after.Value) > 0);
             var ids = await query.OrderBy(p => p.Id).Select(p => p.Id).Take(64).ToListAsync(ct);
             if (ids.Count == 0)
-                return;
+                break;
             foreach (var id in ids)
             {
                 try
@@ -50,8 +50,9 @@ public sealed class ConnectingPurchaseRecovery(IServiceScopeFactory scopes, IClo
                 }
             }
             if (ids.Count < 64)
-                return;
+                break;
             after = ids[^1];
         }
+        await new ConnectingRefundService(scopes, logger).SweepAsync(ct);
     }
 }

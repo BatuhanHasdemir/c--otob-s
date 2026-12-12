@@ -28,4 +28,10 @@ public sealed record TripCancellationDto(
     CompanyTripDto Trip,
     int CancelledTicketCount,
     decimal RefundedAmount,
-    int FailedRefundCount);
+    int FailedRefundCount)
+{
+    public int PendingRefundCount { get; init; }
+
+    // RefundedAmount remains the total instructed. Older responses omit the breakdown.
+    public decimal SucceededRefundAmount { get; init; } = RefundedAmount;
+}
