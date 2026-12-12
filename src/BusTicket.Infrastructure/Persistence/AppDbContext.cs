@@ -10,6 +10,7 @@ using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Persistence.Conventions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace BusTicket.Infrastructure.Persistence;
@@ -62,6 +63,23 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     public bool IsWriteLockTimeout(Exception exception) =>
         exception.GetBaseException() is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 5 or 6 };
+
+    public async Task<T> ReadSnapshotAsync<T>(Func<Task<T>> read, CancellationToken cancellationToken)
+    {
+        await Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            // The first SELECT pins the WAL snapshot. EF borrows the transaction for all subsequent queries.
+            var connection = (SqliteConnection)Database.GetDbConnection();
+            await using var transaction = connection.BeginTransaction(deferred: true);
+            await using var enlistment = await Database.UseTransactionAsync(transaction, cancellationToken);
+            return await read();
+        }
+        finally
+        {
+            await Database.CloseConnectionAsync();
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

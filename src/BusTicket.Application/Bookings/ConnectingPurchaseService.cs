@@ -82,16 +82,16 @@ public sealed class ConnectingPurchaseService(ConnectingReservationService reser
         Mine.OrderByDescending(p => p.CreatedUtc).ThenByDescending(p => p.Id)
             .Select(p => new ConnectingPurchaseSummary(p.Id, p.CreatedUtc, p.ExpiresUtc, p.State.ToString(), p.FailureCode, p.Total)).ToListAsync(ct);
 
-    public async Task<ConnectingPurchaseDto> ByKeyAsync(string key, CancellationToken ct)
-    {
-        var id = await Mine.Where(p => p.Key == key).Select(p => (Guid?)p.Id).SingleOrDefaultAsync(ct);
-        return await GetAsync(id ?? throw AppException.NotFound(), ct);
-    }
+    public Task<ConnectingPurchaseDto> ByKeyAsync(string key, CancellationToken ct) =>
+        db.ReadSnapshotAsync(() => ReadAsync(Mine.Where(p => p.Key == key), ct), ct);
 
-    public async Task<ConnectingPurchaseDto> GetAsync(Guid id, CancellationToken ct)
+    public Task<ConnectingPurchaseDto> GetAsync(Guid id, CancellationToken ct) =>
+        db.ReadSnapshotAsync(() => ReadAsync(Mine.Where(p => p.Id == id), ct), ct);
+
+    private async Task<ConnectingPurchaseDto> ReadAsync(IQueryable<ConnectingPurchase> query, CancellationToken ct)
     {
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var purchase = await Mine.SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw AppException.NotFound();
+        var purchase = await query.SingleOrDefaultAsync(ct) ?? throw AppException.NotFound();
+        var id = purchase.Id;
         var rows = await (from leg in db.ConnectingPurchaseLegs.AsNoTracking()
                           join booking in db.Bookings on leg.BookingId equals booking.Id
                           join company in db.Companies on leg.CompanyId equals company.Id

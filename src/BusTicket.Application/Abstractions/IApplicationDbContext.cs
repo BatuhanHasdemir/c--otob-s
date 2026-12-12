@@ -59,6 +59,9 @@ public interface IApplicationDbContext
     /// </summary>
     DatabaseFacade Database { get; }
 
+    /// <summary>Runs related reads against one committed snapshot without reserving the writer lock.</summary>
+    Task<T> ReadSnapshotAsync<T>(Func<Task<T>> read, CancellationToken cancellationToken);
+
     /// <summary>Cleared before a step that must re-read rows another request may have changed meanwhile.</summary>
     ChangeTracker ChangeTracker { get; }
 

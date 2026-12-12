@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -6,8 +7,13 @@ using BusTicket.Contracts.Bookings;
 using BusTicket.Contracts.Common;
 using BusTicket.Domain.Bookings;
 using BusTicket.Domain.Trips;
+using BusTicket.Infrastructure.Persistence;
 using BusTicket.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using static BusTicket.IntegrationTests.Infrastructure.AuthTestHelpers;
 using static BusTicket.IntegrationTests.Infrastructure.BookingTestHelpers;
@@ -36,6 +42,135 @@ public sealed class ConnectingPurchaseTests
     {
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<ConnectingPurchaseRecovery>().SweepOnceAsync(Ct);
+    }
+
+    [Fact]
+    public async Task Owner_lookups_read_committed_sale_while_another_connection_holds_begin_immediate()
+    {
+        await using var factory = new BusTicketApiFactory();
+        var s = await ConnectingReservationTests.SetupAsync(factory);
+        var key = NewKey();
+        var created = await SendAsync(s.Owner.Client, key, Body(s.Body));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var sale = await ReadAsync<ConnectingPurchaseDto>(created);
+        Assert.Equal(("Confirmed", "Succeeded", 1600m), (sale.State, sale.PaymentStatus, sale.Total));
+        Assert.Equal(2, sale.Legs.Count);
+        Assert.All(sale.Legs, leg => Assert.Equal(2, leg.Booking!.Tickets.Count));
+        var detail = $"{Path}/{sale.PurchaseId}";
+
+        await using var writer = new SqliteConnection($"Data Source={factory.DatabaseFilePath}");
+        await writer.OpenAsync(Ct);
+        await using var command = writer.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode";
+        Assert.Equal("wal", await command.ExecuteScalarAsync(Ct));
+        command.CommandText = "PRAGMA data_version";
+        var version = await command.ExecuteScalarAsync(Ct);
+        await using (var tx = writer.BeginTransaction(deferred: false)) // BEGIN IMMEDIATE
+        {
+            command.Transaction = tx;
+            command.CommandText = "UPDATE ConnectingPurchases SET Total = 1";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+            foreach (var response in new[] { await s.Owner.Client.GetAsync(detail, Ct), await SendAsync(s.Owner.Client, key) })
+            {
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                Assert.True(response.Headers.CacheControl?.NoStore);
+                Assert.Equal(await created.Content.ReadAsStringAsync(Ct), await response.Content.ReadAsStringAsync(Ct));
+            }
+            await tx.RollbackAsync(Ct);
+        }
+        command.Transaction = null;
+        command.CommandText = "PRAGMA data_version";
+        Assert.Equal(version, await command.ExecuteScalarAsync(Ct));
+        Assert.Equal((1, 0), (factory.Payments.ChargeCount, factory.Payments.RefundCount));
+
+        async Task CheckAccessAsync(HttpClient client, HttpStatusCode expected)
+        {
+            Assert.Equal(expected, (await client.GetAsync(detail, Ct)).StatusCode);
+            Assert.Equal(expected, (await SendAsync(client, key)).StatusCode);
+        }
+        await CheckAccessAsync(s.Other.Client, HttpStatusCode.NotFound);
+        await CheckAccessAsync(factory.CreateClient(), HttpStatusCode.Unauthorized);
+        await CheckAccessAsync((await FleetTestHelpers.CompanyAdminAsync(factory)).Client, HttpStatusCode.Forbidden);
+        Assert.Equal(HttpStatusCode.NotFound, (await s.Owner.Client.GetAsync($"{Path}/{Guid.NewGuid()}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(s.Owner.Client, NewKey())).StatusCode);
+    }
+
+    private sealed class ReadBarrier(string table) : DbCommandInterceptor
+    {
+        public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool Armed { get; set; }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (Armed && command.CommandText.Contains($"FROM \"{table}\"", StringComparison.Ordinal) && Reached.TrySetResult())
+                await Resume.Task.WaitAsync(cancellationToken);
+            return result;
+        }
+    }
+
+    private sealed class SnapshotFactory(ReadBarrier barrier) : BusTicketApiFactory
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services =>
+                services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(barrier)));
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Lookup_keeps_one_snapshot_across_confirmation_or_refund(bool byKey, bool refund)
+    {
+        // Pause after the purchase or the first leg's tickets have already been materialized.
+        var barrier = new ReadBarrier(refund ? "Refunds" : "ConnectingPurchaseLegs");
+        await using var factory = new SnapshotFactory(barrier);
+        var s = await ConnectingReservationTests.SetupAsync(factory);
+        var key = NewKey();
+        var client = s.Owner.Client;
+        var initial = await SendAsync(client, key, Body(s.Body, refund ? Success : "tok_gateway_error"));
+        Assert.Equal(refund ? HttpStatusCode.Created : HttpStatusCode.Accepted, initial.StatusCode);
+        var before = await ReadAsync<ConnectingPurchaseDto>(initial);
+        Assert.Equal(refund ? "Succeeded" : "Unrecorded", before.PaymentStatus);
+        Task<HttpResponseMessage> LookupAsync() => byKey ? SendAsync(client, key) : client.GetAsync($"{Path}/{before.PurchaseId}", Ct);
+
+        barrier.Armed = true;
+        var reading = LookupAsync();
+        try
+        {
+            await barrier.Reached.Task.WaitAsync(TimeSpan.FromSeconds(15), Ct);
+            if (refund)
+                await TicketTestHelpers.CancelTicketAsync(client, before.Legs[0].Booking!.Tickets[0].TicketId);
+            else
+                Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, key, Body(s.Body))).StatusCode);
+        }
+        finally
+        {
+            barrier.Resume.TrySetResult();
+        }
+
+        var during = await reading;
+        Assert.Equal(HttpStatusCode.OK, during.StatusCode);
+        Assert.Equal(await initial.Content.ReadAsStringAsync(Ct), await during.Content.ReadAsStringAsync(Ct));
+        var next = await LookupAsync();
+        Assert.Equal(HttpStatusCode.OK, next.StatusCode);
+        var after = await ReadAsync<ConnectingPurchaseDto>(next);
+        Assert.Equal(before.PurchaseId, after.PurchaseId);
+        Assert.Equal(("Confirmed", "Succeeded"), (after.State, after.PaymentStatus));
+        Assert.Equal(2, after.Legs.Count);
+        Assert.All(after.Legs, leg => Assert.Equal(2, leg.Booking!.Tickets.Count));
+        if (refund)
+        {
+            var ticket = after.Legs[0].Booking!.Tickets[0];
+            Assert.Equal(TicketStatusDto.CancelledByPassenger, ticket.Status);
+            Assert.Equal(RefundStatusDto.Succeeded, ticket.Refund?.Status);
+        }
+        Assert.Equal(refund ? (1, 1) : (2, 0), (factory.Payments.ChargeCount, factory.Payments.RefundCount));
     }
 
     [Fact]
