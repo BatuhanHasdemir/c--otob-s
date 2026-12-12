@@ -52,6 +52,7 @@ public static class DependencyInjection
             .BindConfiguration(FakePaymentGatewayOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.AddScoped<IConnectingPaymentGateway, RecordedSimulatedGateway>();
         services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
 
         // PLAN.md §6.1-g: the payment timeout must be shorter than the pending threshold, otherwise the

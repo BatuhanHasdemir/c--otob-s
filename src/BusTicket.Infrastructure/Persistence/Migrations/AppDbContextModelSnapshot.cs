@@ -223,6 +223,9 @@ namespace BusTicket.Infrastructure.Persistence.Migrations
                     b.Property<string>("FailureCode")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LegFailureJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(100)

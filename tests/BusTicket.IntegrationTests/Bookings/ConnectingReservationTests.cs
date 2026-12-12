@@ -35,9 +35,13 @@ public sealed class ConnectingReservationTests : IAsyncDisposable
 
     private sealed record FixedClock(DateTime UtcNow) : IClock;
 
-    private sealed record Scenario(ConnectingReservationRequest Body, PassengerSession Owner, PassengerSession Other, Guid SecondCompany);
+    internal sealed record Scenario(ConnectingReservationRequest Body, PassengerSession Owner, PassengerSession Other, Guid SecondCompany);
 
-    private async Task<Scenario> SetupAsync(bool sameCompany = false, string secondTime = "11:30", int destination = 35)
+    private Task<Scenario> SetupAsync(bool sameCompany = false, string secondTime = "11:30", int destination = 35) =>
+        SetupAsync(factory, sameCompany, secondTime, destination);
+
+    internal static async Task<Scenario> SetupAsync(BusTicketApiFactory factory, bool sameCompany = false,
+        string secondTime = "11:30", int destination = 35)
     {
         var firstAdmin = await CompanyAdminAsync(factory);
         var otherAdmin = await CompanyAdminAsync(factory);

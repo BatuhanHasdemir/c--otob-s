@@ -23,6 +23,9 @@ public static class DependencyInjection
         services.AddScoped<ITripSearchService, TripSearchService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<ConnectingReservationService>();
+        services.AddScoped<ConnectingPurchaseService>();
+        services.AddScoped<ConnectingPurchaseRecovery>();
+        services.AddScoped<ConnectingPurchaseSettlement>();
         services.AddScoped<IBookingSweeper, BookingSweeper>();
         services.AddSingleton<IPnrGenerator, RandomPnrGenerator>();
         services.AddScoped<RefundExecutor>();

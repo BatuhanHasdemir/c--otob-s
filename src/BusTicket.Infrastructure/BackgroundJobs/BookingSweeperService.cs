@@ -37,6 +37,19 @@ public sealed class BookingSweeperService(
                 // One failed round must not stop the safety net; the next tick tries again.
                 logger.LogError(exception, "Booking sweeper round failed");
             }
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<ConnectingPurchaseRecovery>().SweepOnceAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Connecting purchase recovery round failed");
+            }
         }
     }
 }

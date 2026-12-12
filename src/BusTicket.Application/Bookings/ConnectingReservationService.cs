@@ -125,6 +125,9 @@ public sealed class ConnectingReservationService(IServiceScopeFactory scopes, IC
     {
         if (request?.Passengers is not { Count: >= 1 and <= Booking.MaxPassengers } passengers)
             throw AppException.Validation("A reservation requires one to five passengers.");
+        if (passengers.Any(p => p == null || string.IsNullOrWhiteSpace(p.FullName) ||
+            TextNormalizer.CleanName(p.FullName).Length is < Booking.PassengerNameMinLength or > Booking.PassengerNameMaxLength))
+            throw AppException.Validation("Invalid passenger name.");
         var first = NormalizeLeg(request.FirstLeg);
         var second = NormalizeLeg(request.SecondLeg);
         if (passengers.Any(p => p == null || !Enum.IsDefined(p.Gender) || p.FirstSeat is < 1 or > 99 || p.SecondSeat is < 1 or > 99)
@@ -148,7 +151,7 @@ public sealed class ConnectingReservationService(IServiceScopeFactory scopes, IC
             System.Globalization.CultureInfo.InvariantCulture) };
     }
 
-    private static async Task<Trip> LoadAsync(IApplicationDbContext db, ReviewedLeg leg, int position, DateTime now, CancellationToken ct)
+    internal static async Task<Trip> LoadAsync(IApplicationDbContext db, ReviewedLeg leg, int position, DateTime now, CancellationToken ct)
     {
         var trip = await db.Trips.IgnoreQueryFilters([QueryFilters.CompanyIsolation]).AsNoTracking()
             .SingleOrDefaultAsync(t => t.Id == leg.TripId && db.Companies.Any(c => c.Id == t.CompanyId && c.IsActive), ct);
@@ -161,7 +164,7 @@ public sealed class ConnectingReservationService(IServiceScopeFactory scopes, IC
         return trip;
     }
 
-    private static ConnectingTripLegDto Candidate(Trip t) =>
+    internal static ConnectingTripLegDto Candidate(Trip t) =>
         new(t.Id, "", t.OriginCityId, "", t.DestinationCityId, "", t.DepartureUtc, t.ArrivalUtc, t.Price, 0);
 
     private static async Task ClaimLegAsync(IApplicationDbContext db, ConnectingPurchase purchase, Trip trip,

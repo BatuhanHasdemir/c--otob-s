@@ -109,7 +109,7 @@ public sealed class BookingService(
     {
         var userId = RequireUserId();
         var ids = await db.Bookings
-            .Where(b => b.UserId == userId)
+            .Where(b => b.UserId == userId && !db.ConnectingPurchaseLegs.Any(l => l.BookingId == b.Id))
             .OrderByDescending(b => b.CreatedAtUtc)
             .Select(b => b.Id)
             .ToListAsync(cancellationToken);
