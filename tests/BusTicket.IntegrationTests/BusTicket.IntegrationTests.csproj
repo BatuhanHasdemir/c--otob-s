@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\BusTicket.Web\BusTicket.Web.csproj" Aliases="web" />
     <ProjectReference Include="..\..\src\BusTicket.Api\BusTicket.Api.csproj" />
     <ProjectReference Include="..\..\src\BusTicket.Infrastructure\BusTicket.Infrastructure.csproj" />
   </ItemGroup>

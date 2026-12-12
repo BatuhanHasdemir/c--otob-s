@@ -7,7 +7,7 @@
 <PageTitle>Aktarmalı seferler</PageTitle>
 <section class="connections">
     <h1>Aktarmalı seferler</h1>
-    <p>İki sefer arasında aktarma garantisi yoktur. İki bileti birlikte satın alma henüz desteklenmiyor.</p>
+    <p>İki seferi tek ödemeyle alın. Aktarma garantisi yoktur. Satıştan sonra her bilet ayrı iptal edilir.</p>
     <form @onsubmit="Search" @onsubmit:preventDefault novalidate>
         <label>Nereden
             <select @bind="_origin">
@@ -45,6 +45,18 @@
                         <strong class="transfer">Aktarma · @journey.FirstLeg.DestinationCityName · @journey.TransferWaitMinutes dk</strong>
                         <ConnectingLeg Leg="journey.SecondLeg" />
                     </div>
+                    @if (journey.FirstLeg.DepartureUtc > Time.GetUtcNow().UtcDateTime &&
+                        journey.FirstLeg.AvailableSeatCount > 0 && journey.SecondLeg.AvailableSeatCount > 0)
+                    {
+                        <MudButton Class="mt-4" Variant="Variant.Filled" Color="Color.Primary"
+                                   Href="@($"aktarmali-satin-al/{journey.FirstLeg.TripId}/{journey.SecondLeg.TripId}")">
+                            İki ayağı birlikte satın al
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <p>Bu bağlantı artık satışta değil. Seferleri yeniden arayın.</p>
+                    }
                 </article>
             }
             <nav aria-label="Sonuç sayfaları">

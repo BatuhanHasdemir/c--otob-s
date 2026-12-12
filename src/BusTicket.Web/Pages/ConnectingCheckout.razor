@@ -1,0 +1,455 @@
+@page "/aktarmali-satin-al/{First:guid}/{Second:guid}"
+@attribute [Authorize(Roles = JwtClaims.PassengerRole)]
+@implements IDisposable
+@inject BusTicketApi Api
+@inject IJSRuntime JS
+@inject SessionManager Session
+@inject TimeProvider Time
+@inject NavigationManager Navigation
+
+<PageTitle>Aktarmalı bilet al - BusTicket</PageTitle>
+<section class="checkout">
+    <header class="page-head">
+        <h1>Aktarmalı bilet al</h1>
+        <p>Tek ödeme · İki ayrı PNR · Saatler Türkiye saatidir.</p>
+    </header>
+    <div role="status" aria-live="polite">
+        @if (_busy) { <p>İşlem sürüyor…</p> }
+        else if (_notice is not null) { <p>@_notice</p> }
+    </div>
+    @if (_error is not null)
+    {
+        <p role="alert" tabindex="-1" @ref="_alert">@_error</p>
+    }
+    @if (_attempt is { Started: true } attempt)
+    {
+        <article aria-live="polite">
+            @if (attempt.Reused)
+            {
+                <p>Bu anahtar farklı bilgilere ait. Aşağıda önceki işlemin durumu gösteriliyor.</p>
+            }
+            @if (attempt.Result is { } result)
+            {
+                <h2>@JourneyDisplay.Status(result)</h2>
+                <p>Toplam @Display.Money(result.Total)</p>
+                @if (result.State == "Pending")
+                {
+                    <p>İşlem süresi sonu @Display.DateAndTime(result.ExpiresUtc)</p>
+                }
+                <MudButton Href="@($"aktarmali-islemler/{result.PurchaseId}")" Color="Color.Primary">İşlem ayrıntısı</MudButton>
+            }
+            else
+            {
+                <p>Ödeme sonucu doğrulanamadı. Aynı işlem üzerinden devam edin.</p>
+            }
+            <MudButton Disabled="_busy" OnClick="Lookup" Variant="Variant.Outlined">Durumu kontrol et</MudButton>
+            @if (attempt.CanRestart)
+            {
+                <MudButton Disabled="_busy" OnClick="Restart">Yeni satın alma başlat</MudButton>
+            }
+            else if (attempt.CanRetry && _form is not null)
+            {
+                @CardPicker
+                <MudButton Disabled="_busy" OnClick="Pay" Variant="Variant.Filled" Color="Color.Primary">Aynı işlemi tekrar dene</MudButton>
+            }
+            else if (attempt.Missing && _form is null)
+            {
+                <MudButton Disabled="_busy" OnClick="RefreshMaps">Aynı anahtarla bilgileri yeniden gir</MudButton>
+            }
+        </article>
+    }
+    @if (_form is { } form && (_attempt is { Started: false } or { Missing: true, CanRetry: false } or { CanRetry: true }))
+    {
+        var a = form.Maps[0].Map.Trip;
+        var b = form.Maps[1].Map.Trip;
+        var locked = _attempt.CanRetry;
+        <h2 tabindex="-1" @ref="_heading">@a.OriginCityName → @b.DestinationCityName</h2>
+        <p>@a.DestinationCityName aktarması · Bekleme @Display.Duration(a.ArrivalUtc, b.DepartureUtc)</p>
+        <div class="pair">
+            @foreach (var leg in Legs)
+            {
+                var trip = form.Maps[leg].Map.Trip;
+                <article>
+                    <h3>@(leg + 1). ayak · @trip.CompanyName</h3>
+                    <p>@trip.OriginCityName → @trip.DestinationCityName</p>
+                    <p>Kalkış @Display.DateAndTime(trip.DepartureUtc)<br />Varış @Display.DateAndTime(trip.ArrivalUtc)</p>
+                    <strong>@form.Rows.Count × @Display.Money(trip.Price) = @Display.Money(trip.Price * form.Rows.Count)</strong>
+                </article>
+            }
+        </div>
+        <h2>Genel toplam @Display.Money(form.Total)</h2>
+        @if (_review || locked)
+        {
+            @foreach (var row in form.Rows)
+            {
+                <p><strong>@row.Name · @Display.Gender(row.Gender!.Value)</strong> · 1. ayak koltuk @row.Seats[0] · 2. ayak koltuk @row.Seats[1]</p>
+            }
+            <article>
+                <h3>İptal ve iade</h3>
+                <p>@JourneyDisplay.Policy</p>
+                @if (!locked)
+                {
+                    @CardPicker
+                    <MudButton Disabled="_busy" OnClick="Edit" Variant="Variant.Outlined">Düzenle</MudButton>
+                    <MudButton Disabled="_busy" OnClick="Pay" Variant="Variant.Filled" Color="Color.Primary">
+                        @Display.Money(form.Total) öde ve iki ayağı satın al
+                    </MudButton>
+                }
+            </article>
+        }
+        else
+        {
+            <fieldset disabled="@_busy">
+                <label>Yolcu sayısı
+                    <select value="@form.Rows.Count" @onchange="Resize">
+                        @for (var i = 1; i <= ContractLimits.MaxPassengersPerBooking; i++) { <option value="@i">@i</option> }
+                    </select>
+                </label>
+                <p>Önce yolcuyu seçin, sonra her haritadan bir koltuk seçin. Ödeme adımına kadar koltuk tutulmaz.</p>
+                @foreach (var index in Enumerable.Range(0, form.Rows.Count))
+                {
+                    var row = form.Rows[index];
+                    <article class="person" @key="row">
+                        <label><input type="radio" name="person" checked="@(_active == index)" @onchange="() => _active = index" />
+                            @(index + 1). yolcu</label>
+                        <label>Ad soyad
+                            <input @ref="_names[index]" @bind="row.Name" @bind:event="oninput" maxlength="@ContractLimits.PersonNameMaxLength"
+                                   aria-label="@($"{index + 1}. yolcu ad soyad")" />
+                        </label>
+                        <label>Cinsiyet
+                            <select @ref="_genders[index]" @bind="row.Gender" aria-label="@($"{index + 1}. yolcu cinsiyet")">
+                                <option value="">Seçin</option>
+                                <option value="Female">Kadın</option><option value="Male">Erkek</option>
+                            </select>
+                        </label>
+                        @foreach (var leg in Legs)
+                        {
+                            <span>@(leg + 1). ayak · Koltuk @(row.Seats[leg]?.ToString() ?? "—")</span>
+                        }
+                    </article>
+                }
+                <MudButton Disabled="_busy" OnClick="RefreshMaps">Koltukları yenile</MudButton>
+                <MudButton Disabled="@(_busy || !MapsReady)" OnClick="Review" Variant="Variant.Filled" Color="Color.Primary">Özeti incele</MudButton>
+                <div class="pair">
+                    @foreach (var leg in Legs)
+                    {
+                        <article aria-labelledby="@($"map-{leg}")">
+                            <h3 id="@($"map-{leg}")" tabindex="-1" @ref="_maps[leg]">@(leg + 1). ayak · @form.Maps[leg].Map.Trip.CompanyName</h3>
+                            <p>@(_active + 1). yolcu · Koltuk @(form.Rows[_active].Seats[leg]?.ToString() ?? "—")</p>
+                            @if (_seatError == leg && _error is not null)
+                            {
+                                <p>@_error</p>
+                            }
+                            @if (_states[leg] == MapState.Failed)
+                            {
+                                <p role="alert">@(leg + 1). ayak doğrulanamadı. Önceki seçimler henüz geçerli olmayabilir.</p>
+                                <MudButton Disabled="_busy" OnClick="() => RetryMap(leg)">@(leg + 1). ayağı tekrar dene</MudButton>
+                            }
+                            else if (_states[leg] == MapState.Loading)
+                            {
+                                <p role="status">Koltuklar doğrulanıyor…</p>
+                            }
+                            else
+                            {
+                                <div class="seats">
+                                    <SeatMap Selection="form.Maps[leg]" OnSeatClick="number => Select(leg, number)"
+                                             Label="@($"{leg + 1}. ayak · Koltuk haritası · {_active + 1}. yolcu")"
+                                             Context="number => SeatContext(form, leg, number)" />
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+                <MudButton Disabled="@(_busy || !MapsReady)" OnClick="Review" Variant="Variant.Filled" Color="Color.Primary">Özeti incele</MudButton>
+            </fieldset>
+        }
+    }
+    else if (!_busy && _attempt is not { Started: true })
+    {
+        <MudButton OnClick="Load" Variant="Variant.Outlined">Tekrar dene</MudButton>
+    }
+    <footer>
+        <MudButton Href="aktarmali-seferler">Aktarmalı seferlere dön</MudButton>
+        <MudButton Href="biletlerim">Biletlerim</MudButton>
+    </footer>
+</section>
+
+@code {
+    [Parameter] public Guid First { get; set; }
+    [Parameter] public Guid Second { get; set; }
+
+    private static readonly int[] Legs = [0, 1];
+    private readonly ElementReference[] _names = new ElementReference[ContractLimits.MaxPassengersPerBooking];
+    private readonly ElementReference[] _genders = new ElementReference[ContractLimits.MaxPassengersPerBooking];
+    private readonly ElementReference[] _maps = new ElementReference[2];
+    private ElementReference _heading, _alert;
+    private ElementReference? _focus;
+    private bool _focusAlert;
+    private int? _seatError;
+    private CancellationTokenSource? _scope;
+    private bool _disposed;
+    private enum MapState { Ready, Loading, Failed }
+    private readonly MapState[] _states = new MapState[2];
+    private bool MapsReady => _states.All(state => state == MapState.Ready);
+    private (Guid, Guid, Guid?)? _route;
+    private Guid? _owner;
+    private JourneyForm? _form;
+    private JourneyAttempt? _attempt;
+    private bool _busy, _review;
+    private int _active;
+    private string? _notice, _error;
+    private string _token = TestCards.All[0].Token;
+
+    private RenderFragment CardPicker => @<label>Test kartı
+        <select @bind="_token" disabled="@_busy">
+            @foreach (var card in TestCards.All) { <option value="@card.Token">@card.Label</option> }
+        </select>
+    </label>;
+
+    protected override void OnInitialized() => Session.Changed += CheckOwner;
+
+    private void CheckOwner()
+    {
+        if (_disposed || _scope is null || Session.Current?.User.Id == _owner) return;
+        EndScope();
+        _form = null;
+        _attempt = null;
+        _notice = _error = null;
+        _token = TestCards.All[0].Token;
+        if (Session.Current is not null)
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+
+    protected override Task OnParametersSetAsync()
+    {
+        var route = (First, Second, Session.Current?.User.Id);
+        if (_disposed || _route == route) return Task.CompletedTask;
+        _route = route;
+        EndScope();
+        _scope = new();
+        _owner = Session.Current?.User.Id;
+        _busy = false;
+        return Load();
+    }
+
+    private Task Load() => Run(async ct =>
+    {
+        _form = null;
+        _attempt = null;
+        _review = false;
+        _active = 0;
+        if (_owner is not Guid user) return;
+        // Each route/owner scope has its own token, even on a return to the same trip pair.
+        _attempt = new JourneyAttempt(Api, JS, user, First, Second,
+            () => _scope?.Token == ct && Session.Current?.User.Id == user);
+        await _attempt.RestoreAsync(ct);
+        ct.ThrowIfCancellationRequested();
+        if (!_attempt.Started)
+            await MapsAsync(ct);
+    });
+
+    private Task Lookup() => Run(ct => _attempt!.LookupAsync(ct));
+
+    private Task Restart() => Run(async ct =>
+    {
+        await _attempt!.ResetAsync(ct);
+        ct.ThrowIfCancellationRequested();
+        _active = 0;
+        _form = null;
+        await MapsAsync(ct);
+    });
+
+    private Task RefreshMaps() => Run(MapsAsync);
+
+    private string SeatContext(JourneyForm form, int leg, int number)
+    {
+        var owner = Enumerable.Range(0, form.Rows.Count).FirstOrDefault(i => form.Rows[i].Seats[leg] == number, -1);
+        return $"{leg + 1}. ayak, etkin yolcu {_active + 1}" +
+            (owner < 0 ? "" : $", {owner + 1}. yolcuya ait");
+    }
+
+    private Task RetryMap(int leg) => Run(ct => UpdateMapsAsync([leg], ct));
+    private Task MapsAsync(CancellationToken ct) => UpdateMapsAsync(Legs, ct);
+
+    private async Task UpdateMapsAsync(int[] legs, CancellationToken ct)
+    {
+        _review = false;
+        if (_form is null)
+        {
+            var maps = await Task.WhenAll(Api.GetSeatMapAsync(First, ct), Api.GetSeatMapAsync(Second, ct));
+            ct.ThrowIfCancellationRequested();
+            _form = new JourneyForm(maps[0], maps[1]);
+            Array.Fill(_states, MapState.Ready);
+        }
+        else
+        {
+            await Task.WhenAll(legs.Select(leg => RefreshLegAsync(leg, ct)));
+            ct.ThrowIfCancellationRequested();
+            if (!MapsReady) return;
+            _notice = "Seferler güncellendi. Fiyatları, saatleri ve koltukları yeniden inceleyin.";
+        }
+
+        var a = _form.Maps[0].Map.Trip;
+        var b = _form.Maps[1].Map.Trip;
+        if (First == Second || a.DepartureUtc <= Time.GetUtcNow().UtcDateTime || a.ArrivalUtc >= b.DepartureUtc ||
+            a.DestinationCityId != b.OriginCityId || a.OriginCityId == b.DestinationCityId)
+        {
+            _form = null;
+            _error = "Bu aktarma artık uygun değil. Seferleri yeniden arayın.";
+            return;
+        }
+        foreach (var leg in Legs)
+            if (_form.Maps[leg].Map.Trip.AvailableSeatCount == 0)
+            {
+                _states[leg] = MapState.Failed;
+                _error = $"{leg + 1}. ayakta boş koltuk kalmadı.";
+            }
+    }
+
+    private async Task RefreshLegAsync(int leg, CancellationToken ct)
+    {
+        _states[leg] = MapState.Loading;
+        try
+        {
+            var fresh = await Api.GetSeatMapAsync(leg == 0 ? First : Second, ct);
+            ct.ThrowIfCancellationRequested();
+            _form!.Reload(leg, fresh);
+            _states[leg] = MapState.Ready;
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested &&
+            e is ApiException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            _states[leg] = MapState.Failed;
+        }
+        if (!ct.IsCancellationRequested) StateHasChanged();
+    }
+
+    private void Resize(ChangeEventArgs args)
+    {
+        _form!.Resize(int.Parse(args.Value!.ToString()!, Display.Turkish));
+        _active = Math.Min(_active, _form.Rows.Count - 1);
+    }
+
+    private void Select(int leg, int number)
+    {
+        _error = _form!.Select(_active, leg, number);
+        _seatError = _error is null ? null : leg;
+        _notice = _error is null ? $"{_active + 1}. yolcu, {leg + 1}. ayak: " +
+            (_form.Rows[_active].Seats[leg] is int seat ? $"Koltuk {seat} seçildi." : "Seçim kaldırıldı.") : null;
+    }
+
+    private void Edit()
+    {
+        _review = false;
+        _focus = _heading;
+    }
+
+    private void Review()
+    {
+        _notice = _error = null;
+        if (_busy || !MapsReady) return;
+        if (_form!.Validate() is { } problem)
+        {
+            _seatError = problem.Map;
+            _active = problem.Passenger;
+            _error = $"{_active + 1}. yolcu: {problem.Message}";
+            _focus = problem.Map is int leg ? _maps[leg] :
+                _form.Rows[_active].Name.Trim().Length is < ContractLimits.PersonNameMinLength or > ContractLimits.PersonNameMaxLength
+                    ? _names[_active] : _genders[_active];
+            return;
+        }
+        _review = true;
+        _focus = _heading;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAlert)
+        {
+            _focusAlert = false;
+            _focus = _alert;
+        }
+        if (_focus is { } target)
+        {
+            _focus = null;
+            await target.FocusAsync();
+        }
+    }
+
+    private Task Pay() => Run(async ct =>
+    {
+        if (!MapsReady || !_review || _form is null || _attempt is null) return;
+        try
+        {
+            await _attempt.SubmitAsync(_form.Request(_token), ct);
+            ct.ThrowIfCancellationRequested();
+            if (!_attempt.Reused && _attempt.Result is { } result && JourneyDisplay.Confirmed(result))
+                Navigation.NavigateTo($"aktarmali-islemler/{result.PurchaseId}");
+        }
+        catch (ApiException e) when (!ct.IsCancellationRequested && _attempt is { Started: false })
+        {
+            _review = false;
+            var prefix = e.LegIndex is int n ? $"{n}. ayak: " : "";
+            if (e.Code is "invalid_connection" or ErrorCodes.TripUnavailable)
+            {
+                _form = null;
+                _error = prefix + "Bu aktarma artık uygun değil. Seferleri yeniden arayın.";
+                return;
+            }
+            await MapsAsync(ct);
+            ct.ThrowIfCancellationRequested();
+            _error ??= prefix + (e.Code == "trip_changed" ? "Fiyat veya saat değişti." : ErrorMessages.For(e));
+        }
+    });
+
+    private async Task Run(Func<CancellationToken, Task> action)
+    {
+        if (_scope is null || Session.Current?.User.Id != _owner) return;
+        var ct = _scope.Token;
+        if (_busy || ct.IsCancellationRequested) return;
+        _busy = true;
+        _seatError = null;
+        _error = _notice = null;
+        try { await action(ct); }
+        catch (Exception e) when (e is ApiException or HttpRequestException or OperationCanceledException or
+            System.Text.Json.JsonException or JSException or FormatException)
+        {
+            if (ct.IsCancellationRequested) return;
+            if (_attempt is not { Started: true }) _review = false;
+            _error = e switch
+            {
+                JSException or FormatException => "İşlem bilgisi sekmede saklanamadı. Biletlerim üzerinden durumu kontrol edin.",
+                ApiException { Code: ErrorCodes.TripUnavailable } => "Bu sefer artık satışta değil.",
+                _ => ErrorMessages.ForException(e),
+            };
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                _busy = false;
+                if (_error is not null)
+                {
+                    _focusAlert = true;
+                }
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        Session.Changed -= CheckOwner;
+        EndScope();
+    }
+
+    private void EndScope()
+    {
+        using var old = _scope;
+        _scope = null;
+        _focus = null;
+        _focusAlert = false;
+        old?.Cancel();
+    }
+}

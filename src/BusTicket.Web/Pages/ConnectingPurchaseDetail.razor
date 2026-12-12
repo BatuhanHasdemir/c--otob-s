@@ -1,0 +1,105 @@
+@page "/aktarmali-islemler/{Id:guid}"
+@attribute [Authorize(Roles = JwtClaims.PassengerRole)]
+@inject BusTicketApi Api
+@inject CityCache Cities
+
+@if (!Embedded)
+{
+    <PageTitle>Aktarmalı işlem - BusTicket</PageTitle>
+    <h1>Aktarmalı işlem</h1>
+}
+<section class="my-5" style="overflow-wrap:anywhere;min-width:0" aria-label="Aktarmalı satın alma">
+    @if (_loading)
+    {
+        <p role="status">Aktarmalı işlem yükleniyor…</p>
+    }
+    else if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        <MudButton OnClick="LoadAsync">Tekrar dene</MudButton>
+    }
+    else if (_purchase is { } purchase)
+    {
+        <MudPaper Class="pa-4 mb-4" Outlined="true">
+            <h2 class="section-title">@Display.DateAndTime(purchase.CreatedUtc) · @Display.Money(purchase.Total)</h2>
+            <p role="status"><strong>@JourneyDisplay.Status(purchase)</strong></p>
+            @if (purchase.State == "Pending")
+            {
+                <p>İşlem süresi sonu @Display.DateAndTime(purchase.ExpiresUtc)</p>
+            }
+            @if (purchase.Legs is [var first, var second])
+            {
+                <p>@City(first.Trip.OriginCityId) → @City(first.Trip.DestinationCityId) → @City(second.Trip.DestinationCityId)
+                    · Aktarma süresi @Display.Duration(first.Trip.ArrivalUtc, second.Trip.DepartureUtc)</p>
+            }
+            @if (!Embedded)
+            {
+                <p>İşlem numarası @purchase.PurchaseId</p>
+            }
+            @if (JourneyDisplay.Confirmed(purchase))
+            {
+                <p class="my-3">@JourneyDisplay.Policy</p>
+            }
+            @if (Embedded)
+            {
+                <MudButton Href="@($"aktarmali-islemler/{Id}")" Color="Color.Primary">İşlem ayrıntısı</MudButton>
+            }
+            <MudButton OnClick="LoadAsync" Variant="Variant.Outlined">Durumu güncelle</MudButton>
+        </MudPaper>
+        @foreach (var leg in purchase.Legs)
+        {
+            <h3 class="section-title">@(leg.Position). ayak · @leg.CompanyName</h3>
+            @if (JourneyDisplay.Confirmed(purchase) && leg.Booking is { } booking)
+            {
+                <MudButton Href="@($"biletlerim/{booking.Pnr}")" Color="Color.Primary">PNR @booking.Pnr</MudButton>
+                <BookingDetail @key="leg.BookingId" Leg="booking" Group="purchase" Reload="LoadAsync" />
+            }
+            else
+            {
+                <p>@City(leg.Trip.OriginCityId) → @City(leg.Trip.DestinationCityId) · Kişi başı @Display.Money(leg.Trip.UnitPrice)</p>
+                <p>Kalkış @Display.DateAndTime(leg.Trip.DepartureUtc) · Varış @Display.DateAndTime(leg.Trip.ArrivalUtc)</p>
+            }
+        }
+    }
+    @if (!Embedded)
+    {
+        <MudButton Href="biletlerim" Variant="Variant.Outlined" Class="mt-5">Biletlerim</MudButton>
+    }
+</section>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [Parameter] public bool Embedded { get; set; }
+    private ConnectingPurchaseDto? _purchase;
+    private IReadOnlyList<CityDto> _cities = [];
+    private bool _loading;
+    private string? _error;
+    private Guid? _loaded;
+
+    private string City(int id) => _cities.FirstOrDefault(c => c.Id == id)?.Name ?? $"İl {id}";
+
+    protected override Task OnParametersSetAsync() => _loaded == Id ? Task.CompletedTask : LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var id = Id;
+        _loaded = id;
+        _loading = true;
+        _error = null;
+        try
+        {
+            var purchase = await Api.GetConnectingPurchaseAsync(id);
+            if (Id != id) return;
+            _purchase = purchase;
+            _cities = await Cities.GetAsync();
+        }
+        catch (Exception e) when (e is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (Id == id) _error = ErrorMessages.ForException(e);
+        }
+        finally
+        {
+            if (Id == id) _loading = false;
+        }
+    }
+}

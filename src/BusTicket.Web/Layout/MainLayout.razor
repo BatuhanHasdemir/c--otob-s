@@ -182,7 +182,9 @@
 
     private async Task LogoutAsync()
     {
+        var generation = Session.LoginGeneration;
         await Session.LogoutAsync();
+        if (Session.LoginGeneration != generation || Session.Current is not null) return;
         Navigation.NavigateTo("");
     }
 }
