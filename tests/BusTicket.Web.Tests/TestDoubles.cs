@@ -27,23 +27,33 @@ internal sealed class FakeSessionStorage : ISessionStorage
 
     public string? RefreshToken { get; set; }
 
+    public Action<Guid>? OnClearConnectingAttempts { get; init; }
+
     public int WritesOutsideLock { get; private set; }
 
     public int ExclusiveSections { get; private set; }
 
     public ValueTask<string?> GetRefreshTokenAsync() => ValueTask.FromResult(RefreshToken);
 
-    public ValueTask SetRefreshTokenAsync(string refreshToken)
+    public Func<string?, Task>? BeforeWrite { get; set; }
+
+    public async ValueTask SetRefreshTokenAsync(string refreshToken)
     {
         CountWrite();
+        if (BeforeWrite is not null) await BeforeWrite(refreshToken);
         RefreshToken = refreshToken;
-        return ValueTask.CompletedTask;
     }
 
-    public ValueTask ClearRefreshTokenAsync()
+    public async ValueTask ClearRefreshTokenAsync()
     {
         CountWrite();
+        if (BeforeWrite is not null) await BeforeWrite(null);
         RefreshToken = null;
+    }
+
+    public ValueTask ClearConnectingAttemptsAsync(Guid userId)
+    {
+        OnClearConnectingAttempts?.Invoke(userId);
         return ValueTask.CompletedTask;
     }
 

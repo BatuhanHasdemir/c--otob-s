@@ -24,6 +24,8 @@ public static class PersistenceConventions
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         configurationBuilder.Properties<decimal>().HaveConversion<KurusConverter>();
 
+        StoreByName<ConnectingPurchaseState>(configurationBuilder);
+        StoreByName<PurchaseOperationKind>(configurationBuilder);
         StoreByName<Gender>(configurationBuilder);
         StoreByName<TripStatus>(configurationBuilder);
         StoreByName<TripSeatStatus>(configurationBuilder);

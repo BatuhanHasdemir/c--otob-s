@@ -192,6 +192,9 @@ public static class CompanyTripRules
     public static string CancelledMessage(TripCancellationDto result) =>
         result.CancelledTicketCount == 0
             ? "Sefer iptal edildi."
-            : $"Sefer iptal edildi. {result.CancelledTicketCount} bilet iptal edildi, {Display.Money(result.RefundedAmount)} iade edildi."
+            : $"Sefer iptal edildi. {result.CancelledTicketCount} bilet iptal edildi, {Display.Money(result.SucceededRefundAmount)} iade edildi."
+              + (result.RefundedAmount != result.SucceededRefundAmount
+                  ? $" Toplam iade talimatı {Display.Money(result.RefundedAmount)}." : string.Empty)
+              + (result.PendingRefundCount > 0 ? $" {result.PendingRefundCount} iade bekliyor." : string.Empty)
               + (result.FailedRefundCount > 0 ? $" {result.FailedRefundCount} iade yapılamadı; kayıtlardan takip edin." : string.Empty);
 }

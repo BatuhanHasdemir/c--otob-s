@@ -82,6 +82,10 @@ public sealed class TripCancellationService(
             await trips.GetAsync(tripId, CancellationToken.None),
             pending.Count,
             pending.Sum(p => p.Refund.Amount),
-            pending.Count(p => p.Refund.Status == RefundStatus.Failed));
+            pending.Count(p => p.Refund.Status == RefundStatus.Failed))
+        {
+            PendingRefundCount = pending.Count(p => p.Refund.Status == RefundStatus.Pending),
+            SucceededRefundAmount = pending.Where(p => p.Refund.Status == RefundStatus.Succeeded).Sum(p => p.Refund.Amount),
+        };
     }
 }

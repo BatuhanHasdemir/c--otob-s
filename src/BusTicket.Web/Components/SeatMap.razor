@@ -1,13 +1,13 @@
 @* The bus seen from above, front at the top. Rows and columns come from the bus type; empty columns are the aisle. *@
 
-<div class="bus" role="group" aria-label="Koltuk haritası">
+<div class="bus" role="group" aria-label="@Label">
     <BusFront />
     <div class="seat-grid" style="@GridStyle">
         @foreach (var seat in Selection.Map.Seats)
         {
             var view = Selection.Describe(seat);
             <button type="button" class="seat @view.CssClass" style="@($"grid-row:{seat.Row};grid-column:{seat.Column}")"
-                    disabled="@(!view.IsClickable)" title="@view.Label" aria-label="@view.Label"
+                    disabled="@(!view.IsClickable)" title="@view.Label" aria-label="@(Context is null ? view.Label : $"{view.Label}, {Context(seat.SeatNumber)}")"
                     aria-pressed="@(view.IsSelected ? "true" : "false")"
                     @onclick="() => OnSeatClick.InvokeAsync(seat.SeatNumber)">
                 @seat.SeatNumber
@@ -29,6 +29,9 @@
     [Parameter, EditorRequired] public SeatSelection Selection { get; set; } = default!;
 
     [Parameter] public EventCallback<int> OnSeatClick { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Koltuk haritası";
+    [Parameter] public Func<int, string>? Context { get; set; }
 
     private string GridStyle
     {

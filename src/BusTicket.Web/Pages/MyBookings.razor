@@ -6,8 +6,26 @@
 
 <header class="page-head">
     <h1>Biletlerim</h1>
-    <p>Onaylanan rezervasyonlarınız kalkış saatine göre sıralıdır. Ayrıntı, PDF ve iptal için bir bilete tıklayın.</p>
+    <p>Doğrudan seferler kalkış saatine, aktarmalı işlemler satın alma tarihine göre sıralıdır.</p>
 </header>
+
+@if (_groupError is not null)
+{
+    <MudAlert Severity="Severity.Warning">Aktarmalı işlemler yüklenemedi. @_groupError</MudAlert>
+    <MudButton OnClick="LoadGroups">Tekrar dene</MudButton>
+}
+@if (_groups.Count > 0)
+{
+    <h2 class="section-title">Aktarmalı işlemler</h2>
+    @foreach (var item in _groups.Take(_visible))
+    {
+        <ConnectingPurchaseDetail @key="item.PurchaseId" Id="item.PurchaseId" Embedded="true" />
+    }
+    @if (_visible < _groups.Count)
+    {
+        <MudButton OnClick="() => { _visible += PageSize; }">Daha fazla işlem göster</MudButton>
+    }
+}
 
 @if (_loading)
 {
@@ -22,8 +40,9 @@
 else if (_error is not null)
 {
     <MudAlert Severity="Severity.Error">@_error</MudAlert>
+    <MudButton OnClick="LoadBookings">Tekrar dene</MudButton>
 }
-else if (_confirmed.Count == 0 && _unfinished.Count == 0)
+else if (_confirmed.Count == 0 && _unfinished.Count == 0 && _groups.Count == 0 && _groupError is null)
 {
     <div class="empty-state">
         <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Large" /></span>
@@ -33,6 +52,10 @@ else if (_confirmed.Count == 0 && _unfinished.Count == 0)
 }
 else
 {
+    @if (_confirmed.Count > 0)
+    {
+        <h2 class="section-title">Doğrudan seferler</h2>
+    }
     <div class="ticket-list">
         @foreach (var booking in _confirmed)
         {
@@ -61,7 +84,7 @@ else
     @if (_unfinished.Count > 0)
     {
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-8 mb-2">Tamamlanmayan işlemler</MudText>
-        <MudText Typo="Typo.body2" Class="mb-3">Bu denemelerde bilet kesilmedi; alınan ödeme varsa tamamı iade edildi.</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">Bu doğrudan sefer denemelerinde bilet kesilmedi.</MudText>
         <MudSimpleTable Dense="true" Outlined="true" Class="stack-on-mobile">
             <thead>
                 <tr><th>Tarih</th><th>Sefer</th><th>Tutar</th><th>Durum</th></tr>
@@ -87,8 +110,27 @@ else
     private bool _loading = true;
     private string? _error;
 
-    protected override async Task OnInitializedAsync()
+    private const int PageSize = 5;
+    private int _visible = PageSize;
+    private List<ConnectingPurchaseSummary> _groups = [];
+    private string? _groupError;
+
+    protected override Task OnInitializedAsync() => Task.WhenAll(LoadGroups(), LoadBookings());
+
+    private async Task LoadGroups()
     {
+        _groupError = null;
+        try { _groups = await Api.GetConnectingPurchasesAsync(); }
+        catch (Exception e) when (e is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _groupError = ErrorMessages.ForException(e);
+        }
+    }
+
+    private async Task LoadBookings()
+    {
+        _loading = true;
+        _error = null;
         try
         {
             var bookings = await Api.GetMyBookingsAsync();

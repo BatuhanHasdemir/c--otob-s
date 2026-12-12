@@ -10,6 +10,7 @@ using BusTicket.Infrastructure.Identity;
 using BusTicket.Infrastructure.Persistence.Conventions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace BusTicket.Infrastructure.Persistence;
@@ -38,6 +39,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     public DbSet<TripSeat> TripSeats => Set<TripSeat>();
 
+    public DbSet<ConnectingPurchase> ConnectingPurchases => Set<ConnectingPurchase>();
+
+    public DbSet<ConnectingPurchaseLeg> ConnectingPurchaseLegs => Set<ConnectingPurchaseLeg>();
+
+    public DbSet<ConnectingPassenger> ConnectingPassengers => Set<ConnectingPassenger>();
+
+    public DbSet<SimulatedPurchaseOperation> SimulatedPurchaseOperations => Set<SimulatedPurchaseOperation>();
+
     public DbSet<Booking> Bookings => Set<Booking>();
 
     public DbSet<Ticket> Tickets => Set<Ticket>();
@@ -51,6 +60,26 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     /// <summary>The caller's company, used by the company isolation query filter. Only CompanyAdmins have one.</summary>
     public Guid? CurrentCompanyId =>
         currentUser.Role == Application.Auth.Roles.CompanyAdmin ? currentUser.CompanyId : null;
+
+    public bool IsWriteLockTimeout(Exception exception) =>
+        exception.GetBaseException() is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 5 or 6 };
+
+    public async Task<T> ReadSnapshotAsync<T>(Func<Task<T>> read, CancellationToken cancellationToken)
+    {
+        await Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            // The first SELECT pins the WAL snapshot. EF borrows the transaction for all subsequent queries.
+            var connection = (SqliteConnection)Database.GetDbConnection();
+            await using var transaction = connection.BeginTransaction(deferred: true);
+            await using var enlistment = await Database.UseTransactionAsync(transaction, cancellationToken);
+            return await read();
+        }
+        finally
+        {
+            await Database.CloseConnectionAsync();
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

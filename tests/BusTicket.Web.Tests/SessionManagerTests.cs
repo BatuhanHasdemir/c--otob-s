@@ -180,8 +180,85 @@ public sealed class SessionManagerTests
         _api.LogoutFailure = new HttpRequestException("offline");
 
         await session.LogoutAsync();
+        await session.LogoutAsync();
+        Assert.Equal("rt-1", Assert.Single(_api.LogoutCalls));
 
         Assert.Null(session.Current);
         Assert.Null(_storage.RefreshToken);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Logout_and_login_serialize_without_mixing_owners(bool loginFirst)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var cleared = new List<Guid>();
+        var storage = new FakeSessionStorage { OnClearConnectingAttempts = cleared.Add };
+        var session = Sessions.Create(_api, storage, _time);
+        var first = _api.Issue();
+        var a = first.User with { Id = Guid.NewGuid(), Email = "a@example.com" };
+        await session.AcceptAsync(first with { User = a });
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        storage.BeforeWrite = token =>
+        {
+            if ((token is not null) != loginFirst) return Task.CompletedTask;
+            entered.SetResult();
+            return release.Task;
+        };
+
+        Task<UserInfo> Login() => session.LoginAsync(new LoginRequest("zeynep@example.com", "parola-parola"), ct);
+        Task leading = loginFirst ? Login() : session.LogoutAsync();
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Equal(a, session.Current?.User);
+        Task queued = loginFirst ? session.LogoutAsync() : Login();
+        Assert.False(queued.IsCompleted);
+        release.SetResult();
+        await Task.WhenAll(leading, queued).WaitAsync(TimeSpan.FromSeconds(5), ct);
+
+        Assert.Equal("zeynep@example.com", session.Current?.User.Email);
+        Assert.Equal("rt-2", storage.RefreshToken);
+        Assert.Equal(0, storage.WritesOutsideLock);
+        Assert.Equal(a.Id, Assert.Single(cleared));
+        Assert.Equal(first.RefreshToken, Assert.Single(_api.LogoutCalls));
+    }
+
+    [Fact]
+    public async Task Logout_during_rotation_clears_successor_and_submits_original_once()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var session = CreateSession();
+        var first = _api.Issue();
+        await session.AcceptAsync(first);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _storage.BeforeWrite = token =>
+        {
+            if (token is null) return Task.CompletedTask;
+            entered.SetResult();
+            return release.Task;
+        };
+        var rotation = session.RefreshAsync(first.AccessToken, ct);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        var logout = session.LogoutAsync();
+        var duplicate = session.LogoutAsync();
+        release.SetResult();
+        await Task.WhenAll(rotation, logout, duplicate).WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Null(session.Current);
+        Assert.Null(_storage.RefreshToken);
+        Assert.Equal(first.RefreshToken, Assert.Single(_api.LogoutCalls));
+    }
+
+    [Fact]
+    public async Task Logout_leaves_another_tabs_replacement_token_untouched()
+    {
+        var session = CreateSession();
+        await session.AcceptAsync(_api.Issue());
+        _storage.RefreshToken = "another-login";
+        await session.LogoutAsync();
+        Assert.Equal("another-login", _storage.RefreshToken);
+        Assert.Equal("rt-1", Assert.Single(_api.LogoutCalls));
+        Assert.Null(session.Current);
     }
 }

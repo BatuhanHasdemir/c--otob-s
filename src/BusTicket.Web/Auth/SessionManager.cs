@@ -1,5 +1,6 @@
 using BusTicket.Contracts.Auth;
 using BusTicket.Web.Api;
+using Microsoft.JSInterop;
 
 namespace BusTicket.Web.Auth;
 
@@ -24,7 +25,23 @@ public sealed class SessionManager
     private readonly ILogger<SessionManager> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lazy<Task> _restore;
-    private UserSession? _current;
+    // Published together so a logout never combines one login with another login's token.
+    private sealed class Generation
+    {
+        // Accessed only under _gate, including by queued duplicate logouts.
+        public bool LogoutStarted { get; set; }
+    }
+
+    private sealed class SessionState(UserSession? session, string? token, Generation generation)
+    {
+        public UserSession? Session { get; } = session;
+        public string? Token { get; } = token;
+        public Generation Generation { get; } = generation;
+    }
+
+    private SessionState _state = new(null, null, new Generation());
+    private SessionState State => Volatile.Read(ref _state);
+    internal object LoginGeneration => State.Generation;
 
     public SessionManager(IAuthApi authApi, ISessionStorage storage, TimeProvider timeProvider, ILogger<SessionManager> logger)
     {
@@ -38,7 +55,7 @@ public sealed class SessionManager
     /// <summary>Raised whenever <see cref="Current"/> changes (sign-in, refresh, sign-out).</summary>
     public event Action? Changed;
 
-    public UserSession? Current => Volatile.Read(ref _current);
+    public UserSession? Current => State.Session;
 
     /// <summary>
     /// Silent sign-in after a page load: exchanges the stored refresh token once. Idempotent; everything that
@@ -86,33 +103,75 @@ public sealed class SessionManager
     public async Task LogoutAsync()
     {
         await EnsureRestoredAsync();
-        string? refreshToken;
+        var outgoing = State;
+        if (outgoing.Session is null || outgoing.Token is null)
+        {
+            return;
+        }
+
         await _gate.WaitAsync();
         try
         {
-            refreshToken = await _storage.RunExclusiveAsync(async () =>
+            if (outgoing.Generation.LogoutStarted)
             {
-                var stored = await _storage.GetRefreshTokenAsync();
-                await _storage.ClearRefreshTokenAsync();
-                return stored;
-            });
-            SetCurrent(null);
+                return;
+            }
+            outgoing.Generation.LogoutStarted = true;
+
+            var current = State;
+            if (current.Generation == outgoing.Generation && current.Session is not null)
+            {
+                try
+                {
+                    await _storage.RunExclusiveAsync(async () =>
+                    {
+                        // Another tab may have replaced the shared token. Only our own
+                        // credential can be deleted.
+                        if (await _storage.GetRefreshTokenAsync() == current.Token)
+                        {
+                            await _storage.ClearRefreshTokenAsync();
+                        }
+                        else
+                        {
+                            _logger.LogWarning("Stored refresh token changed or missing during logout.");
+                        }
+                        return true;
+                    });
+                }
+                catch (Exception exception) when (exception is JSException or OperationCanceledException)
+                {
+                    _logger.LogWarning("Could not clear refresh token ({Error}).", exception.GetType().Name);
+                }
+
+                SetCurrent(null);
+            }
+
+            // Attempts are keyed by user, so a new login by the same user shares this namespace.
+            if (current.Generation == outgoing.Generation || current.Session?.User.Id != outgoing.Session.User.Id)
+            {
+                // End checkout before cleanup and release the gate before the HTTP request.
+                try
+                {
+                    await _storage.ClearConnectingAttemptsAsync(outgoing.Session.User.Id);
+                }
+                catch (Exception exception) when (exception is JSException or OperationCanceledException)
+                {
+                    // A browser storage failure must not prevent server-side revocation.
+                    _logger.LogWarning("Could not clear connecting attempts ({Error}).", exception.GetType().Name);
+                }
+            }
         }
         finally
         {
             _gate.Release();
         }
 
-        if (refreshToken is null)
-        {
-            return;
-        }
-
         try
         {
-            await _authApi.LogoutAsync(refreshToken);
+            // Even a rotated token identifies its original family on the server.
+            await _authApi.LogoutAsync(outgoing.Token);
         }
-        catch (Exception exception) when (exception is HttpRequestException or ApiException or TaskCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or ApiException or OperationCanceledException)
         {
             // The local session is gone either way; the refresh token simply expires on the server.
             _logger.LogWarning("Server-side logout failed ({Error}).", exception.GetType().Name);
@@ -208,17 +267,20 @@ public sealed class SessionManager
             return refreshed;
         });
 
-        SetCurrent(response);
+        SetCurrent(response, rotation: true);
         return response?.AccessToken;
     }
 
-    private void SetCurrent(AuthResponse? response)
+    private void SetCurrent(AuthResponse? response, bool rotation = false)
     {
         var next = response is null
             ? null
             : new UserSession(response.AccessToken, response.AccessTokenExpiresAtUtc, response.User);
-        var previous = Interlocked.Exchange(ref _current, next);
-        if (previous is not null || next is not null)
+        var previous = State;
+        var generation = next is null || (rotation && previous.Session?.User.Id == next.User.Id)
+            ? previous.Generation : new Generation();
+        Volatile.Write(ref _state, new SessionState(next, response?.RefreshToken, generation));
+        if (previous.Session is not null || next is not null)
         {
             Changed?.Invoke();
         }

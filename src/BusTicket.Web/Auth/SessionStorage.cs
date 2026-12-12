@@ -2,7 +2,7 @@ using Microsoft.JSInterop;
 
 namespace BusTicket.Web.Auth;
 
-/// <summary>Where the refresh token is kept, plus a lock shared by all tabs of the browser.</summary>
+/// <summary>Shared refresh token and lock, plus tab-local connecting purchase cleanup.</summary>
 public interface ISessionStorage
 {
     ValueTask<string?> GetRefreshTokenAsync();
@@ -11,11 +11,13 @@ public interface ISessionStorage
 
     ValueTask ClearRefreshTokenAsync();
 
+    ValueTask ClearConnectingAttemptsAsync(Guid userId);
+
     /// <summary>Runs <paramref name="action"/> while no other tab runs one (cross-tab mutual exclusion).</summary>
     Task<T> RunExclusiveAsync<T>(Func<Task<T>> action);
 }
 
-/// <summary><see cref="ISessionStorage"/> on top of <c>localStorage</c> and the Web Locks API (wwwroot/js/session.js).</summary>
+/// <summary>Browser storage and the Web Locks API (wwwroot/js/session.js).</summary>
 public sealed class BrowserSessionStorage(IJSRuntime js) : ISessionStorage, IAsyncDisposable
 {
     private Task<IJSObjectReference>? _module;
@@ -28,6 +30,9 @@ public sealed class BrowserSessionStorage(IJSRuntime js) : ISessionStorage, IAsy
 
     public async ValueTask ClearRefreshTokenAsync() =>
         await (await ModuleAsync()).InvokeVoidAsync("clearRefreshToken");
+
+    public async ValueTask ClearConnectingAttemptsAsync(Guid userId) =>
+        await (await ModuleAsync()).InvokeVoidAsync("clearConnectingAttempts", userId.ToString("N"));
 
     public async Task<T> RunExclusiveAsync<T>(Func<Task<T>> action)
     {

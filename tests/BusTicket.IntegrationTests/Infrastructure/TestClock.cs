@@ -7,9 +7,15 @@ public sealed class TestClock : IClock
 {
     private long _offsetTicks;
 
-    public DateTime UtcNow => DateTime.UtcNow.AddTicks(Interlocked.Read(ref _offsetTicks));
+    internal Func<DateTime>? ReadUtc { get; set; }
+
+    public DateTime UtcNow => ReadUtc?.Invoke() ?? DateTime.UtcNow.AddTicks(Interlocked.Read(ref _offsetTicks));
 
     public void Advance(TimeSpan by) => Interlocked.Add(ref _offsetTicks, by.Ticks);
 
-    public void Reset() => Interlocked.Exchange(ref _offsetTicks, 0);
+    public void Reset()
+    {
+        ReadUtc = null;
+        Interlocked.Exchange(ref _offsetTicks, 0);
+    }
 }
