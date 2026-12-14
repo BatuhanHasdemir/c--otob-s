@@ -3,69 +3,90 @@
 @inject BusTicketApi Api
 @inject CityCache Cities
 
+@* A connecting purchase (phase 19), on its own page or as one block of Biletlerim: a block opened by a strong rule in its
+   state's colour, the journey on one line in its two companies' colours, then each leg under a heading with a short
+   stretch of route in that company's colour, its e-ticket below once the purchase is confirmed. *@
 @if (!Embedded)
 {
     <PageTitle>Aktarmalı işlem - BusTicket</PageTitle>
-    <h1>Aktarmalı işlem</h1>
+    <header class="page-head">
+        <h1>Aktarmalı işlem</h1>
+        <p>İki ayrı PNR, tek ödeme · Saatler Türkiye saatidir.</p>
+    </header>
 }
-<section class="my-5" style="overflow-wrap:anywhere;min-width:0" aria-label="Aktarmalı satın alma">
+<section class="journey-purchase" aria-label="Aktarmalı satın alma">
     @if (_loading)
     {
-        <p role="status">Aktarmalı işlem yükleniyor…</p>
+        <div role="status">
+            <span class="visually-hidden">Aktarmalı işlem yükleniyor…</span>
+            <div class="skeleton" style="height:180px" aria-hidden="true"></div>
+        </div>
     }
     else if (_error is not null)
     {
         <MudAlert Severity="Severity.Error">@_error</MudAlert>
-        <MudButton OnClick="LoadAsync">Tekrar dene</MudButton>
+        <MudButton OnClick="LoadAsync" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh">Tekrar dene</MudButton>
     }
     else if (_purchase is { } purchase)
     {
-        <MudPaper Class="pa-4 mb-4" Outlined="true">
-            <h2 class="section-title">@Display.DateAndTime(purchase.CreatedUtc) · @Display.Money(purchase.Total)</h2>
-            <p role="status"><strong>@JourneyDisplay.Status(purchase)</strong></p>
+        var toned = purchase.Legs is [var toneFirst, var toneSecond]
+            ? JourneyView.ToneStyle(toneFirst.CompanyName, toneSecond.CompanyName) : null;
+        <div class="@($"journey-purchase__head journey-state--{JourneyView.StateTone(purchase)}")" style="@toned">
+            <h2>@Display.DateAndTime(purchase.CreatedUtc) · @Display.Money(purchase.Total)</h2>
+            <p role="status" class="journey-purchase__state"><strong>@JourneyDisplay.Status(purchase)</strong></p>
             @if (purchase.State == "Pending")
             {
                 <p>İşlem süresi sonu @Display.DateAndTime(purchase.ExpiresUtc)</p>
             }
             @if (purchase.Legs is [var first, var second])
             {
-                <p>@City(first.Trip.OriginCityId) → @City(first.Trip.DestinationCityId) → @City(second.Trip.DestinationCityId)
-                    · Aktarma süresi @Display.Duration(first.Trip.ArrivalUtc, second.Trip.DepartureUtc)</p>
+                <JourneyLine First="Leg(first)" Second="Leg(second)" />
             }
             @if (!Embedded)
             {
-                <p>İşlem numarası @purchase.PurchaseId</p>
+                <p class="journey-purchase__id">İşlem numarası @purchase.PurchaseId</p>
             }
             @if (JourneyDisplay.Confirmed(purchase))
             {
-                <p class="my-3">@JourneyDisplay.Policy</p>
+                <p class="journey-purchase__policy">@JourneyDisplay.Policy</p>
             }
-            @if (Embedded)
-            {
-                <MudButton Href="@($"aktarmali-islemler/{Id}")" Color="Color.Primary">İşlem ayrıntısı</MudButton>
-            }
-            <MudButton OnClick="LoadAsync" Variant="Variant.Outlined">Durumu güncelle</MudButton>
-        </MudPaper>
+            <div class="journey-actions">
+                @if (Embedded)
+                {
+                    <MudButton Href="@($"aktarmali-islemler/{Id}")" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">İşlem ayrıntısı</MudButton>
+                }
+                <MudButton OnClick="LoadAsync" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh">Durumu güncelle</MudButton>
+            </div>
+        </div>
         @foreach (var leg in purchase.Legs)
         {
-            <h3 class="section-title">@(leg.Position). ayak · @leg.CompanyName</h3>
-            @if (JourneyDisplay.Confirmed(purchase) && leg.Booking is { } booking)
+            <div class="journey-purchase__leg" style="@CompanyMark.ToneStyle(leg.CompanyName)">
+                <h3>@(leg.Position). ayak · @leg.CompanyName</h3>
+                @if (JourneyDisplay.Confirmed(purchase) && leg.Booking is { } booking)
+                {
+                    <MudButton Href="@($"biletlerim/{booking.Pnr}")" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">PNR @booking.Pnr</MudButton>
+                }
+            </div>
+            @if (JourneyDisplay.Confirmed(purchase) && leg.Booking is { } legBooking)
             {
-                <MudButton Href="@($"biletlerim/{booking.Pnr}")" Color="Color.Primary">PNR @booking.Pnr</MudButton>
-                <BookingDetail @key="leg.BookingId" Leg="booking" Group="purchase" Reload="LoadAsync" />
+                <BookingDetail @key="leg.BookingId" Leg="legBooking" Group="purchase" Reload="LoadAsync" />
             }
             else
             {
-                <p>@City(leg.Trip.OriginCityId) → @City(leg.Trip.DestinationCityId) · Kişi başı @Display.Money(leg.Trip.UnitPrice)</p>
-                <p>Kalkış @Display.DateAndTime(leg.Trip.DepartureUtc) · Varış @Display.DateAndTime(leg.Trip.ArrivalUtc)</p>
+                <div class="journey-purchase__plan">
+                    <p>@City(leg.Trip.OriginCityId) → @City(leg.Trip.DestinationCityId) · Kişi başı @Display.Money(leg.Trip.UnitPrice)</p>
+                    <p>Kalkış @Display.DateAndTime(leg.Trip.DepartureUtc) · Varış @Display.DateAndTime(leg.Trip.ArrivalUtc)</p>
+                </div>
             }
         }
     }
-    @if (!Embedded)
-    {
-        <MudButton Href="biletlerim" Variant="Variant.Outlined" Class="mt-5">Biletlerim</MudButton>
-    }
 </section>
+@if (!Embedded)
+{
+    <div class="booking-footer journey-footer">
+        <MudButton Href="biletlerim" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack">Biletlerim</MudButton>
+    </div>
+}
 
 @code {
     [Parameter] public Guid Id { get; set; }
@@ -77,6 +98,9 @@
     private Guid? _loaded;
 
     private string City(int id) => _cities.FirstOrDefault(c => c.Id == id)?.Name ?? $"İl {id}";
+
+    private JourneyLeg Leg(ConnectingPurchaseLegDto leg) =>
+        new(leg.CompanyName, City(leg.Trip.OriginCityId), City(leg.Trip.DestinationCityId), leg.Trip.DepartureUtc, leg.Trip.ArrivalUtc);
 
     protected override Task OnParametersSetAsync() => _loaded == Id ? Task.CompletedTask : LoadAsync();
 

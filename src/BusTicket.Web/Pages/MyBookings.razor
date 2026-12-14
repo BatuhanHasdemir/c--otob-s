@@ -11,19 +11,26 @@
 
 @if (_groupError is not null)
 {
-    <MudAlert Severity="Severity.Warning">Aktarmalı işlemler yüklenemedi. @_groupError</MudAlert>
-    <MudButton OnClick="LoadGroups">Tekrar dene</MudButton>
+    <div class="journey-load-error">
+        <MudAlert Severity="Severity.Warning">Aktarmalı işlemler yüklenemedi. @_groupError</MudAlert>
+        <MudButton OnClick="LoadGroups" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh">Tekrar dene</MudButton>
+    </div>
 }
 @if (_groups.Count > 0)
 {
-    <h2 class="section-title">Aktarmalı işlemler</h2>
+    @* The heading's short stretch of route has a ringed transfer stop in it (phase 19); each purchase below is its own
+       block (Pages/ConnectingPurchaseDetail.razor). *@
+    <h2 class="section-title journey-title">Aktarmalı işlemler</h2>
     @foreach (var item in _groups.Take(_visible))
     {
         <ConnectingPurchaseDetail @key="item.PurchaseId" Id="item.PurchaseId" Embedded="true" />
     }
     @if (_visible < _groups.Count)
     {
-        <MudButton OnClick="() => { _visible += PageSize; }">Daha fazla işlem göster</MudButton>
+        <div class="journey-more">
+            <MudButton OnClick="() => { _visible += PageSize; }" Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ExpandMore">Daha fazla işlem göster</MudButton>
+        </div>
     }
 }
 
@@ -54,7 +61,7 @@ else
 {
     @if (_confirmed.Count > 0)
     {
-        <h2 class="section-title">Doğrudan seferler</h2>
+        <h2 class="@(_groups.Count > 0 ? "section-title direct-title" : "section-title")">Doğrudan seferler</h2>
     }
     <div class="ticket-list">
         @foreach (var booking in _confirmed)

@@ -34,14 +34,21 @@ else if (_booking is { } booking)
     var tickets = booking.Tickets.OrderBy(t => t.SeatNumber).ToList();
     if (Leg is null && _group is not null)
     {
-        <MudAlert Severity="Severity.Info" Class="mb-4">
-            Aktarmalı bilet · @JourneyDisplay.Policy
-            <MudButton Href="@($"aktarmali-islemler/{_group.PurchaseId}")">İki ayağı göster</MudButton>
-        </MudAlert>
+        @* A leg of a connecting purchase (phase 19): a note between two hairlines whose short stretch of route runs from
+           one company's colour into the other's through a ringed transfer stop. *@
+        var toned = _group.Legs is [var first, var second] ? JourneyView.ToneStyle(first.CompanyName, second.CompanyName) : null;
+        <div class="journey-note" style="@toned">
+            <div class="journey-note__text">
+                <b class="journey-title">Aktarmalı bilet</b>
+                <p>@JourneyDisplay.Policy</p>
+            </div>
+            <MudButton Href="@($"aktarmali-islemler/{_group.PurchaseId}")" Variant="Variant.Outlined" Color="Color.Primary"
+                       EndIcon="@Icons.Material.Filled.ArrowForward">İki ayağı göster</MudButton>
+        </div>
     }
     if (!_resolved)
     {
-        <div role="status">
+        <div role="status" class="booking-check">
             @if (_checking)
             {
                 <p>İptal koşulları kontrol ediliyor…</p>
@@ -49,7 +56,7 @@ else if (_booking is { } booking)
             else
             {
                 <p>İptal koşulları henüz doğrulanamadı. Biletiniz ve PDF erişiminiz korunuyor.</p>
-                <MudButton OnClick="ResolveAsync">@(_remaining.Count > 0 ? "Diğer işlemleri kontrol et" : "İptal koşullarını tekrar dene")</MudButton>
+                <MudButton OnClick="ResolveAsync" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh">@(_remaining.Count > 0 ? "Diğer işlemleri kontrol et" : "İptal koşullarını tekrar dene")</MudButton>
             }
         </div>
     }
