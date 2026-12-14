@@ -1,0 +1,66 @@
+@* A connecting journey on one route line (phase 19): departure, the transfer and arrival are its stops. The first leg runs
+   in the first company's colour (--tone), the second in the second's (--tone-2); the row, strip or block around the line
+   sets both (Ui/JourneyView.ToneStyle), so a row that is no longer on sale can grey them. The transfer is a ringed stop,
+   like an interchange on a metro map, with the time spent there. A wide box draws the line across; a narrow one (a phone)
+   draws it down the side (container query "journey" in css/app.css). *@
+
+@{
+    var transferIn = JourneyView.DaysAfterStart(First, First.ArrivalUtc);
+    var transferOut = JourneyView.DaysAfterStart(First, Second.DepartureUtc);
+    var arrival = JourneyView.DaysAfterStart(First, Second.ArrivalUtc);
+}
+<div class="journey-box">
+    <ol class="journey">
+        <li class="journey__stop journey__stop--from">
+            <span class="visually-hidden">@("Kalkış: ")</span>
+            <span class="journey__time">@Display.Time(First.DepartureUtc)</span>
+            <span class="journey__city">@First.Origin</span>
+        </li>
+        <li class="journey__leg journey__leg--first">
+            <span class="visually-hidden">@($"{First.Company}, ")</span>
+            <span class="journey__duration">@Display.Duration(First.DepartureUtc, First.ArrivalUtc)</span>
+        </li>
+        <li class="journey__stop journey__stop--transfer">
+            <span class="visually-hidden">@("Aktarma: ")</span>
+            <span class="journey__time">
+                <span>
+                    @Display.Time(First.ArrivalUtc)@if (transferIn > 0)
+                    {
+                        <sup title="@($"{transferIn} gün sonra")">+@transferIn</sup>
+                    }
+                </span>
+                <span class="journey__dash">–</span>
+                <span>
+                    @Display.Time(Second.DepartureUtc)@if (transferOut > 0)
+                    {
+                        <sup title="@($"{transferOut} gün sonra")">+@transferOut</sup>
+                    }
+                </span>
+            </span>
+            <span class="journey__place">
+                <span class="journey__city">@First.Destination</span>
+                <span class="journey__wait">@Display.Duration(First.ArrivalUtc, Second.DepartureUtc) aktarma</span>
+            </span>
+        </li>
+        <li class="journey__leg journey__leg--second">
+            <span class="visually-hidden">@($"{Second.Company}, ")</span>
+            <span class="journey__duration">@Display.Duration(Second.DepartureUtc, Second.ArrivalUtc)</span>
+        </li>
+        <li class="journey__stop journey__stop--to">
+            <span class="visually-hidden">@("Varış: ")</span>
+            <span class="journey__time">
+                @Display.Time(Second.ArrivalUtc)@if (arrival > 0)
+                {
+                    <sup title="@($"{arrival} gün sonra")">+@arrival</sup>
+                }
+            </span>
+            <span class="journey__city">@Second.Destination</span>
+        </li>
+    </ol>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public JourneyLeg First { get; set; } = default!;
+
+    [Parameter, EditorRequired] public JourneyLeg Second { get; set; } = default!;
+}
