@@ -20,7 +20,12 @@ public class BusTicketApiFactory : WebApplicationFactory<Program>
     public const string PlatformAdminEmail = "platform.admin@busticket.test";
     public const string PlatformAdminPassword = "platform-admin-test-password";
 
-    private readonly TempSqliteDatabase _database = new();
+    private readonly TempSqliteDatabase _database;
+    private readonly bool _ownsDatabase;
+
+    public BusTicketApiFactory() : this(new TempSqliteDatabase()) => _ownsDatabase = true;
+
+    internal BusTicketApiFactory(TempSqliteDatabase database) => _database = database;
 
     public string DatabaseFilePath => _database.FilePath;
 
@@ -63,7 +68,8 @@ public class BusTicketApiFactory : WebApplicationFactory<Program>
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        _database.Dispose();
+        if (_ownsDatabase)
+            _database.Dispose();
         GC.SuppressFinalize(this);
     }
 }

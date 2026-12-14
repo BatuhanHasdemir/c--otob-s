@@ -109,7 +109,7 @@ public sealed class BookingService(
     {
         var userId = RequireUserId();
         var ids = await db.Bookings
-            .Where(b => b.UserId == userId)
+            .Where(b => b.UserId == userId && !db.ConnectingPurchaseLegs.Any(l => l.BookingId == b.Id))
             .OrderByDescending(b => b.CreatedAtUtc)
             .Select(b => b.Id)
             .ToListAsync(cancellationToken);
@@ -158,7 +158,7 @@ public sealed class BookingService(
         return trip;
     }
 
-    private static void EnsureSelectionAllowed(IReadOnlyCollection<TripSeat> seats, IReadOnlyCollection<SeatRequest> requests)
+    internal static void EnsureSelectionAllowed(IReadOnlyCollection<TripSeat> seats, IReadOnlyCollection<SeatRequest> requests)
     {
         var result = SeatSelectionPolicy.Evaluate(
             seats.Select(s => new SeatSnapshot(s.SeatNumber, s.AdjacentSeatNumber, s.IsTaken, s.OccupantGender)).ToList(),

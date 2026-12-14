@@ -19,11 +19,12 @@
         </AuthorizeView>
         <MudSpacer />
         <div class="appbar-actions">
-            @* The theme switch comes with the account buttons, once the session is known: drawn earlier, it would jump to
-               the left when they arrive (phase 14). *@
+            @* The theme switch and the connecting trips link come with the account buttons, once the session is known:
+               drawn earlier, they would jump to the left when those arrive (phase 14). *@
             <AuthorizeView>
                 <Authorized>
                     @ThemeSwitch
+                    @ConnectingTripsLink
                     <AuthorizeView Roles="@JwtClaims.PassengerRole" Context="passenger">
                         <MudButton Href="biletlerim" Color="Color.Inherit" StartIcon="@Icons.Material.Outlined.ConfirmationNumber"
                                    Class="appbar-action">
@@ -41,6 +42,7 @@
                 </Authorized>
                 <NotAuthorized>
                     @ThemeSwitch
+                    @ConnectingTripsLink
                     @* Both stay as words on a phone too; they are the only way in for a new visitor. *@
                     <MudButton Href="giris" Color="Color.Inherit" Variant="Variant.Text" Class="appbar-auth">Giriş yap</MudButton>
                     <MudButton Href="kayit" Color="Color.Primary" Variant="Variant.Filled" Class="appbar-auth appbar-auth--primary">
@@ -165,6 +167,10 @@
                         Color="Color.Inherit" OnClick="ToggleTheme" aria-label="@ThemeModes.SwitchLabel(_mode)"
                         title="@ThemeModes.SwitchLabel(_mode)" Class="appbar-theme" />;
 
+    private static RenderFragment ConnectingTripsLink =>
+        @<MudButton Href="aktarmali-seferler" Color="Color.Inherit" StartIcon="@Icons.Material.Outlined.SwapHoriz"
+                    Class="appbar-action" title="Aktarmalı Seferler">Aktarmalı Seferler</MudButton>;
+
     private ThemeMode _mode;
     private bool _switchingTheme; // between the click and the new theme on screen; further clicks wait
     private bool _themeSwitched; // the new theme is set; the next render shows it
@@ -217,7 +223,9 @@
 
     private async Task LogoutAsync()
     {
+        var generation = Session.LoginGeneration;
         await Session.LogoutAsync();
+        if (Session.LoginGeneration != generation || Session.Current is not null) return;
         Navigation.NavigateTo("");
     }
 }

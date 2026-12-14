@@ -32,6 +32,10 @@ public sealed class ApiException(
 
     public HttpStatusCode Status { get; } = status;
 
+    public bool Malformed { get; private init; }
+    public Guid? PurchaseId { get; private init; }
+    public int? LegIndex { get; private init; }
+
     public string? Code { get; } = code;
 
     /// <summary>Seats named by seat-related errors (<c>seatNumbers</c> extension).</summary>
@@ -45,7 +49,10 @@ public sealed class ApiException(
 
     public static async Task<ApiException> FromResponseAsync(HttpResponseMessage response)
     {
+        bool malformed = false;
         string? code = null;
+        Guid? purchaseId = null;
+        int? legIndex = null;
         string? detail = null;
         var seats = new List<int>();
         var dates = new SortedSet<DateOnly>();
@@ -61,11 +68,27 @@ public sealed class ApiException(
                 if (root.ValueKind == JsonValueKind.Object)
                 {
                     code = TryString(root, "code");
+                    if (Guid.TryParse(TryString(root, "purchaseId"), out var id) && id != Guid.Empty)
+                        purchaseId = id;
+                    else if (root.TryGetProperty("purchaseId", out var invalidId) && invalidId.ValueKind != JsonValueKind.Null)
+                        malformed = true;
+                    if (root.TryGetProperty("legIndex", out var leg) && leg.ValueKind == JsonValueKind.Number && leg.TryGetInt32(out var index) && index is 1 or 2)
+                        legIndex = index;
+                    else if (leg.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
+                        malformed = true;
                     detail = TryString(root, "detail");
                     if (root.TryGetProperty("seatNumbers", out var seatArray) && seatArray.ValueKind == JsonValueKind.Array)
                     {
-                        seats.AddRange(seatArray.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Number).Select(e => e.GetInt32()));
+                        foreach (var item in seatArray.EnumerateArray())
+                        {
+                            if (item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out var seat) && seat > 0)
+                                seats.Add(seat);
+                            else malformed = true;
+                        }
                     }
+
+                    else if (seatArray.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
+                        malformed = true;
 
                     foreach (var name in DateExtensions)
                     {
@@ -84,20 +107,37 @@ public sealed class ApiException(
 
                     if (root.TryGetProperty("errors", out var errorObject) && errorObject.ValueKind == JsonValueKind.Object)
                     {
-                        foreach (var field in errorObject.EnumerateObject().Where(f => f.Value.ValueKind == JsonValueKind.Array))
+                        foreach (var field in errorObject.EnumerateObject())
                         {
-                            errors[field.Name] = field.Value.EnumerateArray().Select(e => e.GetString() ?? string.Empty).ToArray();
+                            if (field.Value.ValueKind != JsonValueKind.Array)
+                            {
+                                malformed = true;
+                                continue;
+                            }
+                            var messages = field.Value.EnumerateArray()
+                                .Where(item => item.ValueKind == JsonValueKind.String)
+                                .Select(item => item.GetString()!).Where(message => !string.IsNullOrWhiteSpace(message)).ToArray();
+                            if (messages.Length != field.Value.GetArrayLength()) malformed = true;
+                            if (messages.Length > 0) errors[field.Name] = messages;
                         }
                     }
+                    else if (errorObject.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
+                        malformed = true;
                 }
             }
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
+            malformed = true;
             // Not ProblemDetails (e.g. a proxy error page): the HTTP status alone decides the message.
         }
 
-        return new ApiException(response.StatusCode, code, detail, seats, dates.ToList(), errors);
+        return new ApiException(response.StatusCode, code, detail, seats, dates.ToList(), errors)
+        {
+            Malformed = malformed || string.IsNullOrWhiteSpace(code),
+            PurchaseId = purchaseId,
+            LegIndex = legIndex,
+        };
     }
 
     private static string? TryString(JsonElement root, string name) =>

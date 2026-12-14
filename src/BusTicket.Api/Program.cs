@@ -8,6 +8,7 @@ using BusTicket.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
+builder.Services.AddConnectingTrips();
 builder.Services.AddInfrastructure();
 builder.Services.AddApiAuthorization();
 builder.Services.AddApiRateLimiting();

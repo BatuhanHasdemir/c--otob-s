@@ -29,4 +29,6 @@ public enum ErrorKind
 
     /// <summary>An external service such as the payment gateway failed (HTTP 502).</summary>
     ExternalServiceFailure,
+
+    ServiceUnavailable,
 }

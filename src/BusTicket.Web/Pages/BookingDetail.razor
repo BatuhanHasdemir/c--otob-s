@@ -6,7 +6,10 @@
 @inject IFileDownloader Downloader
 @inject TimeProvider Time
 
-<PageTitle>Bilet @Pnr - BusTicket</PageTitle>
+@if (Leg is null)
+{
+    <PageTitle>Bilet @Pnr - BusTicket</PageTitle>
+}
 
 @if (_loading)
 {
@@ -23,9 +26,34 @@ else if (_error is not null)
 }
 else if (_booking is { } booking)
 {
+    if (Leg is null)
+    {
+        <h1 class="visually-hidden">Bilet @booking.Pnr</h1>
+    }
     var now = Time.GetUtcNow().UtcDateTime;
     var tickets = booking.Tickets.OrderBy(t => t.SeatNumber).ToList();
-    if (IsNew)
+    if (Leg is null && _group is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">
+            Aktarmalı bilet · @JourneyDisplay.Policy
+            <MudButton Href="@($"aktarmali-islemler/{_group.PurchaseId}")">İki ayağı göster</MudButton>
+        </MudAlert>
+    }
+    if (!_resolved)
+    {
+        <div role="status">
+            @if (_checking)
+            {
+                <p>İptal koşulları kontrol ediliyor…</p>
+            }
+            else
+            {
+                <p>İptal koşulları henüz doğrulanamadı. Biletiniz ve PDF erişiminiz korunuyor.</p>
+                <MudButton OnClick="ResolveAsync">@(_remaining.Count > 0 ? "Diğer işlemleri kontrol et" : "İptal koşullarını tekrar dene")</MudButton>
+            }
+        </div>
+    }
+    if (_resolved && Leg is null && IsNew && _group is null)
     {
         <div class="success-banner" role="status">
             <span class="success-banner__icon"><MudIcon Icon="@Icons.Material.Filled.Check" /></span>
@@ -61,7 +89,7 @@ else if (_booking is { } booking)
                 </dl>
             </div>
             <div class="ticket__stub">
-                <h1 class="ticket__pnr"><span class="ticket__pnr-label">PNR</span> <span class="pnr">@booking.Pnr</span></h1>
+                <div class="ticket__pnr"><span class="ticket__pnr-label">PNR</span> <span class="pnr">@booking.Pnr</span></div>
                 <span class="ticket__note">@tickets.Count yolcu</span>
                 <span class="ticket__note">
                     Satın alma: @(booking.ConfirmedAtUtc is { } confirmed ? Display.DateAndTime(confirmed) : "-")
@@ -89,14 +117,14 @@ else if (_booking is { } booking)
                         {
                             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="@Busy"
-                                       aria-label="@($"Koltuk {ticket.SeatNumber} biletini PDF olarak indir")"
+                                       aria-label="@($"{booking.Pnr} Koltuk {ticket.SeatNumber} biletini PDF olarak indir")"
                                        OnClick="() => DownloadAsync(ticket)">PDF</MudButton>
                         }
-                        @if (TicketActions.CanCancel(booking.Trip, ticket, now))
+                        @if (_resolved && TicketActions.CanCancel(booking.Trip, ticket, now))
                         {
                             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
                                        StartIcon="@Icons.Material.Filled.Cancel" Disabled="@Busy"
-                                       aria-label="@($"Koltuk {ticket.SeatNumber} biletini iptal et")"
+                                       aria-label="@($"{booking.Pnr} Koltuk {ticket.SeatNumber} biletini iptal et")"
                                        OnClick="() => CancelAsync(ticket)">İptal et</MudButton>
                         }
                         @if (_busyTicketId == ticket.TicketId)
@@ -109,8 +137,10 @@ else if (_booking is { } booking)
         }
     </div>
 
+    @if (Leg is null)
+    {
     <div class="booking-footer">
-        @if (tickets.Any(t => TicketActions.CanCancel(booking.Trip, t, now)))
+        @if (_resolved && tickets.Any(t => TicketActions.CanCancel(booking.Trip, t, now)))
         {
             <MudText Typo="Typo.body2">
                 Biletinizi kalkıştan önce iptal edebilirsiniz. İade tutarı kalkışa kalan süreye göre belirlenir ve iptal onayından önce gösterilir.
@@ -118,9 +148,14 @@ else if (_booking is { } booking)
         }
         <MudButton Href="biletlerim" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack">Biletlerim</MudButton>
     </div>
+    }
 }
 
 @code {
+    [Parameter] public BookingDto? Leg { get; set; }
+    [Parameter] public ConnectingPurchaseDto? Group { get; set; }
+    [Parameter] public EventCallback Reload { get; set; }
+    private ConnectingPurchaseDto? _group;
     [Parameter] public string Pnr { get; set; } = string.Empty;
 
     [SupplyParameterFromQuery(Name = "yeni")] public int? New { get; set; }
@@ -146,29 +181,123 @@ else if (_booking is { } booking)
 
     protected override async Task OnParametersSetAsync()
     {
+        if (Leg is not null)
+        {
+            _booking = Leg;
+            _group = Group;
+            _resolved = Group is not null;
+            _loading = false;
+            return;
+        }
         _loading = true;
         await LoadAsync();
-        _loading = false;
     }
 
     private async Task LoadAsync()
     {
+        if (Leg is not null)
+        {
+            await Reload.InvokeAsync();
+            return;
+        }
+        var version = ++_version;
         _error = null;
+        _booking = null;
+        _group = null;
+        _resolved = _checking = false;
+        _remaining.Clear();
+        _failed.Clear();
+        _listed = false;
         try
         {
-            _booking = await Api.GetBookingAsync(Pnr);
+            var booking = await Api.GetBookingAsync(Pnr);
+            if (version != _version) return;
+            _booking = booking;
+            _loading = false;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
+            if (version != _version) return;
             // Someone else's booking is a 404 as well (PLAN.md: never reveal that it exists).
             _error = exception is ApiException { Status: HttpStatusCode.NotFound }
                 ? "Bu PNR ile size ait bir bilet bulunamadı."
                 : ErrorMessages.ForException(exception);
+            _loading = false;
+            return;
+        }
+        await ResolveAsync();
+    }
+
+    private int _version;
+    private bool _resolved, _checking, _listed;
+    private readonly Queue<Guid> _remaining = new();
+    private readonly List<Guid> _failed = [];
+
+    private static bool LookupFailure(Exception e) =>
+        e is ApiException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException;
+
+    private async Task ResolveAsync()
+    {
+        if (_checking || _resolved || _booking is not { } booking) return;
+        var version = _version;
+        _checking = true;
+        StateHasChanged();
+        try
+        {
+            if (!_listed)
+            {
+                var direct = await Api.GetMyBookingsAsync();
+                if (version != _version) return;
+                if (direct.Any(b => b.BookingId == booking.BookingId))
+                {
+                    _resolved = true;
+                    return;
+                }
+                var summaries = await Api.GetConnectingPurchasesAsync();
+                if (version != _version) return;
+                foreach (var item in summaries.Where(s => s.State == "Confirmed"))
+                    _remaining.Enqueue(item.PurchaseId);
+                _listed = true;
+            }
+            else if (_remaining.Count == 0)
+            {
+                foreach (var id in _failed) _remaining.Enqueue(id);
+                _failed.Clear();
+            }
+
+            // Summaries lack booking IDs. Bound each user action and retry only failed details.
+            for (var i = 0; i < 5 && _remaining.TryDequeue(out var id); i++)
+            {
+                try
+                {
+                    var detail = await Api.GetConnectingPurchaseAsync(id);
+                    if (version != _version) return;
+                    if (!detail.Legs.Any(l => l.BookingId == booking.BookingId && l.Booking is not null)) continue;
+                    _group = detail;
+                    _resolved = true;
+                    return;
+                }
+                catch (Exception e) when (LookupFailure(e))
+                {
+                    if (version != _version) return;
+                    _failed.Add(id);
+                }
+            }
+            if (_remaining.Count == 0 && _failed.Count == 0) _listed = false;
+        }
+        catch (Exception e) when (LookupFailure(e))
+        {
+            // Keep the primary ticket available. Cancellation requires positive membership evidence.
+        }
+        finally
+        {
+            if (version == _version) _checking = false;
         }
     }
 
     private async Task CancelAsync(TicketDto ticket)
     {
+        if (!_resolved) return;
         _busyTicketId = ticket.TicketId;
         try
         {
@@ -176,7 +305,8 @@ else if (_booking is { } booking)
             var quote = await Api.GetRefundQuoteAsync(ticket.TicketId);
             var confirmed = await Dialogs.ShowMessageBoxAsync(
                 "Bileti iptal et",
-                TicketActions.ConfirmationMessage(ticket, quote),
+                TicketActions.ConfirmationMessage(ticket, quote) + (_group is null ? "" :
+                    $" Yalnız {_booking!.Pnr} kodlu seferde bu bilet iptal edilir. " + JourneyDisplay.Remaining(_group, ticket)),
                 yesText: "Bileti iptal et",
                 cancelText: "Vazgeç");
             if (confirmed != true)
@@ -193,9 +323,9 @@ else if (_booking is { } booking)
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Snackbar.Add(ErrorMessages.ForException(exception), Severity.Error);
-            if (exception is ApiException)
+            if (_group is not null || exception is ApiException)
             {
-                // The server answered, so the ticket may have changed meanwhile (another tab, trip cancelled).
+                // Even a lost cancellation response may have changed the group's valid tickets.
                 await LoadAsync();
             }
         }

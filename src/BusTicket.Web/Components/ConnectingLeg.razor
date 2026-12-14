@@ -1,0 +1,10 @@
+<div>
+    <strong>@Leg.CompanyName</strong>
+    <p>@Leg.OriginCityName · @Display.DateAndTime(Leg.DepartureUtc)</p>
+    <p>@Leg.DestinationCityName · @Display.DateAndTime(Leg.ArrivalUtc)</p>
+    <p>@Leg.AvailableSeatCount boş koltuk · @Display.Money(Leg.PricePerPassenger)</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ConnectingTripLegDto Leg { get; set; } = default!;
+}
