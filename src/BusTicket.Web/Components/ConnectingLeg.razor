@@ -1,10 +1,20 @@
-<div>
-    <strong>@Leg.CompanyName</strong>
-    <p>@Leg.OriginCityName · @Display.DateAndTime(Leg.DepartureUtc)</p>
-    <p>@Leg.DestinationCityName · @Display.DateAndTime(Leg.ArrivalUtc)</p>
-    <p>@Leg.AvailableSeatCount boş koltuk · @Display.Money(Leg.PricePerPassenger)</p>
+@* One leg of a connecting search result (phase 19): the company's mark in its own colour (as on every trip row), where
+   the leg runs, its fare and the seats still free on it. A row stacks its two legs beside the journey's route line. *@
+
+<div class="company journey-leg">
+    <span class="company__badge" style="@CompanyMark.ToneStyle(Leg.CompanyName)" aria-hidden="true">@CompanyMark.Initials(Leg.CompanyName)</span>
+    <span class="company__text">
+        <span class="company__name"><span class="visually-hidden">@($"{Position}. ayak: ")</span>@Leg.CompanyName</span>
+        <span class="company__sub">@Leg.OriginCityName → @Leg.DestinationCityName</span>
+        <span class="@(Leg.AvailableSeatCount == 0 ? "company__sub journey-leg__facts journey-leg__facts--none" : "company__sub journey-leg__facts")">
+            @Display.Money(Leg.PricePerPassenger) · @Leg.AvailableSeatCount boş koltuk
+        </span>
+    </span>
 </div>
 
 @code {
     [Parameter, EditorRequired] public ConnectingTripLegDto Leg { get; set; } = default!;
+
+    /// <summary>1 or 2, read out before the company's name; on screen the order and the line's colours say it.</summary>
+    [Parameter] public int Position { get; set; } = 1;
 }

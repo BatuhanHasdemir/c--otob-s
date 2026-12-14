@@ -4,69 +4,121 @@
 @inject CityCache Cities
 @inject TimeProvider Time
 
-<PageTitle>Aktarmalı seferler</PageTitle>
-<section class="connections">
+<PageTitle>Aktarmalı seferler - BusTicket</PageTitle>
+
+@* The same blocks as the results page (phase 19): the heading, the search box (a card, as there), then the journeys as
+   rows of one list under a strong rule, parted by hairlines (phase 17). Each row takes its two companies' colours
+   (phase 18): the first leg's on the line up to the transfer, the second's after it. *@
+<header class="page-head">
     <h1>Aktarmalı seferler</h1>
     <p>İki seferi tek ödemeyle alın. Aktarma garantisi yoktur. Satıştan sonra her bilet ayrı iptal edilir.</p>
-    <form @onsubmit="Search" @onsubmit:preventDefault novalidate>
-        <label>Nereden
-            <select @bind="_origin">
-                <option value="0">Kalkış ili seçin</option>
-                @foreach (var city in _cities) { <option value="@city.Id">@city.Name</option> }
-            </select>
-        </label>
-        <label>Nereye
-            <select @bind="_destination">
-                <option value="0">Varış ili seçin</option>
-                @foreach (var city in _cities) { <option value="@city.Id">@city.Name</option> }
-            </select>
-        </label>
-        <label>İlk kalkış tarihi<input type="date" @bind="_date" /></label>
-        <label>Sayfa boyutu
-            <select @bind="_size"><option>1</option><option>10</option><option>20</option></select>
-        </label>
-        <button type="submit">Sefer ara</button>
-    </form>
+</header>
 
-    <div aria-live="polite">
-        @if (_error is not null) { <p role="alert">@_error</p> }
-        else if (_loading) { <p>Seferler aranıyor…</p> }
-        else if (_result is { TotalCount: 0 }) { <p>Bu rota ve tarihte uygun aktarmalı sefer bulunamadı.</p> }
-        else if (_result is { } result)
-        {
-            <p>@result.TotalCount yolculuk · Son varış saatine göre sıralı</p>
+<form class="search-card journey-search" @onsubmit="Search" @onsubmit:preventDefault novalidate>
+    <label class="journey-field">
+        Nereden
+        <select @bind="_origin">
+            <option value="0">Kalkış ili seçin</option>
+            @foreach (var city in _cities) { <option value="@city.Id">@city.Name</option> }
+        </select>
+    </label>
+    <label class="journey-field">
+        Nereye
+        <select @bind="_destination">
+            <option value="0">Varış ili seçin</option>
+            @foreach (var city in _cities) { <option value="@city.Id">@city.Name</option> }
+        </select>
+    </label>
+    <label class="journey-field">
+        İlk kalkış tarihi
+        <input type="date" @bind="_date" />
+    </label>
+    <label class="journey-field journey-field--size">
+        Sayfa boyutu
+        <select @bind="_size"><option>1</option><option>10</option><option>20</option></select>
+    </label>
+    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large"
+               StartIcon="@Icons.Material.Filled.Search" Class="search-card__go">
+        Sefer ara
+    </MudButton>
+</form>
+
+<div class="results" aria-live="polite">
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+    }
+    else if (_loading)
+    {
+        <div class="trip-list" role="status">
+            <span class="visually-hidden">Seferler aranıyor…</span>
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="skeleton skeleton--card skeleton--journey" aria-hidden="true"></div>
+            }
+        </div>
+    }
+    else if (_result is { TotalCount: 0 })
+    {
+        <div class="empty-state">
+            <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.EventBusy" Size="Size.Large" /></span>
+            <p>Bu rota ve tarihte uygun aktarmalı sefer bulunamadı.</p>
+        </div>
+    }
+    else if (_result is { } result)
+    {
+        var pages = (result.TotalCount + result.Size - 1) / result.Size;
+        <p class="results__count"><b>@result.TotalCount</b> yolculuk · son varış saatine göre sıralı</p>
+        <div class="trip-list">
             @foreach (var journey in result.Items)
             {
-                <article>
-                    <h2>@journey.FirstLeg.OriginCityName → @journey.SecondLeg.DestinationCityName</h2>
-                    <p>@Display.Duration(journey.FirstLeg.DepartureUtc, journey.SecondLeg.ArrivalUtc) · Kişi başı <strong>@Display.Money(journey.TotalPricePerPassenger)</strong></p>
-                    <div class="legs">
-                        <ConnectingLeg Leg="journey.FirstLeg" />
-                        <strong class="transfer">Aktarma · @journey.FirstLeg.DestinationCityName · @journey.TransferWaitMinutes dk</strong>
-                        <ConnectingLeg Leg="journey.SecondLeg" />
+                var onSale = journey.FirstLeg.DepartureUtc > Time.GetUtcNow().UtcDateTime &&
+                    journey.FirstLeg.AvailableSeatCount > 0 && journey.SecondLeg.AvailableSeatCount > 0;
+                <article @key="(journey.FirstLeg.TripId, journey.SecondLeg.TripId)"
+                         class="@(onSale ? "trip-card trip-card--journey" : "trip-card trip-card--journey trip-card--full")"
+                         style="@JourneyView.ToneStyle(journey.FirstLeg.CompanyName, journey.SecondLeg.CompanyName)">
+                    <h2 class="visually-hidden">@journey.FirstLeg.OriginCityName → @journey.SecondLeg.DestinationCityName, @journey.FirstLeg.DestinationCityName aktarmalı</h2>
+                    <div class="trip-card__legs">
+                        <ConnectingLeg Leg="journey.FirstLeg" Position="1" />
+                        <ConnectingLeg Leg="journey.SecondLeg" Position="2" />
                     </div>
-                    @if (journey.FirstLeg.DepartureUtc > Time.GetUtcNow().UtcDateTime &&
-                        journey.FirstLeg.AvailableSeatCount > 0 && journey.SecondLeg.AvailableSeatCount > 0)
-                    {
-                        <MudButton Class="mt-4" Variant="Variant.Filled" Color="Color.Primary"
-                                   Href="@($"aktarmali-satin-al/{journey.FirstLeg.TripId}/{journey.SecondLeg.TripId}")">
-                            İki ayağı birlikte satın al
-                        </MudButton>
-                    }
-                    else
-                    {
-                        <p>Bu bağlantı artık satışta değil. Seferleri yeniden arayın.</p>
-                    }
+                    <div class="trip-card__route">
+                        <JourneyLine First="JourneyLeg.From(journey.FirstLeg)" Second="JourneyLeg.From(journey.SecondLeg)" />
+                    </div>
+                    <div class="trip-card__buy">
+                        <span class="price">@Display.Money(journey.TotalPricePerPassenger)</span>
+                        <span class="price-caption">kişi başı · @Display.Duration(journey.FirstLeg.DepartureUtc, journey.SecondLeg.ArrivalUtc)</span>
+                        @if (onSale)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Secondary" EndIcon="@Icons.Material.Filled.ArrowForward"
+                                       Href="@($"aktarmali-satin-al/{journey.FirstLeg.TripId}/{journey.SecondLeg.TripId}")">
+                                Koltuk seç
+                            </MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Secondary" Disabled="true">Satışta değil</MudButton>
+                            <span class="price-caption journey-closed">Bu bağlantı artık satışta değil. Seferleri yeniden arayın.</span>
+                        }
+                    </div>
                 </article>
             }
-            <nav aria-label="Sonuç sayfaları">
-                <button disabled="@(result.Page <= 1)" @onclick="() => Load(result.Page - 1)">Önceki</button>
-                <span>Sayfa @result.Page / @((result.TotalCount + result.Size - 1) / result.Size)</span>
-                <button disabled="@(result.Page * result.Size >= result.TotalCount)" @onclick="() => Load(result.Page + 1)">Sonraki</button>
+        </div>
+        @if (pages > 1)
+        {
+            <nav aria-label="Sonuç sayfaları" class="d-flex justify-center mt-6">
+                <MudPagination Count="pages" Selected="result.Page" SelectedChanged="Load" Color="Color.Primary" />
             </nav>
         }
-    </div>
-</section>
+    }
+    else
+    {
+        <div class="empty-state">
+            <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.AltRoute" Size="Size.Large" /></span>
+            <p>Kalkış ve varış ilini, ilk kalkış tarihini seçip Sefer ara'ya basın.</p>
+        </div>
+    }
+</div>
 
 @code {
     private IReadOnlyList<CityDto> _cities = [];

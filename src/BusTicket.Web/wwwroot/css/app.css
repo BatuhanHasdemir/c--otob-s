@@ -20,6 +20,9 @@
  * rules above and below it, and things that happen in order hang on a route line with a stop each (today's
  * departures, the latest records, the three steps of a purchase, the days of the date strip). Only real objects stay
  * cards: e-tickets, deal coupons, travel photos, the search box, the map, dialogs and menus.
+ *
+ * Connecting journeys (phase 19, end of this file) speak the same language: a journey is one route line with three
+ * stops, its two legs in their companies' colours and the transfer a ringed stop, like an interchange on a metro map.
  */
 
 /* ------------------------------------------------------------------ Tokens */
@@ -6810,7 +6813,13 @@ html[data-theme="dark"] .idea-card__place {
     --tone: var(--hue-leaf);
 }
 
-.trip-columns .panel-card__head h2::before {
+/* The same tick opens the connecting checkout's columns and seat maps, each leg of a connecting purchase and, beside
+   the connecting purchases on Biletlerim, the direct trips' heading (phase 19). */
+.trip-columns .panel-card__head h2::before,
+.journey-columns .panel-card__head h3::before,
+.journey-map__head h4::before,
+.journey-purchase__leg h3::before,
+.direct-title::before {
     content: "";
     display: inline-block;
     width: 1.75rem;
@@ -6825,5 +6834,1164 @@ html[data-theme="dark"] .idea-card__place {
 @media (hover: hover) and (pointer: fine) {
     .trip-card:not(.trip-card--full):hover {
         background: color-mix(in srgb, var(--tone) 6%, var(--surface));
+    }
+}
+
+/* ---------------------------------------------------------- Connecting journeys (phase 19) */
+
+/* A connecting journey (Components/JourneyLine.razor) is one route line with three stops: departure, the transfer and
+   arrival. Each stop has its time above the line and its city under it; each leg carries its duration on the line.
+   The first leg runs in the first company's colour (--tone), the second in the second's (--tone-2); the row, strip or
+   block around the line sets both (Ui/JourneyView.cs), so a row that is no longer on sale can grey them. The transfer
+   is a ringed stop in the ink colour, like an interchange on a metro map, with the time spent there under its city.
+   Every part draws its own stretch of the line. The box's own width decides the drawing: across where there is room,
+   down a rail at the left in a narrow box (a phone), each stop's time beside its city. */
+.journey-box {
+    container: journey / inline-size;
+    min-width: 0;
+}
+
+.journey {
+    --rail: 1.25rem;
+    --time-row: 1.75rem;
+    --gap-row: 1.5rem;
+    --line-at: calc(var(--time-row) + var(--gap-row) / 2);
+    --leg-1: color-mix(in srgb, var(--tone, var(--brand)) 50%, var(--line-strong));
+    --leg-2: color-mix(in srgb, var(--tone-2, var(--tone, var(--brand))) 50%, var(--line-strong));
+    display: grid;
+    grid-template-columns: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .journey > li {
+        position: relative;
+        display: grid;
+        grid-template-rows: var(--time-row) var(--gap-row) auto;
+        min-width: 0;
+    }
+
+        .journey > li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(var(--line-at) - 1px);
+            height: 2px;
+            background: var(--leg-1);
+        }
+
+.journey__stop--from {
+    justify-items: start;
+}
+
+.journey__stop--to {
+    justify-items: end;
+    text-align: right;
+}
+
+.journey__stop--transfer {
+    justify-items: center;
+    padding-inline: 0.5rem;
+    text-align: center;
+}
+
+/* The line runs between the outer dots' centres and takes the second leg's colour past the transfer. These rules name
+   the list too, so they outrank the shared segment rule above (.journey > li::before). */
+.journey > .journey__stop--from::before {
+    left: 5px;
+}
+
+.journey > .journey__stop--to::before {
+    right: 5px;
+}
+
+.journey > .journey__stop--transfer::before {
+    background: linear-gradient(90deg, var(--leg-1) 50%, var(--leg-2) 50%);
+}
+
+.journey > .journey__leg--second::before,
+.journey > .journey__stop--to::before {
+    background: var(--leg-2);
+}
+
+/* The stops: a filled one at departure and a ringed one at arrival, as on a one-leg route line; the transfer's ring
+   is wider, drawn in ink and filled with the page, so it reads as a change rather than an end. */
+.journey__stop::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--line-at) - 5px);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.journey__stop--from::after {
+    left: 0;
+    background: var(--tone, var(--brand));
+}
+
+.journey__stop--to::after {
+    right: 0;
+    border: 2px solid var(--tone-2, var(--tone, var(--brand)));
+    background: var(--surface);
+}
+
+.journey__stop--transfer::after {
+    left: calc(50% - 7px);
+    top: calc(var(--line-at) - 7px);
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--ink);
+    background: var(--surface);
+}
+
+.journey__time {
+    grid-row: 1;
+    align-self: end;
+    color: var(--ink);
+    font: 700 1.4rem/1 var(--font-display);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+    .journey__time sup {
+        margin-left: 0.15rem;
+        color: var(--accent-text);
+        font-size: 0.55em;
+        font-weight: 700;
+        vertical-align: super;
+    }
+
+/* At the transfer, arrival and departure share the row: two smaller times with a dash between them. */
+.journey__stop--transfer .journey__time {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-size: 1.05rem;
+}
+
+.journey__dash {
+    color: var(--ink-3);
+    font-weight: 500;
+}
+
+.journey__city,
+.journey__place {
+    grid-row: 3;
+    align-self: start;
+}
+
+.journey__city {
+    display: block;
+    color: var(--ink-2);
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
+
+.journey__stop--transfer .journey__city {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.journey__wait {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--ink-3);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.journey__leg {
+    justify-items: center;
+    padding-inline: 0.75rem;
+}
+
+/* A leg's duration sits on its stretch of line, as on a one-leg route line. */
+.journey__duration {
+    grid-row: 2;
+    align-self: center;
+    position: relative;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+@container journey (max-width: 35.99rem) {
+    .journey {
+        --line-at: 0.75rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+        .journey > li {
+            grid-template-rows: none;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: baseline;
+            justify-items: start;
+            column-gap: 0.65rem;
+            padding: 0 0 0 calc(var(--rail) + 1.1rem);
+            text-align: left;
+        }
+
+            .journey > li::before {
+                left: calc(var(--rail) - 1px);
+                right: auto;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                height: auto;
+            }
+
+    .journey > .journey__stop--from::before {
+        left: calc(var(--rail) - 1px);
+        top: var(--line-at);
+    }
+
+    .journey > .journey__stop--to::before {
+        right: auto;
+        bottom: auto;
+        height: var(--line-at);
+    }
+
+    .journey > .journey__stop--transfer::before {
+        background: linear-gradient(var(--leg-1) var(--line-at), var(--leg-2) var(--line-at));
+    }
+
+    .journey__stop--from::after,
+    .journey__stop--to::after {
+        left: calc(var(--rail) - 5px);
+        right: auto;
+    }
+
+    .journey__stop--transfer::after {
+        left: calc(var(--rail) - 7px);
+    }
+
+    .journey__time {
+        grid-area: 1 / 1;
+        align-self: baseline;
+        font-size: 1.1rem;
+        line-height: 1.5rem;
+    }
+
+    .journey__stop--transfer .journey__time {
+        justify-content: flex-start;
+        font-size: 1rem;
+    }
+
+    .journey__city,
+    .journey__place {
+        grid-area: 1 / 2;
+        align-self: baseline;
+    }
+
+    .journey__city {
+        line-height: 1.5rem;
+    }
+
+    .journey__leg {
+        align-items: center;
+        min-height: 2.75rem;
+    }
+
+    .journey__duration {
+        grid-area: 1 / 1 / 2 / 3;
+        justify-self: start;
+    }
+}
+
+/* ---- Search results (Pages/ConnectingTrips.razor) */
+
+/* The search box is a card, as on the home page, its controls in a row on a wide screen, the button as tall as the
+   fields. Native controls, drawn like MudBlazor's outlined fields. */
+.journey-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(5.5rem, 0.5fr) auto;
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.journey-field {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+    .journey-field :is(input, select) {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        height: 3.5rem;
+        margin: 0;
+        padding: 0 0.9rem;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        background-color: var(--surface);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 450;
+        letter-spacing: normal;
+        line-height: 1.2;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    /* A small solid arrow in place of the browser's own, in the theme's colour. */
+    .journey-field select {
+        appearance: none;
+        padding-right: 2.25rem;
+        background-image:
+            linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+            linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+        background-position: calc(100% - 20px) 55%, calc(100% - 15px) 55%;
+        background-size: 5px 5px;
+        background-repeat: no-repeat;
+        cursor: pointer;
+    }
+
+    .journey-field input::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.7;
+    }
+
+    .journey-field :is(input, select):focus {
+        outline: none;
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .journey-field :is(input, select):disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+/* The journeys are rows of one list under a strong rule, parted by hairlines, like the direct trips: on a wide screen
+   the two companies, the journey's line and the fare side by side. */
+.trip-card--journey {
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 2.8fr) auto;
+    grid-template-areas: "legs route buy";
+}
+
+.trip-card__legs {
+    grid-area: legs;
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.journey-leg {
+    align-items: flex-start;
+}
+
+/* The two companies' marks are joined by a short stretch of line, from the first's colour into the second's. */
+.trip-card__legs > .journey-leg:first-child {
+    position: relative;
+}
+
+    .trip-card__legs > .journey-leg:first-child::after {
+        content: "";
+        position: absolute;
+        left: 19px;
+        top: 40px;
+        bottom: -0.9rem;
+        width: 2px;
+        background: linear-gradient(color-mix(in srgb, var(--tone) 50%, var(--line-strong)),
+            color-mix(in srgb, var(--tone-2) 50%, var(--line-strong)));
+    }
+
+.journey-leg__facts--none {
+    color: var(--accent-text);
+    font-weight: 650;
+}
+
+.trip-list > .skeleton--journey {
+    height: 150px;
+}
+
+.journey-closed {
+    max-width: 13rem;
+    text-align: right;
+}
+
+/* A journey no longer on sale keeps its companies' marks; its lines turn grey, as a full trip's do. */
+.trip-card--full .journey,
+.trip-card--full .trip-card__legs {
+    --tone: var(--ink-3);
+    --tone-2: var(--ink-3);
+    --leg-1: var(--line-strong);
+    --leg-2: var(--line-strong);
+}
+
+/* ---- Checkout (Pages/ConnectingCheckout.razor) */
+
+/* The journey as one strip between two rules, like the trip page's; its upper rule runs from the first company's
+   colour into the second's. */
+.journey-hero {
+    grid-template-columns: minmax(190px, 1fr) minmax(0, 2.8fr) auto;
+    border-top: 2px solid transparent;
+    background: linear-gradient(90deg, var(--tone), var(--tone-2)) 0 0 / 100% 2px no-repeat border-box;
+}
+
+.journey-hero__title {
+    display: grid;
+    align-content: center;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+    .journey-hero__title h2 {
+        margin: 0;
+        color: var(--ink);
+        font: 700 1.3rem/1.25 var(--font-display);
+        letter-spacing: -0.01em;
+    }
+
+    .journey-hero__title p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 0.875rem;
+    }
+
+.journey-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* Under the strip: the passengers, the two seat maps and the payment, one under another and parted by hairlines on a
+   narrow screen. From 960 px the maps take the left and the passengers and the payment the right, behind an upright
+   that meets the strip's lower rule; at the summary, the passengers and the payment stand side by side. */
+.journey-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+    .journey-columns > * {
+        min-width: 0;
+        padding-block: 1.5rem;
+    }
+
+        .journey-columns > * + * {
+            border-top: 1px solid var(--line);
+        }
+
+.journey-columns__people {
+    --tone: var(--hue-violet);
+}
+
+.journey-columns__maps {
+    --tone: var(--hue-lagoon);
+    container: journey-maps / inline-size;
+}
+
+.journey-columns__pay {
+    --tone: var(--hue-leaf);
+}
+
+.journey-columns .panel-card__head h3 {
+    margin: 0;
+    color: var(--ink);
+    font: 650 1.125rem/1.3 var(--font-display);
+}
+
+@media (min-width: 960px) {
+    .journey-columns {
+        grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "maps people"
+            "maps pay";
+    }
+
+    .journey-columns__maps {
+        grid-area: maps;
+        padding-right: 2rem;
+    }
+
+    .journey-columns > .journey-columns__maps {
+        border-top: 0;
+    }
+
+    .journey-columns__people {
+        grid-area: people;
+    }
+
+    .journey-columns__pay {
+        grid-area: pay;
+    }
+
+    .journey-columns__people,
+    .journey-columns__pay {
+        padding-left: 2rem;
+        border-left: 1px solid var(--line);
+    }
+
+    .journey-columns--review {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        grid-template-rows: auto;
+        grid-template-areas: "people pay";
+    }
+
+        .journey-columns--review > .journey-columns__people {
+            padding-left: 0;
+            padding-right: 2rem;
+            border-left: 0;
+        }
+
+        .journey-columns--review > .journey-columns__pay {
+            border-top: 0;
+        }
+}
+
+/* A passenger: picked with the round button (the maps then seat this passenger), then a name and a gender. The
+   picked one is washed in the brand colour with a bar at its edge; its seats on both legs show as small badges. */
+.person {
+    padding-inline: 0.75rem;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+    .person:has(.person__pick input:checked) {
+        background: color-mix(in srgb, var(--brand) 7%, transparent);
+        box-shadow: inset 3px 0 0 var(--brand);
+    }
+
+.person__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.person__pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+    font: 650 1rem/1.3 var(--font-display);
+    cursor: pointer;
+}
+
+    .person__pick input {
+        width: 1.1rem;
+        height: 1.1rem;
+        margin: 0;
+        accent-color: var(--brand);
+        cursor: pointer;
+    }
+
+.person__seats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.person__seat {
+    padding: 0.2rem 0.6rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-3);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.person__seat--set {
+    border: 1px solid transparent;
+    background: var(--seat-pick);
+    color: var(--seat-pick-ink);
+}
+
+.person__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(7.5rem, 1fr);
+    gap: 0.75rem;
+}
+
+.journey-field--count {
+    max-width: 11rem;
+    margin-bottom: 1.25rem;
+}
+
+/* The seat maps, one per leg, each under a heading with a stretch of line in its company's colour. Where the column
+   is too narrow to turn a bus but wide enough for two upright ones, they stand side by side behind an upright. */
+.journey-map {
+    min-width: 0;
+    padding-block: 1.25rem 1.5rem;
+}
+
+    .journey-map:first-child {
+        padding-top: 0.5rem;
+    }
+
+    .journey-map + .journey-map {
+        border-top: 1px solid var(--line);
+    }
+
+.journey-map__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.3rem;
+}
+
+    .journey-map__head h4 {
+        margin: 0;
+        color: var(--ink);
+        font: 650 1rem/1.3 var(--font-display);
+    }
+
+.journey-map .panel-card__lead {
+    margin-bottom: 1rem;
+}
+
+    .journey-map .panel-card__lead b {
+        color: var(--ink);
+    }
+
+.journey-map__error {
+    margin: 0 0 0.75rem;
+    color: var(--bad);
+    font-weight: 600;
+}
+
+.journey-map__wait {
+    margin: 0;
+    padding: 2rem 0;
+    color: var(--ink-2);
+    text-align: center;
+}
+
+@container journey-maps (min-width: 37rem) and (max-width: 43.99rem) {
+    .journey-maps {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .journey-map {
+        padding-top: 0.5rem;
+    }
+
+        .journey-map:first-child {
+            padding-right: 1.5rem;
+        }
+
+        .journey-map + .journey-map {
+            padding-left: 1.5rem;
+            border-top: 0;
+            border-left: 1px solid var(--line);
+        }
+}
+
+/* The payment: each leg with its company's mark, fare and times, then the total, then the card and the button. */
+.journey-bill__legs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.journey-bill__leg {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.9rem 0;
+    border-top: 1px solid var(--line);
+}
+
+    .journey-bill__leg:first-child {
+        padding-top: 0.5rem;
+        border-top: 0;
+    }
+
+.journey-bill__sum {
+    color: var(--ink-2);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+    .journey-bill__sum b {
+        color: var(--ink);
+    }
+
+.journey-bill__when {
+    color: var(--ink-3);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.journey-bill .total {
+    white-space: nowrap;
+}
+
+.journey-field--card {
+    margin-bottom: 1rem;
+}
+
+    .journey-field--card select {
+        height: 3rem;
+    }
+
+/* The summary: each passenger on one line with the two seats as badges, then the cancellation terms. */
+.journey-review {
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+    .journey-review li {
+        padding: 0.8rem 0.75rem;
+        border-top: 1px dashed var(--line-strong);
+        color: var(--ink-2);
+        line-height: 2;
+        overflow-wrap: anywhere;
+    }
+
+    .journey-review strong {
+        color: var(--ink);
+        font-weight: 650;
+    }
+
+.journey-review__seat {
+    display: inline-block;
+    min-width: 1.9rem;
+    padding: 0 0.45rem;
+    border-radius: 7px;
+    background: var(--seat-pick);
+    color: var(--seat-pick-ink);
+    font: 700 0.9rem/1.75rem var(--font-display);
+    text-align: center;
+}
+
+.journey-policy {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+}
+
+    .journey-policy h3 {
+        margin: 0 0 0.4rem;
+        color: var(--ink);
+        font: 650 1rem/1.3 var(--font-display);
+    }
+
+    .journey-policy p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+.journey-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+    .journey-actions .journey-field--card {
+        flex: 1 1 14rem;
+        max-width: 22rem;
+        margin: 0;
+    }
+
+        .journey-actions .journey-field--card select {
+            height: 2.5rem;
+        }
+
+.journey-actions--pay {
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0;
+}
+
+    .journey-actions--pay .cta {
+        flex: 1 1 auto;
+    }
+
+/* What the page says: a line with a bar at its edge, in the brand colour for news, red for a problem, and, once the
+   payment has started, the purchase's state colour. The alert takes the focus (tabindex -1); its bar shows where. */
+.journey-checkout__status p {
+    margin: 0 0 1rem;
+    color: var(--ink-2);
+}
+
+.journey-notice,
+.journey-alert {
+    margin: 0 0 1rem;
+    padding: 0.65rem 1rem;
+    border-left: 3px solid var(--brand);
+    background: var(--brand-soft);
+    color: var(--ink);
+}
+
+.journey-alert {
+    border-left-color: var(--bad);
+    background: var(--bad-soft);
+    color: var(--bad);
+    font-weight: 600;
+}
+
+    .journey-alert:focus {
+        outline: none;
+    }
+
+.journey-state--ok {
+    --state: var(--ok);
+}
+
+.journey-state--warn {
+    --state: var(--warn);
+}
+
+.journey-state--bad {
+    --state: var(--bad);
+}
+
+.journey-result {
+    margin-bottom: 1.5rem;
+    padding: 1.25rem 1.25rem 1.4rem;
+    border-left: 3px solid var(--state);
+    background: color-mix(in srgb, var(--state) 6%, transparent);
+    overflow-wrap: anywhere;
+}
+
+    .journey-result h2 {
+        margin: 0 0 0.4rem;
+        color: var(--ink);
+        font: 650 1.25rem/1.3 var(--font-display);
+    }
+
+    .journey-result p {
+        margin: 0.25rem 0;
+        color: var(--ink-2);
+    }
+
+        .journey-result p b {
+            color: var(--ink);
+        }
+
+.journey-checkout [tabindex="-1"]:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+.journey-skeleton {
+    display: grid;
+    gap: 1rem;
+}
+
+.journey-footer {
+    margin-top: 2rem;
+}
+
+/* Parts that arrive after the page (the strip and the columns once the seats are loaded, the summary in place of the
+   form, the payment's result) rise in like the page's own blocks; so does a seat map loaded again. */
+.journey-checkout > :is(.journey-result, .journey-hero, .journey-fieldset, .journey-columns) {
+    animation: page-in 380ms var(--ease-out) backwards;
+}
+
+.journey-checkout > :is(.journey-fieldset, .journey-columns) {
+    animation-delay: 60ms;
+}
+
+.journey-map .seat-stage {
+    animation: page-in 300ms var(--ease-out) backwards;
+}
+
+/* ---- A connecting purchase (Pages/ConnectingPurchaseDetail.razor, alone or on Biletlerim) */
+
+/* A block opened by a rule in the journey's two colours: when and how much, its state beside a dot in the state's
+   colour, the journey's line; then each leg under its own heading, with its e-ticket once confirmed. */
+.journey-purchase {
+    min-width: 0;
+    margin-bottom: 2.5rem;
+}
+
+    .journey-purchase > :not([role="status"]) {
+        animation: page-in 380ms var(--ease-out) backwards;
+    }
+
+    .journey-purchase > :nth-child(2) {
+        animation-delay: 45ms;
+    }
+
+    .journey-purchase > :nth-child(3) {
+        animation-delay: 90ms;
+    }
+
+    .journey-purchase > :nth-child(n + 4) {
+        animation-delay: 135ms;
+    }
+
+.journey-purchase__head {
+    padding: 1.25rem 0 1.5rem;
+    border-top: 2px solid transparent;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, var(--tone, var(--line-strong)), var(--tone-2, var(--tone, var(--line-strong))))
+        0 0 / 100% 2px no-repeat border-box;
+}
+
+    .journey-purchase__head h2 {
+        margin: 0;
+        color: var(--ink);
+        font: 650 1.2rem/1.3 var(--font-display);
+    }
+
+    .journey-purchase__head > p {
+        margin: 0.35rem 0 0;
+        color: var(--ink-2);
+    }
+
+    .journey-purchase__head .journey-box {
+        max-width: 52rem;
+        margin-top: 1.25rem;
+    }
+
+    .journey-purchase__head .journey-actions {
+        margin-top: 1.25rem;
+    }
+
+.journey-purchase__head > .journey-purchase__state {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+}
+
+    .journey-purchase__state::before {
+        content: "";
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--state);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--state) 22%, transparent);
+    }
+
+.journey-purchase__head > .journey-purchase__id {
+    margin-top: 1rem;
+    color: var(--ink-3);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.journey-purchase__head > .journey-purchase__policy {
+    max-width: 60rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.journey-purchase__leg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin: 1.5rem 0 1rem;
+}
+
+    .journey-purchase__leg h3 {
+        margin: 0;
+        color: var(--ink);
+        font: 650 1.05rem/1.3 var(--font-display);
+    }
+
+/* Before confirmation a leg is two lines, set in from the heading's stretch of line. */
+.journey-purchase__plan {
+    margin-bottom: 1rem;
+    padding-left: 2.35rem;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+}
+
+    .journey-purchase__plan p {
+        margin: 0.2rem 0;
+    }
+
+/* ---- Biletlerim and a ticket (Pages/MyBookings.razor, Pages/BookingDetail.razor) */
+
+/* A connecting heading: a short stretch of route through a ringed transfer stop, from the first company's colour into
+   the second's (lagoon into rose where no journey sets them). The direct trips' heading has the plain stretch. */
+.journey-title::before {
+    content: "";
+    display: inline-block;
+    width: 2.75rem;
+    height: 10px;
+    margin-right: 0.6rem;
+    vertical-align: 0.15em;
+    background:
+        radial-gradient(circle at 50% 50%, var(--surface) 2px, var(--ink) 2.5px 4px, transparent 4.5px),
+        radial-gradient(circle at calc(100% - 4px) 50%, var(--tone-2, var(--hue-rose)) 3.5px, transparent 4px),
+        linear-gradient(90deg, var(--tone, var(--hue-lagoon)) 50%, var(--tone-2, var(--hue-rose)) 50%)
+            0 50% / calc(100% - 6px) 2px no-repeat;
+}
+
+.direct-title {
+    --tone: var(--hue-lagoon);
+    margin-top: 1rem;
+}
+
+.journey-load-error {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.journey-more {
+    display: flex;
+    justify-content: center;
+    margin: -1rem 0 2.5rem;
+}
+
+/* On a leg's own ticket page: a note between two hairlines that it belongs to a connecting purchase. */
+.journey-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 0;
+    border-block: 1px solid var(--line);
+}
+
+.journey-note__text {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+
+    .journey-note__text b {
+        display: block;
+        color: var(--ink);
+        font: 650 1rem/1.3 var(--font-display);
+    }
+
+    .journey-note__text p {
+        margin: 0.3rem 0 0;
+        color: var(--ink-2);
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+.booking-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+}
+
+    .booking-check p {
+        margin: 0;
+    }
+
+/* ---- Narrower screens */
+
+/* Below 1200 px a journey row and the checkout's strip put the line under the companies (or the title) and the fare,
+   across the whole width, where it has room to run across. */
+@media (max-width: 1199.98px) {
+    .journey-search {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+        .journey-search .search-card__go.mud-button-root {
+            grid-column: 3;
+        }
+
+    .trip-card--journey {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "legs buy"
+            "route route";
+        gap: 1.25rem 1.5rem;
+    }
+
+    .journey-hero {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+        .journey-hero > .journey-box {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            padding-inline: 0;
+            border-top: 1px solid var(--line);
+            border-left: 0;
+        }
+}
+
+/* A phone: the search fields one under another (the day and the page size side by side), and under each journey's
+   line its fare beside the button. */
+@media (max-width: 599.98px) {
+    .journey-search {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+    }
+
+        .journey-search > :nth-child(-n + 2),
+        .journey-search .search-card__go.mud-button-root {
+            grid-column: 1 / -1;
+        }
+
+    .trip-card--journey {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "legs"
+            "route"
+            "buy";
+    }
+
+        .trip-card--journey .trip-card__buy {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            justify-items: start;
+            gap: 0.2rem 1rem;
+        }
+
+            .trip-card--journey .trip-card__buy > .price {
+                grid-area: 1 / 1;
+            }
+
+            .trip-card--journey .trip-card__buy > .price-caption {
+                grid-area: 2 / 1;
+            }
+
+            .trip-card--journey .trip-card__buy > .mud-button-root {
+                grid-area: 1 / 2 / 3 / 3;
+            }
+
+            .trip-card--journey .trip-card__buy > .journey-closed {
+                grid-area: 3 / 1 / 4 / 3;
+                max-width: none;
+                text-align: left;
+            }
+
+    .journey-map .bus {
+        --seat-size: min(2.35rem, 11vw);
+    }
+
+    .journey-result {
+        padding-inline: 1rem;
     }
 }
