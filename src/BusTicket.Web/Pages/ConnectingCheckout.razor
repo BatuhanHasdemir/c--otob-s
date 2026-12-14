@@ -8,22 +8,30 @@
 @inject NavigationManager Navigation
 
 <PageTitle>Aktarmalı bilet al - BusTicket</PageTitle>
-<section class="checkout">
-    <header class="page-head">
-        <h1>Aktarmalı bilet al</h1>
-        <p>Tek ödeme · İki ayrı PNR · Saatler Türkiye saatidir.</p>
-    </header>
-    <div role="status" aria-live="polite">
+
+@* Laid out like the trip page (phases 13, 17 and 18): the journey as one strip between two rules, its upper rule running
+   from the first company's colour into the second's; below it, on a wide screen, the two legs' seat maps on the left and
+   the passengers and the payment on the right, parted by an upright. In the page's order, which a phone keeps: the
+   passengers (pick one, then a seat on each map), the maps, the payment. The browser checks in
+   tests/BusTicket.Web.Tests/b4-*.cjs rely on .checkout, .person and the controls' names; they stay. *@
+<header class="page-head">
+    <h1>Aktarmalı bilet al</h1>
+    <p>Tek ödeme · İki ayrı PNR · Saatler Türkiye saatidir.</p>
+</header>
+
+<section class="checkout journey-checkout">
+    <div role="status" aria-live="polite" class="journey-checkout__status">
         @if (_busy) { <p>İşlem sürüyor…</p> }
-        else if (_notice is not null) { <p>@_notice</p> }
+        else if (_notice is not null) { <p class="journey-notice">@_notice</p> }
     </div>
     @if (_error is not null)
     {
-        <p role="alert" tabindex="-1" @ref="_alert">@_error</p>
+        <p role="alert" tabindex="-1" @ref="_alert" class="journey-alert">@_error</p>
     }
     @if (_attempt is { Started: true } attempt)
     {
-        <article aria-live="polite">
+        var tone = attempt.Result is { } state ? JourneyView.StateTone(state) : "warn";
+        <article aria-live="polite" class="@($"journey-result journey-state--{tone}")">
             @if (attempt.Reused)
             {
                 <p>Bu anahtar farklı bilgilere ait. Aşağıda önceki işlemin durumu gösteriliyor.</p>
@@ -31,31 +39,39 @@
             @if (attempt.Result is { } result)
             {
                 <h2>@JourneyDisplay.Status(result)</h2>
-                <p>Toplam @Display.Money(result.Total)</p>
+                <p>Toplam <b>@Display.Money(result.Total)</b></p>
                 @if (result.State == "Pending")
                 {
                     <p>İşlem süresi sonu @Display.DateAndTime(result.ExpiresUtc)</p>
                 }
-                <MudButton Href="@($"aktarmali-islemler/{result.PurchaseId}")" Color="Color.Primary">İşlem ayrıntısı</MudButton>
             }
             else
             {
-                <p>Ödeme sonucu doğrulanamadı. Aynı işlem üzerinden devam edin.</p>
+                <h2>Ödeme sonucu doğrulanamadı.</h2>
+                <p>Aynı işlem üzerinden devam edin.</p>
             }
-            <MudButton Disabled="_busy" OnClick="Lookup" Variant="Variant.Outlined">Durumu kontrol et</MudButton>
-            @if (attempt.CanRestart)
-            {
-                <MudButton Disabled="_busy" OnClick="Restart">Yeni satın alma başlat</MudButton>
-            }
-            else if (attempt.CanRetry && _form is not null)
-            {
-                @CardPicker
-                <MudButton Disabled="_busy" OnClick="Pay" Variant="Variant.Filled" Color="Color.Primary">Aynı işlemi tekrar dene</MudButton>
-            }
-            else if (attempt.Missing && _form is null)
-            {
-                <MudButton Disabled="_busy" OnClick="RefreshMaps">Aynı anahtarla bilgileri yeniden gir</MudButton>
-            }
+            <div class="journey-actions">
+                @if (attempt.Result is { } shown)
+                {
+                    <MudButton Href="@($"aktarmali-islemler/{shown.PurchaseId}")" Color="Color.Primary"
+                               EndIcon="@Icons.Material.Filled.ArrowForward">İşlem ayrıntısı</MudButton>
+                }
+                <MudButton Disabled="_busy" OnClick="Lookup" Variant="Variant.Outlined" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Refresh">Durumu kontrol et</MudButton>
+                @if (attempt.CanRestart)
+                {
+                    <MudButton Disabled="_busy" OnClick="Restart" Color="Color.Primary">Yeni satın alma başlat</MudButton>
+                }
+                else if (attempt.CanRetry && _form is not null)
+                {
+                    @CardPicker
+                    <MudButton Disabled="_busy" OnClick="Pay" Variant="Variant.Filled" Color="Color.Secondary">Aynı işlemi tekrar dene</MudButton>
+                }
+                else if (attempt.Missing && _form is null)
+                {
+                    <MudButton Disabled="_busy" OnClick="RefreshMaps" Color="Color.Primary">Aynı anahtarla bilgileri yeniden gir</MudButton>
+                }
+            </div>
         </article>
     }
     @if (_form is { } form && (_attempt is { Started: false } or { Missing: true, CanRetry: false } or { CanRetry: true }))
@@ -63,116 +79,168 @@
         var a = form.Maps[0].Map.Trip;
         var b = form.Maps[1].Map.Trip;
         var locked = _attempt.CanRetry;
-        <h2 tabindex="-1" @ref="_heading">@a.OriginCityName → @b.DestinationCityName</h2>
-        <p>@a.DestinationCityName aktarması · Bekleme @Display.Duration(a.ArrivalUtc, b.DepartureUtc)</p>
-        <div class="pair">
-            @foreach (var leg in Legs)
-            {
-                var trip = form.Maps[leg].Map.Trip;
-                <article>
-                    <h3>@(leg + 1). ayak · @trip.CompanyName</h3>
-                    <p>@trip.OriginCityName → @trip.DestinationCityName</p>
-                    <p>Kalkış @Display.DateAndTime(trip.DepartureUtc)<br />Varış @Display.DateAndTime(trip.ArrivalUtc)</p>
-                    <strong>@form.Rows.Count × @Display.Money(trip.Price) = @Display.Money(trip.Price * form.Rows.Count)</strong>
-                </article>
-            }
-        </div>
-        <h2>Genel toplam @Display.Money(form.Total)</h2>
+        <section class="trip-hero journey-hero" style="@JourneyView.ToneStyle(a.CompanyName, b.CompanyName)">
+            <div class="journey-hero__title">
+                <h2 tabindex="-1" @ref="_heading">@a.OriginCityName → @b.DestinationCityName</h2>
+                <p>@a.DestinationCityName aktarması · Bekleme @Display.Duration(a.ArrivalUtc, b.DepartureUtc)</p>
+                <p>@Display.Day(a.DepartureUtc)</p>
+            </div>
+            <JourneyLine First="JourneyLeg.From(a)" Second="JourneyLeg.From(b)" />
+            <div class="trip-hero__price">
+                <span class="price">@Display.Money(a.Price + b.Price)</span>
+                <div class="price-caption">kişi başı</div>
+            </div>
+        </section>
         @if (_review || locked)
         {
-            @foreach (var row in form.Rows)
-            {
-                <p><strong>@row.Name · @Display.Gender(row.Gender!.Value)</strong> · 1. ayak koltuk @row.Seats[0] · 2. ayak koltuk @row.Seats[1]</p>
-            }
-            <article>
-                <h3>İptal ve iade</h3>
-                <p>@JourneyDisplay.Policy</p>
-                @if (!locked)
-                {
-                    @CardPicker
-                    <MudButton Disabled="_busy" OnClick="Edit" Variant="Variant.Outlined">Düzenle</MudButton>
-                    <MudButton Disabled="_busy" OnClick="Pay" Variant="Variant.Filled" Color="Color.Primary">
-                        @Display.Money(form.Total) öde ve iki ayağı satın al
-                    </MudButton>
-                }
-            </article>
+            <div class="journey-columns journey-columns--review">
+                <div class="journey-columns__people">
+                    <div class="panel-card__head"><h3>Yolcular ve koltuklar</h3></div>
+                    <ol class="journey-review">
+                        @foreach (var row in form.Rows)
+                        {
+                            <li><strong>@row.Name · @Display.Gender(row.Gender!.Value)</strong> · 1. ayak koltuk <b class="journey-review__seat">@row.Seats[0]</b> · 2. ayak koltuk <b class="journey-review__seat">@row.Seats[1]</b></li>
+                        }
+                    </ol>
+                    <div class="journey-policy">
+                        <h3>İptal ve iade</h3>
+                        <p>@JourneyDisplay.Policy</p>
+                    </div>
+                </div>
+                <div class="journey-columns__pay">
+                    <div class="panel-card__head"><h3>Ödeme</h3></div>
+                    @Bill(form)
+                    @if (!locked)
+                    {
+                        @CardPicker
+                        <div class="journey-actions journey-actions--pay">
+                            <MudButton Disabled="_busy" OnClick="Edit" Variant="Variant.Outlined" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Edit">Düzenle</MudButton>
+                            <MudButton Disabled="_busy" OnClick="Pay" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large" Class="cta">
+                                @Display.Money(form.Total) öde ve iki ayağı satın al
+                            </MudButton>
+                        </div>
+                    }
+                </div>
+            </div>
         }
         else
         {
-            <fieldset disabled="@_busy">
-                <label>Yolcu sayısı
-                    <select value="@form.Rows.Count" @onchange="Resize">
-                        @for (var i = 1; i <= ContractLimits.MaxPassengersPerBooking; i++) { <option value="@i">@i</option> }
-                    </select>
-                </label>
-                <p>Önce yolcuyu seçin, sonra her haritadan bir koltuk seçin. Ödeme adımına kadar koltuk tutulmaz.</p>
-                @foreach (var index in Enumerable.Range(0, form.Rows.Count))
-                {
-                    var row = form.Rows[index];
-                    <article class="person" @key="row">
-                        <label><input type="radio" name="person" checked="@(_active == index)" @onchange="() => _active = index" />
-                            @(index + 1). yolcu</label>
-                        <label>Ad soyad
-                            <input @ref="_names[index]" @bind="row.Name" @bind:event="oninput" maxlength="@ContractLimits.PersonNameMaxLength"
-                                   aria-label="@($"{index + 1}. yolcu ad soyad")" />
-                        </label>
-                        <label>Cinsiyet
-                            <select @ref="_genders[index]" @bind="row.Gender" aria-label="@($"{index + 1}. yolcu cinsiyet")">
-                                <option value="">Seçin</option>
-                                <option value="Female">Kadın</option><option value="Male">Erkek</option>
+            <fieldset disabled="@_busy" class="journey-fieldset">
+                <div class="journey-columns">
+                    <div class="journey-columns__people">
+                        <div class="panel-card__head"><h3>Yolcular</h3></div>
+                        <p class="panel-card__lead">Önce yolcuyu seçin, sonra her haritadan bir koltuk seçin. Ödeme adımına kadar koltuk tutulmaz.</p>
+                        <label class="journey-field journey-field--count">
+                            Yolcu sayısı
+                            <select value="@form.Rows.Count" @onchange="Resize">
+                                @for (var i = 1; i <= ContractLimits.MaxPassengersPerBooking; i++) { <option value="@i">@i</option> }
                             </select>
                         </label>
-                        @foreach (var leg in Legs)
+                        @foreach (var index in Enumerable.Range(0, form.Rows.Count))
                         {
-                            <span>@(leg + 1). ayak · Koltuk @(row.Seats[leg]?.ToString() ?? "—")</span>
-                        }
-                    </article>
-                }
-                <MudButton Disabled="_busy" OnClick="RefreshMaps">Koltukları yenile</MudButton>
-                <MudButton Disabled="@(_busy || !MapsReady)" OnClick="Review" Variant="Variant.Filled" Color="Color.Primary">Özeti incele</MudButton>
-                <div class="pair">
-                    @foreach (var leg in Legs)
-                    {
-                        <article aria-labelledby="@($"map-{leg}")">
-                            <h3 id="@($"map-{leg}")" tabindex="-1" @ref="_maps[leg]">@(leg + 1). ayak · @form.Maps[leg].Map.Trip.CompanyName</h3>
-                            <p>@(_active + 1). yolcu · Koltuk @(form.Rows[_active].Seats[leg]?.ToString() ?? "—")</p>
-                            @if (_seatError == leg && _error is not null)
-                            {
-                                <p>@_error</p>
-                            }
-                            @if (_states[leg] == MapState.Failed)
-                            {
-                                <p role="alert">@(leg + 1). ayak doğrulanamadı. Önceki seçimler henüz geçerli olmayabilir.</p>
-                                <MudButton Disabled="_busy" OnClick="() => RetryMap(leg)">@(leg + 1). ayağı tekrar dene</MudButton>
-                            }
-                            else if (_states[leg] == MapState.Loading)
-                            {
-                                <p role="status">Koltuklar doğrulanıyor…</p>
-                            }
-                            else
-                            {
-                                <div class="seats">
-                                    <SeatMap Selection="form.Maps[leg]" OnSeatClick="number => Select(leg, number)"
-                                             Label="@($"{leg + 1}. ayak · Koltuk haritası · {_active + 1}. yolcu")"
-                                             Context="number => SeatContext(form, leg, number)" />
+                            var row = form.Rows[index];
+                            <article class="person passenger" @key="row">
+                                <div class="person__head">
+                                    <label class="person__pick">
+                                        <input type="radio" name="person" checked="@(_active == index)" @onchange="() => _active = index" />
+                                        @(index + 1). yolcu
+                                    </label>
+                                    <div class="person__seats">
+                                        @foreach (var leg in Legs)
+                                        {
+                                            <span class="@(row.Seats[leg] is null ? "person__seat" : "person__seat person__seat--set")">@(leg + 1). ayak · Koltuk @(row.Seats[leg]?.ToString() ?? "—")</span>
+                                        }
+                                    </div>
                                 </div>
+                                <div class="person__fields">
+                                    <label class="journey-field">
+                                        Ad soyad
+                                        <input @ref="_names[index]" @bind="row.Name" @bind:event="oninput" maxlength="@ContractLimits.PersonNameMaxLength"
+                                               aria-label="@($"{index + 1}. yolcu ad soyad")" />
+                                    </label>
+                                    <label class="journey-field">
+                                        Cinsiyet
+                                        <select @ref="_genders[index]" @bind="row.Gender" aria-label="@($"{index + 1}. yolcu cinsiyet")">
+                                            <option value="">Seçin</option>
+                                            <option value="Female">Kadın</option><option value="Male">Erkek</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                    <div class="journey-columns__maps">
+                        <div class="panel-card__head">
+                            <h3>Koltuk seçin</h3>
+                            <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="RefreshMaps" Disabled="_busy"
+                                           aria-label="Koltukları yenile" title="Koltukları yenile" />
+                        </div>
+                        <div class="journey-maps">
+                            @foreach (var leg in Legs)
+                            {
+                                var trip = form.Maps[leg].Map.Trip;
+                                <article class="journey-map" aria-labelledby="@($"map-{leg}")" style="@CompanyMark.ToneStyle(trip.CompanyName)">
+                                    <div class="journey-map__head">
+                                        <h4 id="@($"map-{leg}")" tabindex="-1" @ref="_maps[leg]">@(leg + 1). ayak · @trip.CompanyName</h4>
+                                    </div>
+                                    <p class="panel-card__lead">
+                                        @trip.OriginCityName → @trip.DestinationCityName ·
+                                        <b>@(_active + 1). yolcu · Koltuk @(form.Rows[_active].Seats[leg]?.ToString() ?? "—")</b>
+                                    </p>
+                                    @if (_seatError == leg && _error is not null)
+                                    {
+                                        <p class="journey-map__error">@_error</p>
+                                    }
+                                    @if (_states[leg] == MapState.Failed)
+                                    {
+                                        <p role="alert" class="journey-map__error">@(leg + 1). ayak doğrulanamadı. Önceki seçimler henüz geçerli olmayabilir.</p>
+                                        <MudButton Disabled="_busy" OnClick="() => RetryMap(leg)" Variant="Variant.Outlined" Color="Color.Primary"
+                                                   StartIcon="@Icons.Material.Filled.Refresh">@(leg + 1). ayağı tekrar dene</MudButton>
+                                    }
+                                    else if (_states[leg] == MapState.Loading)
+                                    {
+                                        <p role="status" class="journey-map__wait">Koltuklar doğrulanıyor…</p>
+                                    }
+                                    else
+                                    {
+                                        <div class="seat-stage">
+                                            <SeatMap Selection="form.Maps[leg]" OnSeatClick="number => Select(leg, number)"
+                                                     Label="@($"{leg + 1}. ayak · Koltuk haritası · {_active + 1}. yolcu")"
+                                                     Context="number => SeatContext(form, leg, number)" />
+                                        </div>
+                                    }
+                                </article>
                             }
-                        </article>
-                    }
+                        </div>
+                    </div>
+                    <div class="journey-columns__pay">
+                        <div class="panel-card__head"><h3>Ödeme</h3></div>
+                        @Bill(form)
+                        <MudButton Disabled="@(_busy || !MapsReady)" OnClick="Review" Variant="Variant.Filled" Color="Color.Secondary"
+                                   FullWidth="true" Size="Size.Large" Class="cta" EndIcon="@Icons.Material.Filled.ArrowForward">Özeti incele</MudButton>
+                    </div>
                 </div>
-                <MudButton Disabled="@(_busy || !MapsReady)" OnClick="Review" Variant="Variant.Filled" Color="Color.Primary">Özeti incele</MudButton>
             </fieldset>
         }
     }
+    else if (_busy && _attempt is not { Started: true })
+    {
+        <div class="journey-skeleton" aria-hidden="true">
+            <div class="skeleton" style="height:150px"></div>
+            <div class="skeleton" style="height:420px"></div>
+        </div>
+    }
     else if (!_busy && _attempt is not { Started: true })
     {
-        <MudButton OnClick="Load" Variant="Variant.Outlined">Tekrar dene</MudButton>
+        <MudButton OnClick="Load" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh">Tekrar dene</MudButton>
     }
-    <footer>
-        <MudButton Href="aktarmali-seferler">Aktarmalı seferlere dön</MudButton>
-        <MudButton Href="biletlerim">Biletlerim</MudButton>
-    </footer>
 </section>
+
+<footer class="booking-footer journey-footer">
+    <MudButton Href="aktarmali-seferler" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack">Aktarmalı seferlere dön</MudButton>
+    <MudButton Href="biletlerim" Variant="Variant.Text" Color="Color.Primary">Biletlerim</MudButton>
+</footer>
 
 @code {
     [Parameter] public Guid First { get; set; }
@@ -200,11 +268,31 @@
     private string? _notice, _error;
     private string _token = TestCards.All[0].Token;
 
-    private RenderFragment CardPicker => @<label>Test kartı
+    private RenderFragment CardPicker => @<label class="journey-field journey-field--card">Test kartı
         <select @bind="_token" disabled="@_busy">
             @foreach (var card in TestCards.All) { <option value="@card.Token">@card.Label</option> }
         </select>
     </label>;
+
+    // The payment column's bill (phase 19): each leg with its company's mark, fare and times, then the total, which drops
+    // into place when it changes (keyed on its value, as on the trip page).
+    private RenderFragment Bill(JourneyForm form) => @<div class="journey-bill">
+        <ul class="journey-bill__legs">
+            @foreach (var leg in Legs)
+            {
+                var trip = form.Maps[leg].Map.Trip;
+                <li class="journey-bill__leg">
+                    <CompanyTag Name="@trip.CompanyName" Sub="@($"{leg + 1}. ayak · {trip.OriginCityName} → {trip.DestinationCityName}")" />
+                    <span class="journey-bill__sum">@form.Rows.Count × @Display.Money(trip.Price) = <b>@Display.Money(trip.Price * form.Rows.Count)</b></span>
+                    <span class="journey-bill__when">Kalkış @Display.DateAndTime(trip.DepartureUtc)<br />Varış @Display.DateAndTime(trip.ArrivalUtc)</span>
+                </li>
+            }
+        </ul>
+        <div class="checkout-total">
+            <span>Genel toplam (@form.Rows.Count yolcu)</span>
+            <span @key="form.Total" class="total">@Display.Money(form.Total)</span>
+        </div>
+    </div>;
 
     protected override void OnInitialized() => Session.Changed += CheckOwner;
 
