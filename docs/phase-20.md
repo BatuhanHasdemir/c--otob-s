@@ -26,6 +26,7 @@ Kapsam:
   - Aktarmalı satın alma ve işlem sayfaları, veri modeli.
   - Migration yok, yeni paket yok.
 - PLAN.md'ye dokunulmadı.
+- **2. tur:** aktarmada en uzun bekleme 6 saatten 24 saat 29 dakikaya çıktı (İstanbul → Ankara → Kırşehir görünmüyordu). Aşağıdaki 30–360 dakikalık pencere ve rota sayıları 1. turdandır. Ayrıntılar belgenin sonunda: "2. tur: gece aktarmaları".
 
 ## Akış ve nedeni
 
@@ -248,3 +249,121 @@ Tarayıcı kontrolleri:
 - **`api/journeys` tarihi standart bağlamayla okur.** Arkadaşın `api/connecting-trips` ucu `date`'i yalnızca `yyyy-MM-dd` biçiminde kabul ediyor. `api/journeys` ise `api/trips` gibi ASP.NET'in standart bağlamasını kullanır: okunamayan tarih 400 döner, ama `yyyy-MM-dd` dışındaki bazı biçimler de kabul edilebilir.
 - **Aktarma garantisi yok.** Bir ayak gecikir ya da iptal edilirse öbürü kendiliğinden değişmez. Not bunu yazıyor; iptal kuralları Faz 19'daki gibidir.
 - **Çalıştırma ayarları:** tarayıcı kontrolleri için `.claude/launch.json`'a iki ayar eklendi (`api-journeys`, `web-journeys`). Dosya git'te izlenmiyor, sırlar ayarın dışında geçici dosyalarda.
+
+## 2. tur: gece aktarmaları
+
+İstek:
+
+> "kontrol ettim ve göremedim sana demek istiyorum ki istanbuldan kırşehire sefer yok ancak istanbuldan ankaraya ardından ankaradan kırşehire sefer var istanbul kalkış kırşehir varış giren birisi aktarmalı bir yolculuk rotası ile karşılaşmalı ekranında"
+
+### Neden görünmüyordu
+
+- Demo verisinde İstanbul → Ankara her gün 16:00'da kalkar, 21:30'da varır (Anadolu Ekspres). Ankara → Kırşehir bölgesel hattı her gün 10:00'da kalkar. Bölgesel hatlar merkezden sabah 07:00 ile 13:00 arasında kalkar (Faz 12).
+- Ankara'daki bekleme 21:30'dan ertesi sabah 10:00'a kadardır, yani 750 dakika. Arkadaşın kuralı en çok 360 dakikaya (6 saat) izin veriyordu. Bu yüzden yolculuk arama sonuçlarında, gün şeridinde ve il listesinde yoktu.
+- Kod kurala uygun çalışıyordu, ama kural bu ağ için fazla dardı. Akşam bir merkeze varan sefer, ertesi sabahın bölgesel hattına hiç bağlanamıyordu. Demo ağında tek aktarmayla ulaşılabilen çiftlerin çoğu bu yüzden görünmüyordu.
+
+### Ne yapıldı
+
+- **`Application/Trips/ConnectingTripSearchOptions.cs` (arkadaşın dosyası):**
+  - `MaximumTransferMinutes` 360'tan `30 + 1439`'a, yani 1469 dakikaya (24 saat 29 dakika) çıktı.
+  - En kısa bekleme 30 dakika olarak kaldı.
+- **`Api/Extensions/ConnectingTripsExtensions.cs`:**
+  - `ConnectingTrips` ayarının doğrulaması değişti. Eskiden üst sınır en çok 1440 dakika olabiliyordu. Şimdi pencerenin bir günden kısa olması isteniyor: `Max - Min < 1440`.
+  - Geçersiz bir ayarla API eskisi gibi açılmaz.
+- **Başka kod değişmedi.**
+  - Arama, gün şeridi, il listeleri ve satın alma aynı ayarı kullanır. `ConnectingReservationService` ve `ConnectingPurchaseSettlement` satın alırken eşleşmeyi bu ayarla yeniden denetler.
+  - Web istemcisi, veri modeli ve demo verisi değişmedi. Migration yok, yeni paket yok.
+- **README:** aktarma süresini anlatan iki cümle.
+
+### Uçtan uca iz: İstanbul → Kırşehir, 16 Aralık 2026
+
+1. **İl listesi:**
+   - Nereden İstanbul seçilir. `SearchForm`, `GET api/trips/connections` cevabındaki İstanbul kaydına bakar: 16 doğrudan ve 35 aktarmalı il (önceden 10).
+   - Sunucuda `JourneySearchService.GetConnectionsAsync` → `ConnectingRoutes.Find` çalışır. İstanbul → Ankara seferi 21:30'da varır, pencere 22:00'dan ertesi gün 21:59'a kadardır. Ankara → Kırşehir'in 10:00 seferi bu pencereye düşer.
+   - Nereye'ye "Kır" yazınca Kırıkkale, Kırşehir ve Çankırı "aktarmalı" etiketiyle çıkar.
+2. **Gün şeridi:**
+   - `GET api/trips/dates?originCityId=34&destinationCityId=40&…` 16–28 Aralık arasındaki her gün için `{"tripCount":1,"lowestPrice":1000,"kind":"Connecting"}` döner.
+   - Şerit bunu menekşe renkte "1 aktarmalı ₺1.000" diye yazar.
+   - Demo verisi 14 günlüktür ve ikinci ayak ertesi gündür. Bu yüzden son gün 28 Aralık'tır.
+3. **Arama:** "Sefer ara" `/seferler?kalkis=34&varis=40&tarih=2026-12-16`'yı açar. Sayfa `GET api/journeys?originCityId=34&destinationCityId=40&date=2026-12-16` ister.
+4. **Sunucu:**
+   - `JourneySearchService.SearchAsync` önce `TripSearchService.SearchAsync`'i çağırır, 0 sefer gelir.
+   - `ConnectingTripSearchService.SearchAsync` o gün İstanbul'dan kalkan ilk ayakları ve pencereye düşen ikinci ayakları `ConnectingTripLegs.ReadAsync` ile okur.
+   - `ConnectingTripMatcher.Match` bekleme süresini denetler: 750 dakika, 30 ile 1469 arasında.
+5. **Cevap:** `kind: "Connecting"` ve tek bir yolculuk:
+   - Anadolu Ekspres, İstanbul 16:00 → Ankara 21:30, ₺650.
+   - 750 dakika aktarma.
+   - Anadolu Ekspres, Ankara 10:00 → Kırşehir 13:00 (ertesi gün), ₺350.
+   - Toplam ₺1.000 ve 1260 dakika.
+6. **Sayfa:**
+   - Önce not gelir: "Bu tarihte doğrudan sefer yok. İstanbul'dan Kırşehir'e aktarmalı seferle gidebilirsiniz…".
+   - Satırın rota çizgisinde "16:00", "21:30 – 10:00 +1" ve "13:00 +1" yazar. Ankara'nın altında "12 sa 30 dk aktarma", fiyatın altında "kişi başı · 21 sa" vardır.
+7. **Satın alma:**
+   - "Koltuk seç" `/aktarmali-satin-al/{ilk sefer}/{ikinci sefer}`'i açar.
+   - Satın alırken `ConnectingReservationService` eşleşmeyi aynı ayarla yeniden denetler.
+
+### Kararlar ve nedenleri
+
+- **Neden 24 saat 29 dakika:**
+  - Seferler dakikası dakikasına planlanır. Pencere 30. dakikadan 1469. dakikaya kadar olunca günün her dakikası pencerede tam bir kez yer alır.
+  - Böylece her gün kalkan bir devam seferi her zaman yakalanır. Varıştan hemen sonra kalkıyorsa ertesi günkü yakalanır. Hiçbir zaman iki kez yakalanmaz.
+- **Önce 24 saat denendi:**
+  - İstanbul → Kırşehir çıktı. Ama rota haritasından tek aktarmayla çıkarılan çiftlerden dokuzu yine eksikti.
+  - Bu çiftlerde devam seferi varıştan 15 dakika sonra kalkar, bu da 30 dakikaya yetmez. Ertesi günkü sefer ise 24 saat 15 dakika sonradır. Örneğin Kocaeli → İstanbul 11:15'te varır, İstanbul → Bolu 11:30'da kalkar.
+  - Eksik dokuz çift: Mardin → Şırnak, Kocaeli → Bolu, Edirne → Ankara, Çorum → İzmir, Çankırı → Çorum, Çankırı → Afyonkarahisar, Bolu → Samsun, Aydın → Uşak ve Afyonkarahisar → İzmir.
+- **Sonra 24 saat 30 dakika denendi:**
+  - Dokuz çift çıktı. Ama tam 30 dakikalık bir aktarma ertesi gün ikinci kez listelendi. İzmir → Trabzon'da İstanbul aktarmalı satır bir de 1470 dakika beklemeyle geldi: aynı güzergâh, bir gün sonraki devam seferi.
+  - Arkadaşın gece yarısı testi (`First_departure_at_midnight_is_included_until_exact_departure`) de bir yerine iki yolculuk buldu.
+  - 1469 iki sorunu da çözer.
+- **Doğrulama da "bir günden kısa" kuralına bağlandı.** Sabit bir sınır (1440) yerine pencerenin uzunluğu denetlenir. En kısa bekleme ayarla değişse de aynı sefer iki kez eşleşmez.
+- **En kısa aktarma 30 dakika kaldı.** Bu arkadaşın kuralıdır. 15 dakikalık aktarmalara izin vermek ayrı bir karar olur. O zaman dokuz çift aynı gün bağlanırdı.
+
+### Demo verisinde sonuç
+
+- Aktarmalı rota sayısı 140'tan 828'e çıktı. Doğrudan rota sayısı aynı: 165.
+- Rota haritasından tek aktarmayla çıkarılan bütün çiftler bulunuyor, eksik yok.
+- Dokuz çiftin hepsinde bekleme 24 saat 15 dakika. Örneğin Çorum → İzmir 17 Aralık 18:15'te kalkar, 19 Aralık 07:30'da varır.
+- İzmir → Trabzon yine iki yolculuk gösteriyor: Ankara aktarmalı ₺1.530, İstanbul aktarmalı ₺1.870. İzmir'in il listesinde artık 29 aktarmalı il var (önceden 3).
+
+### Testler
+
+Toplam 1216 test, hepsi yeşil (önceki 1210 + 6). 288'i birim, 410'u entegrasyon, 518'i web testi. Derleme uyarısız.
+
+- **`ConnectingTripMatcherTests` (arkadaşın):**
+  - Pencerenin üst ucu 1469 dahil, 1470 hariç. Bir tick dışarısı da hariç. Önceden 360 ve 361'di.
+  - Yeni satırlar: 750 dakikalık gece aktarması ve 1455 dakika (varıştan 15 dakika sonra kalkan seferin ertesi günkü).
+  - Yeni test `A_daily_trip_is_matched_once`: varıştan 30 dakika sonra ve ertesi gün aynı saatte kalkan iki devam seferinden yalnızca ilki eşleşir.
+- **`ConnectingRoutesTests`:**
+  - Aynı sınırlar ve 750.
+  - Yeni test `A_daily_trip_that_leaves_too_soon_after_the_arrival_is_caught_the_next_day`.
+- **`JourneySearchTests`:**
+  - Yeni test `An_overnight_transfer_is_offered_everywhere`: 16:00'da kalkıp 21:30'da varan sefer ve ertesi sabah 10:00'daki devamı. Arama, gün şeridi ve il listesi aynı yolculuğu gösterir.
+  - Pencerenin dışında kalması gereken üç sefer ertesi gün 10:30'a taşındı, yani pencerenin bir dakika dışına. Önceden aynı gün 6 saat 1 dakika, 7 saat ve 10 saat sonradaydılar. Bu süreler artık pencerenin içinde.
+- **Arkadaşın gece yarısı testi değişmedi.** 24 saat 30 dakikalık pencerede kırılıyordu, 1469'da geçiyor.
+- **Testin gerçekten kırılabildiği:** üst sınır geçici olarak eski değerlere çekildi, sonra geri alındı. Her değerde iki birim test sınıfı (22 test) ve iki entegrasyon test sınıfı (`ConnectingTripSearchTests`, `JourneySearchTests`; 36 test) çalıştırıldı.
+  - 360: 6 birim testi ve `An_overnight_transfer_is_offered_everywhere` kırıldı ("Assert.Single() Failure: The collection was empty").
+  - 1440: ertesi günün seferini bekleyen 4 birim testi kırıldı. Entegrasyon testleri geçti.
+  - 1470: 5 birim testi kırıldı. Ayar doğrulaması API'nin açılmasını engellediği için 36 entegrasyon testinin hepsi de kırıldı.
+
+Tarayıcı kontrolleri (geçici demo veritabanı, bu oturumun API ve Web sunucuları):
+
+- **İstanbul → Kırşehir, 16 Aralık:**
+  - Not, "1 aktarmalı sefer bulundu" ve satır görünüyor.
+  - Gün şeridinde 16–28 Aralık menekşe renkte "1 aktarmalı ₺1.000".
+- **İl listesi:** İstanbul seçiliyken Nereye'de "Kır" yazınca Kırıkkale, Kırşehir ve Çankırı "aktarmalı".
+- **Satın alma:** demo yolcusuyla iki ayakta da 15 numaralı koltuk seçildi, test kartıyla ödendi. İşlem sayfası "İki rezervasyon da onaylandı" dedi.
+- **Çorum → İzmir, 17 Aralık:**
+  - Satırda "22:15 – 22:30 +1", "24 sa 15 dk aktarma", "07:30 +2" ve "kişi başı · 37 sa 15 dk" yazıyor.
+  - 375 piksel genişlikte taşma yok.
+- **Konsol:** hata yok.
+
+### Varsayımlar
+
+- **Seferler dakika hassasiyetindedir.** Kalkış saat ve dakikayla girilir, süre dakikadır. "Günün her dakikası pencerede bir kez" hesabı buna dayanır.
+- **Uzun bekleme yolcuya açıkça gösterilir.** Satır bekleme süresini yazar ("24 sa 15 dk aktarma"). Gece aktarma şehrinde kalmak yolcunun kararıdır. Not, aktarma garantisi olmadığını yazar.
+
+### Bilinen eksikler ve notlar
+
+- **Uzun beklemeli yolculuklar da listelenir.** Örneğin dokuz çiftte bekleme 24 saat 15 dakika. Aynı gün daha kısa bir seçenek varsa önce o gelir, çünkü sıra varış saatine göredir. Ama uzun olanlar listeden çıkarılmaz.
+- **Okunan aday sayısı arttı.** Pencere büyüdüğü için tek günün aramasında ikinci ayaklar yaklaşık bir günlük daha geniş bir aralıktan okunur. Demo verisi sınırların (2000 aday, 10000 eşleşme) çok altında kalıyor. Veri büyürse `connecting_search_limit` daha erken görülebilir.
+- **Çalışan sunucular:** API yeniden başlatılınca yeni kural gelir. Web istemcisi değişmedi. Sayfayı yenilemek il listelerinin 5 dakikalık önbelleğini de boşaltır.
