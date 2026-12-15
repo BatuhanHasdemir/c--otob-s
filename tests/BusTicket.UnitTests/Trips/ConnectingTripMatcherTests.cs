@@ -17,8 +17,10 @@ public sealed class ConnectingTripMatcherTests
     [InlineData(-1, false)]
     [InlineData(29, false)]
     [InlineData(30, true)]
-    [InlineData(360, true)]
-    [InlineData(361, false)]
+    [InlineData(750, true)] // arriving at 21:30 for a trip that leaves at 10:00 the next morning
+    [InlineData(1455, true)] // a daily trip that leaves 15 minutes after the arrival, caught the next day
+    [InlineData(1469, true)]
+    [InlineData(1470, false)] // the next day's trip after a 30-minute transfer, already caught the day before
     public void Exact_window_and_overnight_totals(int wait, bool valid)
     {
         var second = Second(wait);
@@ -32,11 +34,21 @@ public sealed class ConnectingTripMatcherTests
     }
 
     [Fact]
+    public void A_daily_trip_is_matched_once()
+    {
+        // As İzmir → İstanbul → Trabzon: the onward trip leaves every day 30 minutes after the arrival.
+        var nextDay = Second(30 + 1440) with { TripId = Guid.Parse("00000000-0000-0000-0000-000000000003") };
+        var match = Assert.Single(ConnectingTripMatcher.Match([First], [Second(30), nextDay], new(),
+            TestContext.Current.CancellationToken));
+        Assert.Equal(30, match.TransferWaitMinutes);
+    }
+
+    [Fact]
     public void Rejects_loops_wrong_hubs_same_id_and_fractional_outside_bounds()
     {
         foreach (var invalid in new[] {
             Second(30) with { DepartureUtc = Second(30).DepartureUtc.AddTicks(-1) },
-            Second(360) with { DepartureUtc = Second(360).DepartureUtc.AddTicks(1) },
+            Second(1469) with { DepartureUtc = Second(1469).DepartureUtc.AddTicks(1) },
             Second(30) with { DestinationCityId = 61 }, Second(30) with { DestinationCityId = 6 },
             Second(30) with { OriginCityId = 5 }, Second(30) with { TripId = First.TripId } })
         {

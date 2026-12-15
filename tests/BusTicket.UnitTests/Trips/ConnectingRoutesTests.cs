@@ -24,8 +24,9 @@ public sealed class ConnectingRoutesTests
     [InlineData(-1, false)]
     [InlineData(29, false)]
     [InlineData(30, true)]
-    [InlineData(360, true)]
-    [InlineData(361, false)]
+    [InlineData(750, true)] // overnight: the İstanbul → Ankara → Kırşehir case
+    [InlineData(1469, true)]
+    [InlineData(1470, false)]
     public void The_wait_must_fit_the_transfer_window_bounds_included(int wait, bool reached)
     {
         var routes = Find(First, Onward(wait));
@@ -37,7 +38,15 @@ public sealed class ConnectingRoutesTests
     public void A_tick_outside_the_window_is_outside()
     {
         Assert.Empty(Find(First, Onward(30) with { DepartureUtc = Onward(30).DepartureUtc.AddTicks(-1) }));
-        Assert.Empty(Find(First, Onward(360) with { DepartureUtc = Onward(360).DepartureUtc.AddTicks(1) }));
+        Assert.Empty(Find(First, Onward(1469) with { DepartureUtc = Onward(1469).DepartureUtc.AddTicks(1) }));
+    }
+
+    [Fact]
+    public void A_daily_trip_that_leaves_too_soon_after_the_arrival_is_caught_the_next_day()
+    {
+        // As Kocaeli → İstanbul → Bolu: the onward trip leaves every day 15 minutes after the arrival.
+        Assert.Empty(Find(First, Onward(15)));
+        Assert.Equal((61, 34), Assert.Single(Find(First, Onward(15), Onward(15 + 1440))));
     }
 
     [Fact]

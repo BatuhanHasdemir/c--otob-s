@@ -80,12 +80,33 @@ public sealed class JourneySearchTests(BusTicketApiFactory factory) : IClassFixt
     {
         var bus = await BusAsync();
         await CreateTripAsync(bus.Client, TripRequest(bus.Id, InDays(4), "08:00", 10, 11, 120));
-        await CreateTripAsync(bus.Client, TripRequest(bus.Id, InDays(4), "20:00", 11, 12, 120)); // 600 minutes later
+        await CreateTripAsync(bus.Client, TripRequest(bus.Id, InDays(5), "10:30", 11, 12, 120)); // a minute past the window
 
         var result = await SearchAsync(10, 12, InDays(4));
 
         Assert.Equal(JourneyKind.Connecting, result.Kind);
         Assert.Equal((0, 0), (result.Trips.TotalCount, result.Connections.TotalCount));
+    }
+
+    [Fact]
+    public async Task An_overnight_transfer_is_offered_everywhere()
+    {
+        // As İstanbul → Ankara → Kırşehir in the demo data: the first trip arrives at 21:30, the second leaves at 10:00
+        // the next morning, 750 minutes later.
+        var bus = await BusAsync();
+        var other = await BusAsync();
+        var first = await CreateTripAsync(bus.Client, TripRequest(bus.Id, InDays(3), "16:00", 33, 34, 330, 650m));
+        var second = await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(4), "10:00", 34, 35, 180, 350m));
+
+        var result = await SearchAsync(33, 35, InDays(3));
+
+        Assert.Equal(JourneyKind.Connecting, result.Kind);
+        var journey = Assert.Single(result.Connections.Items);
+        Assert.Equal((first.Id, second.Id), (journey.FirstLeg.TripId, journey.SecondLeg.TripId));
+        Assert.Equal((750, 1260, 1000m), (journey.TransferWaitMinutes, journey.TotalDurationMinutes, journey.TotalPricePerPassenger));
+        Assert.Equal([new TripDateDto(InDays(3), 1, 1000m, 9, JourneyKind.Connecting)], await DatesAsync(33, 35));
+        var connections = await GetAsync<List<RouteConnectionDto>>(factory.CreateClient(), "/api/trips/connections");
+        Assert.Equal([35], connections.Single(c => c.OriginCityId == 33).ConnectingDestinationCityIds);
     }
 
     [Fact]
@@ -149,9 +170,9 @@ public sealed class JourneySearchTests(BusTicketApiFactory factory) : IClassFixt
         await CreateTripAsync(bus.Client, TripRequest(bus.Id, InDays(4), "16:00", 19, 20, 120, 500m));
         await MarkSeatTakenAsync(factory, cheap.Id, 1, Gender.Male);
 
-        // Day 6: the transfer would take 361 minutes. Day 8: the first trip is full.
+        // Day 6: the transfer would take a minute past the window. Day 8: the first trip is full.
         await CreateTripAsync(bus.Client, TripRequest(bus.Id, InDays(6), "08:00", 18, 19, 120));
-        await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(6), "16:01", 19, 20, 120));
+        await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(7), "10:30", 19, 20, 120));
         var full = await CreateTripAsync(bus.Client, TripRequest(small, InDays(8), "08:00", 18, 19, 120));
         await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(8), "11:00", 19, 20, 120));
         foreach (var seat in new[] { 1, 2, 3 })
@@ -198,7 +219,7 @@ public sealed class JourneySearchTests(BusTicketApiFactory factory) : IClassFixt
         var small = (await CreateFleetAsync(bus.Client, TwoPlusOne(1))).Bus.Id; // 3 seats
         await CreateTripAsync(bus.Client, TripRequest(bus.Id, InDays(3), "08:00", 24, 25, 120));
         await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(3), "11:00", 25, 26, 120)); // 60 minutes later
-        await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(3), "17:00", 25, 27, 120)); // 420 minutes later
+        await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(4), "10:30", 25, 27, 120)); // a minute past the window
         await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(3), "14:00", 25, 24, 120)); // back to the start
         var full = await CreateTripAsync(bus.Client, TripRequest(small, InDays(5), "08:00", 24, 28, 120));
         await CreateTripAsync(other.Client, TripRequest(other.Id, InDays(5), "11:00", 28, 29, 120));
