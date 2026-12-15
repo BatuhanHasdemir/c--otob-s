@@ -4,9 +4,10 @@
 @inject TimeProvider Time
 
 @* Search box of the home and results pages (phase 12): origin, destination, day and "Sefer ara". Each city list offers
-   only the cities with trips (to or from the other field's city, once one is chosen); the × of a field clears it. Below,
-   the days with trips (TripDateStrip, phase 10) still open their results directly. On the home page the route is shared
-   with the map (phase 11): RouteChanged reports it and the parameters bring the map's back. *@
+   only the cities with trips (to or from the other field's city, once one is chosen, and then also those a connecting
+   journey reaches, marked "aktarmalı": phase 20); the × of a field clears it. Below, the days with trips (TripDateStrip,
+   phase 10) still open their results directly. On the home page the route is shared with the map (phase 11):
+   RouteChanged reports it and the parameters bring the map's back. *@
 
 <div class="search-card">
     @if (_loadError is not null)
@@ -19,6 +20,7 @@
                              SearchFunc="SearchOriginsAsync" OpenChanged="open => _originListOpen = open" ToStringFunc="@(city => city?.Name)" Variant="Variant.Outlined" Clearable="true"
                              ResetValueOnEmptyText="true" MaxItems="null" Dense="true" Error="@(_attempted && _origin is null)"
                              AdornmentIcon="@Icons.Material.Filled.TripOrigin" Adornment="Adornment.Start">
+                <ItemTemplate Context="city">@CityOption(city, _network?.ViaTransfer(RouteEnd.Origin, city.Id, _destination?.Id) == true)</ItemTemplate>
                 <NoItemsTemplate><p class="city-list__empty">@_originNote</p></NoItemsTemplate>
             </MudAutocomplete>
             @* Each press turns the arrows half a circle, so the swap is visible and its direction matches. *@
@@ -29,6 +31,7 @@
                              Clearable="true" ResetValueOnEmptyText="true" MaxItems="null" Dense="true"
                              Error="@(_attempted && _destination is null)"
                              AdornmentIcon="@Icons.Material.Filled.Place" Adornment="Adornment.Start">
+                <ItemTemplate Context="city">@CityOption(city, _network?.ViaTransfer(RouteEnd.Destination, city.Id, _origin?.Id) == true)</ItemTemplate>
                 <NoItemsTemplate><p class="city-list__empty">@_destinationNote</p></NoItemsTemplate>
             </MudAutocomplete>
         </div>
@@ -92,6 +95,17 @@
     private bool _originListOpen;
     private bool _destinationListOpen;
     private (int? Origin, int? Destination) _listsFor;
+    private RouteNetwork? _network;
+
+    /// <summary>A city in a list; one reached only with a transfer says so after its name, for the eye and the ear.</summary>
+    private static RenderFragment CityOption(CityDto city, bool viaTransfer) =>
+        @<span class="city-option">
+            <span>@city.Name</span>
+            @if (viaTransfer)
+            {
+                <span class="city-option__via"><span class="visually-hidden">, </span>aktarmalı</span>
+            }
+        </span>;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -180,7 +194,7 @@
     {
         try
         {
-            return await Routes.GetAsync();
+            return _network = await Routes.GetAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {

@@ -1873,6 +1873,22 @@ html[data-theme="dark"] .scene__grade--night {
     font-size: 0.9rem;
 }
 
+/* A city reached from or to the other field's city only with a transfer says so after its name (phase 20). */
+.city-option {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.city-option__via {
+    color: color-mix(in srgb, var(--hue-violet) 60%, var(--ink));
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+}
+
 /* Components/TripDayPicker.razor: the date field and, beside it, Bugün | Yarın as one control as tall as the field. */
 .day-picker {
     display: flex;
@@ -1946,6 +1962,12 @@ html[data-theme="dark"] .scene__grade--night {
         opacity: 0.55;
     }
 
+    /* A day without a direct trip that connecting journeys fill (phase 20): a violet ring in place of the dot. */
+    .mud-picker .trip-day--connecting::after {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--hue-violet);
+    }
+
     .mud-picker .trip-day.mud-selected::after {
         background: currentColor;
         opacity: 1;
@@ -1979,6 +2001,11 @@ html[data-theme="dark"] .scene__grade--night {
 .day-picker__dot--full {
     background: var(--ink-3);
     opacity: 0.55;
+}
+
+.day-picker__dot--connecting {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--hue-violet);
 }
 
 .day-picker__note--error {
@@ -2171,6 +2198,12 @@ html[data-theme="dark"] .scene__grade--night {
     font-weight: 600;
 }
 
+/* A day without a direct trip, with connecting journeys (phase 20): their count in violet, as the calendar's ring. */
+.date-card--connecting .date-card__trips {
+    color: color-mix(in srgb, var(--hue-violet) 60%, var(--ink));
+    font-weight: 650;
+}
+
 .date-card--placeholder {
     display: block;
     flex: none;
@@ -2344,6 +2377,45 @@ html[data-theme="dark"] .scene__grade--night {
 
     .results__count b {
         color: var(--ink);
+    }
+
+/* Over connecting journeys (phase 20): why there are no direct trips and how the two trips are bought, between two
+   hairlines, its sign in violet, the colour the search box and the calendar give connecting journeys. */
+.transfer-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+    .transfer-note p {
+        margin: 0;
+    }
+
+    .transfer-note b {
+        color: var(--ink);
+    }
+
+.transfer-note__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--hue-violet) 12%, transparent);
+    color: color-mix(in srgb, var(--hue-violet) 60%, var(--ink));
+}
+
+    .transfer-note__icon .mud-icon-root {
+        font-size: 1.15rem;
     }
 
 /* The trips are rows of one list under a strong rule, parted by hairlines (phase 17); each row's own route line

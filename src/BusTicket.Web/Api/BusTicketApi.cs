@@ -26,7 +26,22 @@ public sealed partial class BusTicketApi(HttpClient http)
                 $"api/trips?originCityId={originCityId}&destinationCityId={destinationCityId}&date={date:yyyy-MM-dd}&page={page}&size={size}"),
             cancellationToken);
 
-    /// <summary>Days with bookable trips on the route, <paramref name="days"/> Turkey days from <paramref name="from"/>, earliest first.</summary>
+    /// <summary>
+    /// The day's direct trips on the route or, when it has none that day, its connecting journeys (phase 20): only the
+    /// list the answer's kind names is filled and paged.
+    /// </summary>
+    public Task<JourneySearchResultDto> SearchJourneysAsync(
+        int originCityId, int destinationCityId, DateOnly date, int page, int size, CancellationToken cancellationToken = default) =>
+        GetAsync<JourneySearchResultDto>(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"api/journeys?originCityId={originCityId}&destinationCityId={destinationCityId}&date={date:yyyy-MM-dd}&page={page}&size={size}"),
+            cancellationToken);
+
+    /// <summary>
+    /// The days with something on sale on the route, <paramref name="days"/> Turkey days from <paramref name="from"/>,
+    /// earliest first: days with direct trips, and days without one that have connecting journeys (phase 20).
+    /// </summary>
     public Task<List<TripDateDto>> GetTripDatesAsync(
         int originCityId, int destinationCityId, DateOnly from, int days, CancellationToken cancellationToken = default) =>
         GetAsync<List<TripDateDto>>(
@@ -35,7 +50,10 @@ public sealed partial class BusTicketApi(HttpClient http)
                 $"api/trips/dates?originCityId={originCityId}&destinationCityId={destinationCityId}&from={from:yyyy-MM-dd}&days={days}"),
             cancellationToken);
 
-    /// <summary>Every origin with bookable trips and where they go (any future day): the routes the search can find.</summary>
+    /// <summary>
+    /// Every origin with bookable trips, where they go (any future day) and where they lead with one transfer: the routes
+    /// the search can find.
+    /// </summary>
     public Task<List<RouteConnectionDto>> GetRouteConnectionsAsync(CancellationToken cancellationToken = default) =>
         GetAsync<List<RouteConnectionDto>>("api/trips/connections", cancellationToken);
 

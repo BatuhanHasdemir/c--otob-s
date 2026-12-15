@@ -2,8 +2,9 @@
 @inject TimeProvider Time
 
 @* The search box's day (phase 12): a date field that opens a calendar, and beside it Bugün and Yarın. With both cities
-   chosen, the calendar marks the days that have trips (GET api/trips/dates, one request per month shown); any day from
-   today to SearchDate.LastDay can still be picked. *@
+   chosen, the calendar marks the days that have trips (GET api/trips/dates, one request per month shown), with a ring
+   the days that only connecting journeys fill (phase 20); any day from today to SearchDate.LastDay can still be
+   picked. *@
 
 <div class="day-picker">
     <MudDatePicker Label="Tarih" Date="@AsDateTime(Value)" DateChanged="PickAsync" Variant="Variant.Outlined"
@@ -31,6 +32,10 @@
                 {
                     <span class="day-picker__key"><span class="day-picker__dot" aria-hidden="true"></span>Seferi olan gün</span>
                     <span class="day-picker__key"><span class="day-picker__dot day-picker__dot--full" aria-hidden="true"></span>Hepsi dolu</span>
+                    @if (_tripDays.Values.Any(day => day.Kind == JourneyKind.Connecting))
+                    {
+                        <span class="day-picker__key"><span class="day-picker__dot day-picker__dot--connecting" aria-hidden="true"></span>Aktarmalı</span>
+                    }
                 }
             </p>
         </PickerActions>

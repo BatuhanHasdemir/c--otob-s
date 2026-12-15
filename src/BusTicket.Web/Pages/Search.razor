@@ -22,6 +22,8 @@
 
 <SearchForm OriginCityId="OriginCityId" DestinationCityId="DestinationCityId" Date="Date" />
 
+@* The day's direct trips; on a day without one, the connecting journeys that still get there (phase 20): two trips
+   bought together, one row each, under a note that says why. *@
 <div class="results">
     @if (_loading)
     {
@@ -48,18 +50,39 @@
             </p>
         </div>
     }
-    else if (_result.TotalCount == 0)
+    else if (_result.Kind == JourneyKind.Connecting && _result.Connections.TotalCount > 0)
+    {
+        var journeys = _result.Connections;
+        <div class="transfer-note" role="note">
+            <span class="transfer-note__icon" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.AltRoute" /></span>
+            <p>
+                <b>Bu tarihte doğrudan sefer yok.</b>
+                @TransferSentence: aktarma noktasına giden ve oradan kalkan iki seferi tek ödemeyle alırsınız. Aktarma
+                garantisi yoktur; satıştan sonra her bilet ayrı iptal edilir.
+            </p>
+        </div>
+        <p class="results__count"><b>@journeys.TotalCount</b> aktarmalı sefer bulundu · varış saatine göre sıralı</p>
+        <div class="trip-list">
+            @foreach (var journey in journeys.Items)
+            {
+                <ConnectingJourneyRow @key="(journey.FirstLeg.TripId, journey.SecondLeg.TripId)" Journey="journey" />
+            }
+        </div>
+        @Pages(journeys.TotalCount, journeys.Page)
+    }
+    else if (_result.Trips.TotalCount == 0)
     {
         <div class="empty-state">
             <span class="empty-state__icon"><MudIcon Icon="@Icons.Material.Filled.EventBusy" Size="Size.Large" /></span>
-            <p>Seçtiğiniz tarihte bu güzergâhta satışta sefer yok. Yukarıdaki günlerden birini seçin.</p>
+            <p>Seçtiğiniz tarihte bu güzergâhta satışta sefer yok, aktarmalı bir yol da bulunamadı. Yukarıdaki günlerden birini seçin.</p>
         </div>
     }
     else
     {
-        <p class="results__count"><b>@_result.TotalCount</b> sefer bulundu</p>
+        var trips = _result.Trips;
+        <p class="results__count"><b>@trips.TotalCount</b> sefer bulundu</p>
         <div class="trip-list">
-            @foreach (var trip in _result.Items)
+            @foreach (var trip in trips.Items)
             {
                 var full = trip.AvailableSeatCount == 0;
                 @* The row takes its company's colour (phase 18): the badge and the route line from departure to arrival. *@
@@ -86,12 +109,7 @@
                 </article>
             }
         </div>
-        @if (PageCount > 1)
-        {
-            <div class="d-flex justify-center mt-6">
-                <MudPagination Count="PageCount" Selected="_result.Page" SelectedChanged="GoToPage" Color="Color.Primary" />
-            </div>
-        }
+        @Pages(trips.TotalCount, trips.Page)
     }
 </div>
 
@@ -106,13 +124,31 @@
 
     [SupplyParameterFromQuery(Name = "sayfa")] public int? PageNumber { get; set; }
 
-    private PagedResult<TripSummaryDto>? _result;
+    private JourneySearchResultDto? _result;
     private bool _loading;
     private string? _error;
     private string? _originName;
     private string? _destinationName;
 
-    private int PageCount => _result is null ? 0 : (_result.TotalCount + PageSize - 1) / PageSize;
+    /// <summary>The note's sentence over connecting journeys: "İzmir'den Trabzon'a aktarmalı seferle gidebilirsiniz".</summary>
+    private string TransferSentence =>
+        _originName is not null && _destinationName is not null
+            ? $"{TurkishGrammar.Ablative(_originName)} {TurkishGrammar.Dative(_destinationName)} aktarmalı seferle gidebilirsiniz"
+            : "Aktarmalı seferle gidebilirsiniz";
+
+    /// <summary>The page numbers under a list of <paramref name="total"/> results, when they need more than one page.</summary>
+    private RenderFragment Pages(int total, int page)
+    {
+        var count = (total + PageSize - 1) / PageSize;
+        if (count <= 1)
+        {
+            return _ => { };
+        }
+
+        return @<nav aria-label="Sonuç sayfaları" class="d-flex justify-center mt-6">
+            <MudPagination Count="count" Selected="page" SelectedChanged="GoToPage" Color="Color.Primary" />
+        </nav>;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -132,7 +168,7 @@
             _originName = cities.FirstOrDefault(c => c.Id == origin)?.Name;
             _destinationName = cities.FirstOrDefault(c => c.Id == destination)?.Name;
 
-            _result = await Api.SearchTripsAsync(origin, destination, date, Math.Max(PageNumber ?? 1, 1), PageSize);
+            _result = await Api.SearchJourneysAsync(origin, destination, date, Math.Max(PageNumber ?? 1, 1), PageSize);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {

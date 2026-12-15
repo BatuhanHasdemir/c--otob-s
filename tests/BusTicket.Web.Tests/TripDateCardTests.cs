@@ -65,6 +65,27 @@ public class TripDateCardTests
         Assert.Equal("date-card date-card--full date-card--weekend", card.ClassName);
     }
 
+    [Fact]
+    public void A_day_of_connecting_journeys_counts_them_and_gives_the_cheapest_fare_for_both_trips()
+    {
+        var day = new TripDateDto(new DateOnly(2026, 12, 16), 2, 1240m, 3, JourneyKind.Connecting);
+
+        var card = TripDateCard.From(day, 35, 61, Today);
+
+        Assert.Equal(("2 aktarmalı", "₺1.240", false, true), (card.Trips, card.Price, card.IsFull, card.IsConnecting));
+        Assert.Equal("16 Aralık 2026 Çarşamba: doğrudan sefer yok, 2 aktarmalı sefer, en düşük fiyat ₺1.240,00", card.AccessibleName);
+        Assert.Equal("date-card date-card--connecting", card.ClassName);
+        Assert.Equal("seferler?kalkis=35&varis=61&tarih=2026-12-16", card.Href);
+    }
+
+    [Fact]
+    public void A_day_of_connecting_journeys_on_a_weekend_is_marked_as_both()
+    {
+        var day = new TripDateDto(new DateOnly(2026, 12, 19), 1, 980m, 1, JourneyKind.Connecting);
+
+        Assert.Equal("date-card date-card--connecting date-card--weekend", TripDateCard.From(day, 35, 61, Today).ClassName);
+    }
+
     [Theory]
     [InlineData("650", "₺650")]
     [InlineData("1300", "₺1.300")]

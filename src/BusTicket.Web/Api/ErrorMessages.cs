@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Net;
 using BusTicket.Contracts.Common;
+using BusTicket.Contracts.Trips;
 
 namespace BusTicket.Web.Api;
 
 /// <summary>
 /// Turkish text for the API's stable error codes (PLAN.md §8: the API sends English codes, the client shows
-/// Turkish). A unit test checks that every code in <see cref="ErrorCodes"/> has an entry here.
+/// Turkish). A unit test checks that every code in <see cref="ErrorCodes"/> and <see cref="ConnectingTripErrors"/> has
+/// an entry here.
 /// </summary>
 public static class ErrorMessages
 {
@@ -40,6 +42,7 @@ public static class ErrorMessages
         [ErrorCodes.TripHasSales] = "Satışı başlamış sefer değiştirilemez veya silinemez.",
         [ErrorCodes.TripDeparted] = "Bu sefer kalkmış.",
         [ErrorCodes.TripUnavailable] = "Bu sefer artık satışta değil. Ödeme alındıysa tamamı iade edildi.",
+        [ConnectingTripErrors.SearchLimit] = "Bu güzergâh ve tarih için aktarmalı seferler aranamadı: eşleştirilecek sefer çok fazla. Başka bir tarih deneyin.",
 
         // Purchase
         [ErrorCodes.SeatUnavailable] = "Seçtiğiniz koltuk artık müsait değil. Lütfen başka bir koltuk seçin.",

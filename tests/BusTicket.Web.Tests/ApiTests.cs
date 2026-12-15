@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using BusTicket.Contracts.Common;
+using BusTicket.Contracts.Trips;
 using BusTicket.Web.Api;
 using BusTicket.Web.Auth;
 using Microsoft.Extensions.Configuration;
@@ -10,8 +11,10 @@ namespace BusTicket.Web.Tests;
 
 public sealed class ErrorMessagesTests
 {
+    /// <summary>Every code the API sends: the shared ones and the connecting search's own (phase 20 shows it).</summary>
     private static IEnumerable<string> AllErrorCodes() =>
-        typeof(ErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+        new[] { typeof(ErrorCodes), typeof(ConnectingTripErrors) }
+            .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static))
             .Where(f => f.IsLiteral && f.FieldType == typeof(string))
             .Select(f => (string)f.GetRawConstantValue()!);
 

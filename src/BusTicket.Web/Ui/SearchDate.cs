@@ -32,9 +32,13 @@ public static class SearchDate
         return from > to ? null : (from, to.DayNumber - from.DayNumber + 1);
     }
 
-    /// <summary>The CSS classes of a calendar day: marked when it has trips, differently when all of them are full.</summary>
+    /// <summary>
+    /// The CSS classes of a calendar day: marked when it has trips, differently when all of them are full, and differently
+    /// again when it has no direct trip, only connecting journeys (phase 20).
+    /// </summary>
     public static string DayClass(DateOnly day, IReadOnlyDictionary<DateOnly, TripDateDto> tripDays) =>
         !tripDays.TryGetValue(day, out var trips) ? string.Empty
+        : trips.Kind == JourneyKind.Connecting ? "trip-day trip-day--connecting"
         : trips.AvailableSeatCount == 0 ? "trip-day trip-day--full"
         : "trip-day";
 }

@@ -17,11 +17,20 @@ public sealed class SearchBoxTests
     /// <summary>In the order the city cache keeps them (Turkish alphabetical).</summary>
     private static readonly IReadOnlyList<CityDto> Cities = [Ankara, Antalya, Istanbul, Izmir, Van];
 
-    /// <summary>İstanbul → Ankara, İzmir; Ankara → İstanbul; Antalya → İstanbul. Van has no trips.</summary>
+    /// <summary>İstanbul → Ankara, İzmir; Ankara → İstanbul; Antalya → İstanbul. Van has no trips. No transfers.</summary>
     private static RouteNetwork Network() => RouteNetwork.From(
     [
         new RouteConnectionDto(6, [34], []),
         new RouteConnectionDto(7, [34], []),
+        new RouteConnectionDto(34, [6, 35], []),
+    ]);
+
+    /// <summary>
+    /// Antalya → İstanbul, and to İzmir and Ankara only with a transfer in İstanbul; İstanbul → Ankara, İzmir (phase 20).
+    /// </summary>
+    private static RouteNetwork NetworkWithTransfers() => RouteNetwork.From(
+    [
+        new RouteConnectionDto(7, [34], [6, 35]),
         new RouteConnectionDto(34, [6, 35], []),
     ]);
 
@@ -67,10 +76,53 @@ public sealed class SearchBoxTests
     [Fact]
     public void A_route_to_its_own_origin_is_ignored()
     {
-        var network = RouteNetwork.From([new RouteConnectionDto(34, [34, 6], [])]);
+        var network = RouteNetwork.From([new RouteConnectionDto(34, [34, 6], [34])]);
 
         Assert.Equal([Ankara], network.Destinations(Cities, Istanbul.Id));
         Assert.Equal([Istanbul], network.Origins(Cities, destinationCityId: null));
+        Assert.False(network.Connects(Istanbul.Id, Istanbul.Id));
+    }
+
+    [Fact]
+    public void A_chosen_origin_also_offers_the_cities_it_reaches_with_a_transfer_and_marks_them()
+    {
+        var network = NetworkWithTransfers();
+
+        Assert.Equal([Ankara, Istanbul, Izmir], network.Destinations(Cities, Antalya.Id));
+        Assert.True(network.ViaTransfer(RouteEnd.Destination, Izmir.Id, Antalya.Id));
+        Assert.True(network.ViaTransfer(RouteEnd.Destination, Ankara.Id, Antalya.Id));
+        Assert.False(network.ViaTransfer(RouteEnd.Destination, Istanbul.Id, Antalya.Id));
+    }
+
+    [Fact]
+    public void A_chosen_destination_also_offers_the_origins_that_reach_it_with_a_transfer_and_marks_them()
+    {
+        var network = NetworkWithTransfers();
+
+        Assert.Equal([Antalya, Istanbul], network.Origins(Cities, Izmir.Id));
+        Assert.True(network.ViaTransfer(RouteEnd.Origin, Antalya.Id, Izmir.Id));
+        Assert.False(network.ViaTransfer(RouteEnd.Origin, Istanbul.Id, Izmir.Id));
+    }
+
+    [Fact]
+    public void Nothing_is_marked_while_the_other_field_is_empty()
+    {
+        var network = NetworkWithTransfers();
+
+        Assert.False(network.ViaTransfer(RouteEnd.Destination, Izmir.Id, otherCityId: null));
+        Assert.False(network.ViaTransfer(RouteEnd.Origin, Antalya.Id, otherCityId: null));
+        Assert.Equal([Ankara, Istanbul, Izmir], network.Destinations(Cities, originCityId: null));
+        Assert.Equal([Antalya, Istanbul], network.Origins(Cities, destinationCityId: null));
+    }
+
+    [Fact]
+    public void A_route_with_direct_trips_is_never_marked_as_a_transfer()
+    {
+        var network = RouteNetwork.From([new RouteConnectionDto(34, [6], [6, 35])]);
+
+        Assert.True(network.Connects(Istanbul.Id, Ankara.Id));
+        Assert.False(network.OnlyViaTransfer(Istanbul.Id, Ankara.Id));
+        Assert.True(network.OnlyViaTransfer(Istanbul.Id, Izmir.Id));
     }
 
     [Theory]
@@ -149,11 +201,13 @@ public sealed class SearchBoxTests
         {
             [new DateOnly(2026, 12, 9)] = new(new DateOnly(2026, 12, 9), 3, 590m, 40),
             [new DateOnly(2026, 12, 10)] = new(new DateOnly(2026, 12, 10), 1, 650m, 0),
+            [new DateOnly(2026, 12, 12)] = new(new DateOnly(2026, 12, 12), 2, 1240m, 3, JourneyKind.Connecting),
         };
 
         Assert.Equal("trip-day", SearchDate.DayClass(new DateOnly(2026, 12, 9), days));
         Assert.Equal("trip-day trip-day--full", SearchDate.DayClass(new DateOnly(2026, 12, 10), days));
         Assert.Equal(string.Empty, SearchDate.DayClass(new DateOnly(2026, 12, 11), days));
+        Assert.Equal("trip-day trip-day--connecting", SearchDate.DayClass(new DateOnly(2026, 12, 12), days));
     }
 }
 
@@ -212,6 +266,24 @@ public sealed class RouteNetworkCacheTests
 
         Assert.False((await cache.GetAsync()).Connects(34, 35)); // the trip to İzmir was cancelled meanwhile
         Assert.Equal(2, handler.Sent.Count);
+    }
+
+    [Fact]
+    public async Task Routes_reached_with_a_transfer_are_read_and_an_answer_without_them_still_reads()
+    {
+        var handler = new RecordingHandler(_ => RecordingHandler.Json(HttpStatusCode.OK,
+            """[{"originCityId":35,"destinationCityIds":[34],"connectingDestinationCityIds":[61]}]"""));
+        var network = await new RouteNetworkCache(Api(handler), new ManualTimeProvider()).GetAsync();
+
+        Assert.True(network.Connects(35, 61));
+        Assert.True(network.OnlyViaTransfer(35, 61));
+        Assert.False(network.OnlyViaTransfer(35, 34));
+
+        // The other tests' answer has no "connectingDestinationCityIds" (a server before phase 20): no transfers then.
+        var older = await new RouteNetworkCache(
+            Api(new RecordingHandler(_ => RecordingHandler.Json(HttpStatusCode.OK, Answer))), new ManualTimeProvider()).GetAsync();
+        Assert.True(older.Connects(34, 35));
+        Assert.False(older.OnlyViaTransfer(34, 35));
     }
 
     [Fact]
