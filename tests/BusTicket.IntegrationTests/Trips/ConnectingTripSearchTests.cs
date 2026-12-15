@@ -61,7 +61,7 @@ public sealed class ConnectingTripSearchTests(BusTicketApiFactory factory) : ICl
         await MarkSeatTakenAsync(factory, second.Id, 1, Gender.Male, TripSeatStatus.Pending);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await CloneTrips(db, second.Id, 1);
+        await CloneTripsAsync(db, second.Id, 1);
         using var client = factory.CreateClient();
         var url = Url(61, 62) + "&size=1";
         using var response = await client.GetAsync(url, Ct);
@@ -126,8 +126,8 @@ public sealed class ConnectingTripSearchTests(BusTicketApiFactory factory) : ICl
         var (first, second) = await Seed(origin);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await CloneTrips(db, first.Id, firstCopies);
-        await CloneTrips(db, second.Id, secondCopies);
+        await CloneTripsAsync(db, first.Id, firstCopies);
+        await CloneTripsAsync(db, second.Id, secondCopies);
         using var client = factory.CreateClient();
         using var response = await client.GetAsync(Url(origin, origin + 1) + "&size=1", Ct);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
@@ -168,20 +168,4 @@ public sealed class ConnectingTripSearchTests(BusTicketApiFactory factory) : ICl
         Assert.Equal(6, Assert.Single(page.Items).FirstLeg.DestinationCityId);
     }
 
-    // Set-based fixture in the factory's disposable SQLite database. One available seat per copy.
-    private static async Task CloneTrips(AppDbContext db, Guid source, int count)
-    {
-        if (count == 0) return;
-        await db.Database.ExecuteSqlAsync($"""
-            WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n < {count})
-            INSERT INTO Trips (Id, CompanyId, BusId, OriginCityId, DestinationCityId, DepartureUtc, ArrivalUtc, Price, Status, CreatedAtUtc)
-            SELECT printf('%08X', n) || substr(Id, 9), CompanyId, BusId, OriginCityId, DestinationCityId, DepartureUtc, ArrivalUtc, Price, Status, CreatedAtUtc
-            FROM Trips, seq WHERE Id={source}
-            """, Ct);
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO TripSeats (Id, TripId, SeatNumber, Row, Column, Status, Version)
-            SELECT Id, Id, 1, 1, 1, 'Available', 0 FROM Trips
-            WHERE substr(Id, 9)=substr({source}, 9) AND Id <> {source}
-            """, Ct);
-    }
 }

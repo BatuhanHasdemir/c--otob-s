@@ -97,6 +97,27 @@ public static class TripTestHelpers
         Assert.Equal(1, updated);
     }
 
+    /// <summary>
+    /// Copies a trip <paramref name="count"/> times straight in the database, each copy with one free seat: enough trips
+    /// to reach the connecting search's budget without thousands of requests. Set-based, in the factory's disposable
+    /// SQLite database.
+    /// </summary>
+    public static async Task CloneTripsAsync(AppDbContext db, Guid source, int count)
+    {
+        if (count == 0) return;
+        await db.Database.ExecuteSqlAsync($"""
+            WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n < {count})
+            INSERT INTO Trips (Id, CompanyId, BusId, OriginCityId, DestinationCityId, DepartureUtc, ArrivalUtc, Price, Status, CreatedAtUtc)
+            SELECT printf('%08X', n) || substr(Id, 9), CompanyId, BusId, OriginCityId, DestinationCityId, DepartureUtc, ArrivalUtc, Price, Status, CreatedAtUtc
+            FROM Trips, seq WHERE Id={source}
+            """, Ct);
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO TripSeats (Id, TripId, SeatNumber, Row, Column, Status, Version)
+            SELECT Id, Id, 1, 1, 1, 'Available', 0 FROM Trips
+            WHERE substr(Id, 9)=substr({source}, 9) AND Id <> {source}
+            """, Ct);
+    }
+
     /// <summary>Trips of a bus straight from the database (all companies, so nothing is filtered).</summary>
     public static async Task<List<Trip>> LoadTripsOfBusAsync(BusTicketApiFactory factory, Guid busId)
     {
