@@ -7182,17 +7182,9 @@ html[data-theme="dark"] .idea-card__place {
     }
 }
 
-/* ---- Search results (Pages/ConnectingTrips.razor) */
+/* ---- Search results (Components/ConnectingJourneyRow.razor on Pages/Search.razor, phase 20) */
 
-/* The search box is a card, as on the home page, its controls in a row on a wide screen, the button as tall as the
-   fields. Native controls, drawn like MudBlazor's outlined fields. */
-.journey-search {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(5.5rem, 0.5fr) auto;
-    align-items: end;
-    gap: 0.75rem;
-}
-
+/* The checkout's native controls (its test card), drawn like MudBlazor's outlined fields. */
 .journey-field {
     display: grid;
     gap: 0.35rem;
@@ -7984,14 +7976,6 @@ html[data-theme="dark"] .idea-card__place {
 /* Below 1200 px a journey row and the checkout's strip put the line under the companies (or the title) and the fare,
    across the whole width, where it has room to run across. */
 @media (max-width: 1199.98px) {
-    .journey-search {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-        .journey-search .search-card__go.mud-button-root {
-            grid-column: 3;
-        }
-
     .trip-card--journey {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
@@ -8013,18 +7997,8 @@ html[data-theme="dark"] .idea-card__place {
         }
 }
 
-/* A phone: the search fields one under another (the day and the page size side by side), and under each journey's
-   line its fare beside the button. */
+/* A phone: under each journey's line its fare beside the button. */
 @media (max-width: 599.98px) {
-    .journey-search {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
-    }
-
-        .journey-search > :nth-child(-n + 2),
-        .journey-search .search-card__go.mud-button-root {
-            grid-column: 1 / -1;
-        }
-
     .trip-card--journey {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas:

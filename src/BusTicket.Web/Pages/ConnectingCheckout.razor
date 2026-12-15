@@ -238,7 +238,7 @@
 </section>
 
 <footer class="booking-footer journey-footer">
-    <MudButton Href="aktarmali-seferler" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack">Aktarmalı seferlere dön</MudButton>
+    <MudButton Href="@_searchHref" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack">Seferlere dön</MudButton>
     <MudButton Href="biletlerim" Variant="Variant.Text" Color="Color.Primary">Biletlerim</MudButton>
 </footer>
 
@@ -267,6 +267,10 @@
     private int _active;
     private string? _notice, _error;
     private string _token = TestCards.All[0].Token;
+
+    // Back to the search results of the journey's route and day once its trips are known (phase 20: the search lists
+    // connecting journeys; there is no page of their own any more), until then to the empty search.
+    private string _searchHref = "seferler";
 
     private RenderFragment CardPicker => @<label class="journey-field journey-field--card">Test kartı
         <select @bind="_token" disabled="@_busy">
@@ -313,6 +317,7 @@
         var route = (First, Second, Session.Current?.User.Id);
         if (_disposed || _route == route) return Task.CompletedTask;
         _route = route;
+        _searchHref = "seferler";
         EndScope();
         _scope = new();
         _owner = Session.Current?.User.Id;
@@ -379,6 +384,7 @@
 
         var a = _form.Maps[0].Map.Trip;
         var b = _form.Maps[1].Map.Trip;
+        _searchHref = TripDateCard.SearchHref(a.OriginCityId, b.DestinationCityId, Display.TurkeyDay(a.DepartureUtc));
         if (First == Second || a.DepartureUtc <= Time.GetUtcNow().UtcDateTime || a.ArrivalUtc >= b.DepartureUtc ||
             a.DestinationCityId != b.OriginCityId || a.OriginCityId == b.DestinationCityId)
         {
