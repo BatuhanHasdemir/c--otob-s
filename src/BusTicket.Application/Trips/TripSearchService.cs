@@ -22,12 +22,6 @@ public interface ITripSearchService
     Task<IReadOnlyList<TripDateDto>> GetDatesAsync(TripDateQuery query, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Every origin with a bookable trip and where its bookable trips go, whatever the day and however full: the routes
-    /// <see cref="SearchAsync"/> can find. The search box offers only these cities.
-    /// </summary>
-    Task<IReadOnlyList<RouteConnectionDto>> GetConnectionsAsync(CancellationToken cancellationToken);
-
-    /// <summary>
     /// Where the origin's trips go this week (today in Turkey and the six days after it): one row per destination with
     /// a bookable trip that still has a free seat, cheapest first. Feeds the home page's map.
     /// </summary>
@@ -91,21 +85,6 @@ public sealed class TripSearchService(IApplicationDbContext db, IClock clock) : 
             .GroupBy(t => TurkeyTime.ToLocalDate(t.DepartureUtc))
             .OrderBy(day => day.Key)
             .Select(day => new TripDateDto(day.Key, day.Count(), day.Min(t => t.Price), day.Sum(t => t.FreeSeats)))
-            .ToList();
-    }
-
-    public async Task<IReadOnlyList<RouteConnectionDto>> GetConnectionsAsync(CancellationToken cancellationToken)
-    {
-        var pairs = await BookableTrips(clock.UtcNow)
-            .Select(t => new { t.OriginCityId, t.DestinationCityId })
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        // At most 81 × 80 pairs; grouping them per origin keeps the answer small for the client.
-        return pairs
-            .GroupBy(p => p.OriginCityId)
-            .OrderBy(origin => origin.Key)
-            .Select(origin => new RouteConnectionDto(origin.Key, origin.Select(p => p.DestinationCityId).Order().ToList()))
             .ToList();
     }
 

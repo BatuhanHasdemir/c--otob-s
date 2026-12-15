@@ -26,7 +26,8 @@ public sealed class CitiesController(ICityService cities) : ControllerBase
 [Route("api/trips")]
 [AllowAnonymous]
 [Produces("application/json")]
-public sealed class TripsController(ITripSearchService search, ITripHighlightsService highlights) : ControllerBase
+public sealed class TripsController(
+    ITripSearchService search, IJourneySearchService journeys, ITripHighlightsService highlights) : ControllerBase
 {
     /// <summary>Scheduled, not yet departed trips of active companies on a Europe/Istanbul day, earliest first.</summary>
     [HttpGet]
@@ -36,23 +37,25 @@ public sealed class TripsController(ITripSearchService search, ITripHighlightsSe
         await search.SearchAsync(query, cancellationToken);
 
     /// <summary>
-    /// The Europe/Istanbul days with trips on the route (same rule as the search), each with the number of trips, the
-    /// lowest fare and the free seats. <c>from</c> defaults to today, <c>days</c> to 30 (at most 60).
+    /// The Europe/Istanbul days on which <c>GET /api/journeys</c> lists something for the route: each day with direct
+    /// trips, with their number, the lowest fare and the free seats, and (phase 20) each day without one that has
+    /// connecting journeys, with <c>kind</c> <c>Connecting</c>. <c>from</c> defaults to today, <c>days</c> to 30 (at
+    /// most 60).
     /// </summary>
     [HttpGet("dates")]
     [ProducesResponseType<IReadOnlyList<TripDateDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IReadOnlyList<TripDateDto>> Dates([FromQuery] TripDateQuery query, CancellationToken cancellationToken) =>
-        await search.GetDatesAsync(query, cancellationToken);
+        await journeys.GetDatesAsync(query, cancellationToken);
 
     /// <summary>
-    /// Every origin with bookable trips and the destinations they go to, on any future day and however full (what the
-    /// search can find). The search box offers only these cities.
+    /// Every origin with bookable trips, the destinations they go to on any future day however full, and (phase 20) the
+    /// cities they reach only with one transfer: what the search can find. The search box offers only these cities.
     /// </summary>
     [HttpGet("connections")]
     [ProducesResponseType<IReadOnlyList<RouteConnectionDto>>(StatusCodes.Status200OK)]
     public async Task<IReadOnlyList<RouteConnectionDto>> Connections(CancellationToken cancellationToken) =>
-        await search.GetConnectionsAsync(cancellationToken);
+        await journeys.GetConnectionsAsync(cancellationToken);
 
     /// <summary>
     /// Where the origin's trips go this week (today in Turkey and the six days after it): every destination with a

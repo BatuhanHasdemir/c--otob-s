@@ -38,6 +38,12 @@ public sealed class TripSearchQuery : IValidatableObject
             yield return new ValidationResult(
                 "Origin and destination must be different cities.", [nameof(DestinationCityId)]);
         }
+
+        // The last day has no next day to end at: its UTC range cannot be computed.
+        if (Date == DateOnly.MaxValue)
+        {
+            yield return new ValidationResult("The day is out of range.", [nameof(Date)]);
+        }
     }
 }
 
@@ -81,9 +87,14 @@ public sealed class TripDateQuery : IValidatableObject
 
 /// <summary>
 /// A Europe/Istanbul day with bookable trips on the route: how many, the lowest fare among them and their free
-/// seats in total (0: every trip that day is full). Days without trips are not listed.
+/// seats in total (0: every trip that day is full). Days without trips are not listed, except (phase 20) a day without
+/// a direct trip that has connecting journeys: its <c>Kind</c> is <see cref="JourneyKind.Connecting"/>,
+/// <c>TripCount</c> counts the journeys, <c>LowestPrice</c> is the cheapest journey's fare for both trips and
+/// <c>AvailableSeatCount</c> the most passengers one journey can still take (never 0: both trips of a journey have a
+/// free seat).
 /// </summary>
-public sealed record TripDateDto(DateOnly Date, int TripCount, decimal LowestPrice, int AvailableSeatCount);
+public sealed record TripDateDto(
+    DateOnly Date, int TripCount, decimal LowestPrice, int AvailableSeatCount, JourneyKind Kind = JourneyKind.Direct);
 
 /// <summary>
 /// A bookable trip. Times are UTC; the client shows them in Europe/Istanbul. <c>ListPrice</c> is the undiscounted
@@ -104,10 +115,13 @@ public sealed record TripSummaryDto(
     int TotalSeatCount);
 
 /// <summary>
-/// An origin of <c>GET /api/trips/connections</c> and the destinations its bookable trips go to, on any future day and
-/// however full (what the search can find). Ids ascending.
+/// An origin of <c>GET /api/trips/connections</c> and where the search can take a passenger from it.
+/// <c>DestinationCityIds</c>: where its bookable trips go, on any future day and however full.
+/// <c>ConnectingDestinationCityIds</c> (phase 20): the cities none of its trips go to that a connecting journey reaches,
+/// two trips with a free seat each and a wait between them that the transfer window allows. Ids ascending.
 /// </summary>
-public sealed record RouteConnectionDto(int OriginCityId, IReadOnlyList<int> DestinationCityIds);
+public sealed record RouteConnectionDto(
+    int OriginCityId, IReadOnlyList<int> DestinationCityIds, IReadOnlyList<int> ConnectingDestinationCityIds);
 
 /// <summary>Query of <c>GET /api/trips/routes</c>: where the origin's trips go this week.</summary>
 public sealed class WeekRoutesQuery

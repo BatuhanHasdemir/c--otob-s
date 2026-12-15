@@ -20,9 +20,9 @@ public sealed class SearchBoxTests
     /// <summary>İstanbul → Ankara, İzmir; Ankara → İstanbul; Antalya → İstanbul. Van has no trips.</summary>
     private static RouteNetwork Network() => RouteNetwork.From(
     [
-        new RouteConnectionDto(6, [34]),
-        new RouteConnectionDto(7, [34]),
-        new RouteConnectionDto(34, [6, 35]),
+        new RouteConnectionDto(6, [34], []),
+        new RouteConnectionDto(7, [34], []),
+        new RouteConnectionDto(34, [6, 35], []),
     ]);
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class SearchBoxTests
     [Fact]
     public void A_route_to_its_own_origin_is_ignored()
     {
-        var network = RouteNetwork.From([new RouteConnectionDto(34, [34, 6])]);
+        var network = RouteNetwork.From([new RouteConnectionDto(34, [34, 6], [])]);
 
         Assert.Equal([Ankara], network.Destinations(Cities, Istanbul.Id));
         Assert.Equal([Istanbul], network.Origins(Cities, destinationCityId: null));

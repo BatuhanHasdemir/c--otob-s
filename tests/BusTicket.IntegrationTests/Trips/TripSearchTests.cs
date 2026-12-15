@@ -106,6 +106,7 @@ public sealed class TripSearchTests(BusTicketApiFactory factory) : IClassFixture
     [InlineData("originCityId=34&destinationCityId=6")]
     [InlineData("originCityId=34&destinationCityId=6&date=2099-01-01&size=51")]
     [InlineData("originCityId=0&destinationCityId=6&date=2099-01-01")]
+    [InlineData("originCityId=34&destinationCityId=6&date=9999-12-31")] // no next day to end at: was a 500
     public async Task Invalid_search_is_400(string query)
     {
         var response = await factory.CreateClient().GetAsync($"/api/trips?{query}", Ct);
