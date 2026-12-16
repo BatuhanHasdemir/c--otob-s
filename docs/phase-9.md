@@ -425,3 +425,83 @@ Toplam: **723 test** (1. tur: 706), hepsi yeşil. Derleme uyarısız.
 **Varsayımlar**
 
 - Durağan kareler değişmedi: her makaranın ilk klibiyle eşleşir.
+
+## 7. tur: dolu koltuklar yolcunun renginde
+
+İstek: "dolu koltuklar gözükmüyor ekranımda test ettim birkaç kullanıcıya ait birkaç bilet oluştur ve başka hesaplardan koltuklar dolu gözüküyor mu test et dolu koltuklar cinsiyetinin renginde görsel olarak gözüksün".
+
+**Neden görünmüyordu**
+
+- Veri doğruydu. Kullanıcının kendi veritabanında 15 satılmış koltuk vardı, hepsi cinsiyetiyle kayıtlıydı; aynı günkü üç aktarmalı satın alma da bunların arasındaydı. `GET /api/trips/{id}/seats` bu koltukları kim sorarsa sorsun `Unavailable` ve `occupantGender` ile döndürüyordu. İstemci de onlara `seat--taken-female` ya da `seat--taken-male` sınıfını veriyordu.
+- Sorun renklerdeydi. 2. turdan beri dolu koltuk, cinsiyet renginin çok açık bir tonuydu: sabahta pembe `#fce7f3` ve mavi `#dbeafe`, gecede yüzde 18–20 saydam pembe ve mavi. Boş koltuğun yanında kontrast sabahta 1,18:1 ve 1,22:1'di. İnce renkli çerçeveye rağmen koltuk göz ucuyla boş görünüyordu.
+
+**Ne yapıldı** (`wwwroot/css/app.css`)
+
+| Koltuk | Sabah: zemin / numara | Gece: zemin / numara |
+| --- | --- | --- |
+| Dolu, kadın (`--seat-female`) | `#db2777` / beyaz | `#f472b6` / `#500724` |
+| Dolu, erkek (`--seat-male`) | `#2563eb` / beyaz | `#60a5fa` / `#172554` |
+| Dolu, cinsiyeti bilinmeyen (`--seat-taken`) | `#5a7480` / beyaz | `#9a8fae` / `#1b1528` |
+
+- Dolu koltuk artık tamamen yolcunun renginde. Çerçevesi zeminiyle aynı renk, numarası okunur.
+- Sırtlık, yani koltuğun altındaki koyu şerit, seçili koltuktaki gibi geri geldi. Yatay dönen haritada şerit de döner.
+- Cinsiyeti bilinmeyen dolu koltuk gri. Bu durum pratikte olmaz, çünkü dolu koltuğun cinsiyeti her zaman kayıtlıdır; yine de aynı düzeni izler.
+- "Yalnızca kadın" ve "yalnızca erkek" boş koltuklar değişmedi: boş koltuğun zemini ve o rengin kesikli çerçevesi. Her temada kesikli çerçeve, dolu koltuğun zeminiyle aynı renktir. Açıklama satırı da aynı sınıfları kullandığı için kendiliğinden güncellendi.
+- C# kodu değişmedi. Sınıf adları ve `SeatSelection.Describe` aynı kaldı.
+
+**Uçtan uca iz: Deniz, Mehmet'in koltuğunu görüyor**
+
+1. Mehmet `POST /api/bookings` ile 5, 6 ve 8 numaralı koltukları alır. `BookingService` koltukları önce `Pending`, ödemeden sonra `Sold` yapar. `TripSeat.OccupantGender` `Male` olur.
+2. Hiç bileti olmayan Deniz `/sefer/{id}` sayfasını açar. `Pages/Trip.razor`, `BusTicketApi.GetSeatMapAsync` ile `GET /api/trips/{id}/seats` ister.
+3. `TripsController.Seats` isteği `TripSearchService.GetSeatMapAsync`'e verir. Servis `TripSeats` tablosunu okur ve 5 numarayı `SeatMapSeatDto(Status: Unavailable, OccupantGender: Male)` olarak döndürür. Cevapta kişisel veri yoktur. Uç anonimdir, kim sorarsa sorsun aynı cevabı alır.
+4. `SeatSelection.Describe` dolu ve erkek koltuğa `seat--taken-male` sınıfını verir. `SeatMap.razor` düğmeyi devre dışı çizer, tıklamak bir şey seçmez.
+5. `.seat--taken-male` kuralı `--seat-male`'i okur: sabahta `#2563eb` zemin ve beyaz "5", gecede `#60a5fa` zemin ve lacivert "5".
+
+**Çok hesaplı deneme**
+
+- Ayrı bir test API'si (port 5081) boş bir veritabanıyla açıldı, demo verisi yüklendi. Kullanıcının veritabanına dokunulmadı.
+- Dört yolcu hesabı API'den kaydoldu ve bilet aldı. Hepsi 17 Aralık 2026, İstanbul → Ankara 16:00, Anadolu Ekspres seferinde:
+  - Ayşe: 2 ve 3 numaralı koltuklar, iki kadın yolcu.
+  - Mehmet: 5, 6 ve 8 numaralı koltuklar, üç erkek yolcu.
+  - Zeynep: 11 numaralı koltuk, bir kadın yolcu.
+- Mehmet ayrıca aktarmalı bir yolculuk aldı: İstanbul → Ankara → Kırşehir, iki ayakta ikişer koltuk. Kendisi erkek, yanındaki Fatma kadın yolcu.
+- Kontrol: Can (bileti olmayan bir yolcu), oturum açmamış bir ziyaretçi ve Ayşe aynı haritaları istedi.
+  - Satılan her koltuk `Unavailable` ve doğru cinsiyetle geldi.
+  - Yanındaki boş koltuk doğru kısıtla geldi: 9 ve 15 yalnızca erkek, 12 ve 18 yalnızca kadın.
+  - Aktarmalı yolculuğun iki ayağında da sonuç aynıydı.
+- Tarayıcıda kayıt formundan beşinci bir hesap açıldı (Deniz).
+  - Sefer sayfasında dolu koltuklar sabahta da gecede de yolcunun renginde. Seçilen koltuk yeşil, dolu koltuğa tıklamak bir şey seçmiyor.
+  - Aktarmalı satın alma sayfasının iki haritasında da aynı.
+- Kullanıcının kendi sunucusunda (`https://localhost:7090`) sayfa yenilenince, kendi aktarmalı alımındaki 6 numaralı koltuk `#db2777` zemin ve beyaz numarayla çizildi.
+
+**Kararlar ve nedenleri**
+
+- **Açık ton yerine dolu renk.** Türkiye'deki bilet sitelerinde dolu koltuk yolcunun renginde dolu çizilir. Açık ton boş koltukla karışıyordu. Yeni zeminler, WCAG'nin bir kontrolün durumunu gösteren parçalar için istediği 3:1'i her temada aşar: sabahta 4,60:1 ve 5,17:1, gecede 6,69:1 ve 6,97:1.
+- **Sabahta koyu zemin ve beyaz numara, gecede açık zemin ve koyu numara.** Sitenin gece kuralıyla aynı: gecede ana eylem düğmesi altın zemin ve koyu yazıdır. Her temada zemin, o temadaki "yalnızca" çerçevesinin rengiyle aynıdır, böylece bir renk tek bir anlam taşır. Gecede sabahın koyu pembesi koyu boş koltukların yanında 3,86:1'de kalırdı. Açık pembe 6,69:1'e çıkar.
+- **Numaranın okunurluğu.** Koltuk numarası normal boyutlu yazıdır, 4,5:1 gerekir. Değerler sabahta 4,60:1 (pembe) ve 5,17:1 (mavi), gecede 5,68:1 ve 5,78:1.
+- **Simge eklenmedi.** Numara koltuğu tanımak için gerekli. Renk ve açıklama satırı yeterli. Ekran okuyucu için etiket zaten "dolu (kadın yolcu)" diyor.
+- **Seçili koltuk yeşil kaldı.** 2. turdan beri pembe ile mavinin arasında ayrı bir renk olarak öyle.
+
+**Testler**
+
+- Yeni `SeatColourTests` (`tests/BusTicket.Web.Tests`, 12 durum). Her temada üç dolu koltuk rengi için iki kontrol yapar:
+  - zemin ile boş koltuk arasında en az 3:1,
+  - numara ile zemin arasında en az 4,5:1.
+- Testler renk değişmeden önce yazıldı. Eski renklerle 12 durumun 9'u kırmızıydı:
+  - sabahta zemin kontrastı 1,18:1, 1,22:1 ve 1,11:1;
+  - gecede pembe ve mavi saydam olduğu için `#rrggbb` değildi;
+  - sabahın gri numarası 4,46:1'di.
+  Yeni renklerle hepsi yeşil.
+- `TripColourTests`'in renk okuma ve kontrast kodu ortak bir yardımcıya (`Stylesheet`) taşındı, testleri değişmedi.
+- Derleme uyarısız. Toplam 1228 test, hepsi yeşil (önceki 1216 + 12): 288 birim, 410 entegrasyon, 530 web testi.
+
+**Varsayımlar**
+
+- **Faz 9'un 7. turu.** Koltuk renkleri bu fazda belirlendi ve değişiklik yeni bir faz kadar büyük değil. `phase-9` etiketi bu turun son commit'ine taşındı.
+- **Test ortamı.** Web istemcisinin `index.html`'indeki içerik güvenlik politikası yalnızca 7080 ve 5080 portlarındaki API'ye izin veriyor. Kaynak dosyalara dokunmamak için istemci oturumun geçici klasörüne yayınlandı. API adresi ve bu izin yalnızca o kopyada 5081'e çevrildi.
+- **Test hesapları** yalnızca test veritabanında. Parolaları oturumun geçici klasöründe duruyor, belgelere yazılmadı.
+
+**Bilinen eksikler ve notlar**
+
+- Kadın ve erkek koltuğu yalnızca renk tonuyla ayrılır. Pembe ile mavinin parlaklığı yakındır (1,12:1). Renkleri ayırt edemeyen biri açıklama satırına ya da koltuğun etiketine bakmalı.
+- Kullanıcının çalışan web sunucusu stil dosyasını kaynak klasöründen veriyor. Açık sekmede sayfayı yenilemek yeterli, yeniden başlatma gerekmez.
