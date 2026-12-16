@@ -70,14 +70,14 @@
     --seat-cushion: #e6eff1;
     --seat-pick: #15803d;
     --seat-pick-ink: #ffffff;
-    --seat-female: #fce7f3;
+    --seat-female: #db2777;
     --seat-female-line: #db2777;
-    --seat-female-ink: #9d174d;
-    --seat-male: #dbeafe;
+    --seat-female-ink: #ffffff;
+    --seat-male: #2563eb;
     --seat-male-line: #2563eb;
-    --seat-male-ink: #1e40af;
-    --seat-taken: #eff4f5;
-    --seat-taken-ink: #5a7480;
+    --seat-male-ink: #ffffff;
+    --seat-taken: #5a7480;
+    --seat-taken-ink: #ffffff;
     --shadow-sm: 0 1px 2px rgba(15, 31, 42, 0.06);
     --shadow-md: 0 1px 3px rgba(15, 31, 42, 0.08), 0 6px 16px -4px rgba(15, 31, 42, 0.08);
     --shadow-lg: 0 18px 40px -12px rgba(15, 31, 42, 0.22), 0 4px 10px -4px rgba(15, 31, 42, 0.08);
@@ -177,14 +177,14 @@ html[data-theme="dark"] {
     --seat-free: #1b1528;
     --seat-free-line: #6e6385;
     --seat-cushion: #2a2139;
-    --seat-female: rgba(236, 72, 153, 0.18);
+    --seat-female: #f472b6;
     --seat-female-line: #f472b6;
-    --seat-female-ink: #fbcfe8;
-    --seat-male: rgba(59, 130, 246, 0.2);
+    --seat-female-ink: #500724;
+    --seat-male: #60a5fa;
     --seat-male-line: #60a5fa;
-    --seat-male-ink: #bfdbfe;
-    --seat-taken: #221a32;
-    --seat-taken-ink: #9a8fae;
+    --seat-male-ink: #172554;
+    --seat-taken: #9a8fae;
+    --seat-taken-ink: #1b1528;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 1px 3px rgba(0, 0, 0, 0.45), 0 8px 20px -6px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 20px 44px -12px rgba(0, 0, 0, 0.7), 0 4px 10px -4px rgba(0, 0, 0, 0.45);
@@ -2713,24 +2713,27 @@ html[data-theme="dark"] .scene__grade--night {
     }
 }
 
+/* A taken seat is filled with its passenger's colour, pink for a woman and blue for a man, so it reads as taken at a
+   glance (phase 9, round 7): deep colours with white numbers in the morning, lit ones with dark numbers at night. Grey
+   only if the gender were missing. The back rest stays, a darker strip like on the chosen seat. */
 .seat--taken-female {
     border-color: var(--seat-female-line);
     background: var(--seat-female);
-    box-shadow: none;
+    box-shadow: inset var(--back) 0 rgba(0, 0, 0, 0.2);
     color: var(--seat-female-ink);
 }
 
 .seat--taken-male {
     border-color: var(--seat-male-line);
     background: var(--seat-male);
-    box-shadow: none;
+    box-shadow: inset var(--back) 0 rgba(0, 0, 0, 0.2);
     color: var(--seat-male-ink);
 }
 
 .seat--taken {
-    border-color: var(--line);
+    border-color: var(--seat-taken);
     background: var(--seat-taken);
-    box-shadow: none;
+    box-shadow: inset var(--back) 0 rgba(0, 0, 0, 0.2);
     color: var(--seat-taken-ink);
 }
 
